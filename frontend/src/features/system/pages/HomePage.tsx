@@ -21,8 +21,8 @@ export function HomePage() {
       <section className="rounded-lg border border-slate-200 bg-white p-6">
         <h2 className="text-lg font-semibold">Chào mừng</h2>
         <p className="mt-1 text-slate-600">
-          Hệ thống hỗ trợ UBND cấp xã quản lý dân cư, người dùng - phân quyền và tiếp nhận phản
-          ánh, kiến nghị của người dân.
+          Hệ thống hỗ trợ UBND cấp xã quản lý dân cư - hộ gia đình - cư trú và người dùng - phân
+          quyền.
         </p>
       </section>
 

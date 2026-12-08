@@ -1,0 +1,169 @@
+package postgres
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/postgres/models"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/domain"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/ports"
+)
+
+type residentRepository struct {
+	db *gorm.DB
+}
+
+// NewResidentRepository creates a GORM-backed ResidentRepository.
+func NewResidentRepository(db *gorm.DB) ports.ResidentRepository {
+	return &residentRepository{db: db}
+}
+
+func (r *residentRepository) List(ctx context.Context, filter domain.ResidentFilter) ([]domain.Resident, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.ResidentModel{}).Where("deleted_at IS NULL")
+
+	if search := strings.TrimSpace(filter.Search); search != "" {
+		pattern := "%" + search + "%"
+		q = q.Where("full_name ILIKE ? OR personal_id ILIKE ? OR phone ILIKE ?", pattern, pattern, pattern)
+	}
+	if filter.Gender != "" {
+		q = q.Where("gender = ?", filter.Gender)
+	}
+	if filter.Status != "" {
+		q = q.Where("status = ?", filter.Status)
+	}
+
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, fmt.Errorf("count residents: %w", err)
+	}
+
+	page := max(filter.Page, 1)
+	pageSize := filter.PageSize
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+
+	var rows []models.ResidentModel
+	if err := q.Preload("Ethnicity").Preload("Religion").
+		Order("created_at DESC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&rows).Error; err != nil {
+		return nil, 0, fmt.Errorf("list residents: %w", err)
+	}
+
+	out := make([]domain.Resident, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, toDomainResident(row))
+	}
+	return out, total, nil
+}
+
+func (r *residentRepository) FindByID(ctx context.Context, id uuid.UUID) (domain.Resident, error) {
+	var m models.ResidentModel
+	if err := r.db.WithContext(ctx).
+		Preload("Ethnicity").
+		Preload("Religion").
+		Where("id = ? AND deleted_at IS NULL", id).
+		First(&m).Error; err != nil {
+		return domain.Resident{}, mapDBError(err)
+	}
+	return toDomainResident(m), nil
+}
+
+func (r *residentRepository) Create(ctx context.Context, res domain.Resident, actorID uuid.UUID) error {
+	m := models.ResidentModel{
+		ID:          res.ID,
+		PersonalID:  res.PersonalID,
+		FullName:    res.FullName,
+		DateOfBirth: res.DateOfBirth,
+		Gender:      res.Gender,
+		EthnicityID: res.EthnicityID,
+		ReligionID:  res.ReligionID,
+		Hometown:    res.Hometown,
+		Phone:       res.Phone,
+		Occupation:  res.Occupation,
+		Status:      res.Status,
+		Note:        res.Note,
+		CreatedAt:   res.CreatedAt,
+		UpdatedAt:   res.UpdatedAt,
+		CreatedBy:   &actorID,
+		UpdatedBy:   &actorID,
+	}
+	return mapDBError(r.db.WithContext(ctx).Create(&m).Error)
+}
+
+func (r *residentRepository) Update(ctx context.Context, res domain.Resident, actorID uuid.UUID) error {
+	err := r.db.WithContext(ctx).
+		Model(&models.ResidentModel{}).
+		Where("id = ? AND deleted_at IS NULL", res.ID).
+		Updates(map[string]any{
+			"personal_id":   res.PersonalID,
+			"full_name":     res.FullName,
+			"date_of_birth": res.DateOfBirth,
+			"gender":        res.Gender,
+			"ethnicity_id":  res.EthnicityID,
+			"religion_id":   res.ReligionID,
+			"hometown":      res.Hometown,
+			"phone":         res.Phone,
+			"occupation":    res.Occupation,
+			"status":        res.Status,
+			"note":          res.Note,
+			"updated_at":    res.UpdatedAt,
+			"updated_by":    actorID,
+		}).Error
+	return mapDBError(err)
+}
+
+func (r *residentRepository) SoftDelete(ctx context.Context, id uuid.UUID, actorID uuid.UUID, deletedAt time.Time) error {
+	res := r.db.WithContext(ctx).
+		Model(&models.ResidentModel{}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		Updates(map[string]any{
+			"deleted_at": deletedAt,
+			"updated_at": deletedAt,
+			"updated_by": actorID,
+		})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func toDomainResident(m models.ResidentModel) domain.Resident {
+	var ethName, relName *string
+	if m.Ethnicity != nil {
+		n := m.Ethnicity.Name
+		ethName = &n
+	}
+	if m.Religion != nil {
+		n := m.Religion.Name
+		relName = &n
+	}
+	return domain.Resident{
+		ID:            m.ID,
+		PersonalID:    m.PersonalID,
+		FullName:      m.FullName,
+		DateOfBirth:   m.DateOfBirth,
+		Gender:        m.Gender,
+		EthnicityID:   m.EthnicityID,
+		EthnicityName: ethName,
+		ReligionID:    m.ReligionID,
+		ReligionName:  relName,
+		Hometown:      m.Hometown,
+		Phone:         m.Phone,
+		Occupation:    m.Occupation,
+		Status:        m.Status,
+		Note:          m.Note,
+		CreatedAt:     m.CreatedAt,
+		UpdatedAt:     m.UpdatedAt,
+	}
+}

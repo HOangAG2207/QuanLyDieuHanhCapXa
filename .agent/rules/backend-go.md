@@ -36,8 +36,7 @@ backend/
 ├── Dockerfile
 └── go.mod
 ```
-Module giai đoạn 1: `auth`, `user`, `department`, `role` (+ permission), `resident`, `household`,
-`residence` (thường trú/tạm trú/tạm vắng), `feedback`, `audit`.
+Module giai đoạn 1: `auth`, `user`, `department`, `role` (+ permission), `catalog` (hamlets, ethnicities, religions, relationship_types), `resident`, `household`, `residence` (thường trú/tạm trú/tạm vắng), `audit`.
 
 ## Quy tắc phụ thuộc (bắt buộc)
 - Chiều phụ thuộc: `adapters` → `core/ports` ← `core/services` → `core/domain`.

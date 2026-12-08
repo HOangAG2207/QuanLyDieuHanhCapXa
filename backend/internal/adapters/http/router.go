@@ -19,6 +19,8 @@ type Handlers struct {
 	Departments *handlers.DepartmentHandler
 	Users       *handlers.UserHandler
 	Roles       *handlers.RoleHandler
+	Catalogs    *handlers.CatalogHandler
+	Residents   *handlers.ResidentHandler
 }
 
 // NewRouter builds the Gin engine and registers routes.
@@ -61,6 +63,30 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		roles := protected.Group("/roles")
 		{
 			roles.GET("", middleware.RequirePermission("roles:read"), h.Roles.List)
+		}
+
+		hamlets := protected.Group("/hamlets")
+		{
+			hamlets.GET("", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListHamlets)
+			hamlets.POST("", middleware.RequirePermission("catalogs:write"), h.Catalogs.CreateHamlet)
+			hamlets.PUT("/:id", middleware.RequirePermission("catalogs:write"), h.Catalogs.UpdateHamlet)
+			hamlets.DELETE("/:id", middleware.RequirePermission("catalogs:write"), h.Catalogs.DeleteHamlet)
+		}
+
+		catalogs := protected.Group("/catalogs", middleware.RequirePermission("catalogs:read"))
+		{
+			catalogs.GET("/ethnicities", h.Catalogs.ListEthnicities)
+			catalogs.GET("/religions", h.Catalogs.ListReligions)
+			catalogs.GET("/relationship-types", h.Catalogs.ListRelationshipTypes)
+		}
+
+		residents := protected.Group("/residents")
+		{
+			residents.GET("", middleware.RequirePermission("residents:read"), h.Residents.List)
+			residents.GET("/:id", middleware.RequirePermission("residents:read"), h.Residents.GetByID)
+			residents.POST("", middleware.RequirePermission("residents:write"), h.Residents.Create)
+			residents.PUT("/:id", middleware.RequirePermission("residents:write"), h.Residents.Update)
+			residents.DELETE("/:id", middleware.RequirePermission("residents:write"), h.Residents.Delete)
 		}
 	}
 

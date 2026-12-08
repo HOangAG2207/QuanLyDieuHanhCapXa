@@ -55,11 +55,16 @@
   - Component UI dùng chung: `components/ui/Modal.tsx`, `components/ui/Pagination.tsx`.
   - Feature org: `features/org/{types.ts, schemas.ts, api.ts, components/DepartmentTab.tsx, components/UserTab.tsx, pages/OrgManagementPage.tsx}`.
   - Kích hoạt menu `Người dùng - Phân quyền` (`/users`) trong `MainLayout.tsx` & `router.tsx`.
-  - `npm run build` + `npm run lint` (oxlint) pass 0 lỗi/cảnh báo; rebuild Docker từ `docker/docker-compose.yml`.
+  - `npm run build` + `npm run lint` (oxlint) pass 0 lỗi/cảnh báo; rebuild Docker từ `docker/docker-compose.yml` (commit `57205ce`).
+- **2026-12-08** - Bỏ phân hệ Phản ánh kiến nghị & vai trò Cán bộ 1 cửa (D-019) và hoàn thành **Danh mục + Nhân khẩu** (Bước 2.1):
+  - Dọn `backend/db/init.sql` (còn 17 bảng, 3 vai trò hệ thống `admin`/`leader`/`officer`, 15 quyền) và xoá 4 bảng phản ánh + role `receptionist` + quyền `feedbacks:*` trong PostgreSQL.
+  - Backend: `domain/resident.go`, `ports/resident.go`, `services/{catalog,resident}_service.go` (+ `resident_service_test.go`), GORM `models/resident.go` + `{catalog,resident}_repo.go`, HTTP `dto/resident.go` + `handlers/{catalog,resident}_handler.go`, routes `/api/v1/hamlets`, `/api/v1/catalogs/{ethnicities,religions,relationship-types}`, `/api/v1/residents`.
+  - Frontend: `features/residents/{types,schemas,api}.ts`, `components/{ResidentTab,HamletTab}.tsx`, `pages/ResidentsPage.tsx`; kích hoạt menu `/residents`, gỡ menu Phản ánh kiến nghị.
+  - `gofmt`, `go vet`, `go build`, `go test ./...`, `npm run build`, `npm run lint` đều pass 0 lỗi.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Triển khai phân hệ 2: **Dân cư – Hộ gia đình – Cư trú** (gồm danh mục thôn/tổ dân phố, dân tộc, tôn giáo, quan hệ chủ hộ; quản lý nhân khẩu, hộ gia đình, thường trú/tạm trú/tạm vắng, biến động).
-2. Triển khai phân hệ 3: **Tiếp nhận phản ánh, kiến nghị** của người dân.
+1. Triển khai **Bước 2.2 — Hộ gia đình (`households`), Thành viên hộ (`household_members`), Cư trú (`residences`) & Biến động (`population_changes`)** (Backend + Frontend).
+2. Rebuild Docker & kiểm thử tổng thể toàn bộ giai đoạn 1.

@@ -12,8 +12,7 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { to: '/', label: 'Tổng quan' },
-  { to: '/residents', label: 'Dân cư - Hộ gia đình', permission: 'residents:read', disabled: true },
-  { to: '/feedbacks', label: 'Phản ánh, kiến nghị', permission: 'feedbacks:read', disabled: true },
+  { to: '/residents', label: 'Dân cư - Hộ gia đình', permission: 'residents:read' },
   { to: '/users', label: 'Người dùng - Phân quyền', permission: 'users:read' },
 ]
 

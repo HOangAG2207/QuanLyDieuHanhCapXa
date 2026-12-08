@@ -1,0 +1,81 @@
+package models
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// HamletModel maps to the hamlets table.
+type HamletModel struct {
+	ID          uuid.UUID  `gorm:"type:uuid;primaryKey"`
+	Code        string     `gorm:"column:code"`
+	Name        string     `gorm:"column:name"`
+	LeaderName  *string    `gorm:"column:leader_name"`
+	LeaderPhone *string    `gorm:"column:leader_phone"`
+	SortOrder   int        `gorm:"column:sort_order"`
+	IsActive    bool       `gorm:"column:is_active"`
+	CreatedAt   time.Time  `gorm:"column:created_at"`
+	UpdatedAt   time.Time  `gorm:"column:updated_at"`
+	CreatedBy   *uuid.UUID `gorm:"column:created_by"`
+	UpdatedBy   *uuid.UUID `gorm:"column:updated_by"`
+	DeletedAt   *time.Time `gorm:"column:deleted_at"`
+}
+
+func (HamletModel) TableName() string { return "hamlets" }
+
+// EthnicityModel maps to the ethnicities table.
+type EthnicityModel struct {
+	ID       uuid.UUID `gorm:"type:uuid;primaryKey"`
+	Code     string    `gorm:"column:code"`
+	Name     string    `gorm:"column:name"`
+	IsActive bool      `gorm:"column:is_active"`
+}
+
+func (EthnicityModel) TableName() string { return "ethnicities" }
+
+// ReligionModel maps to the religions table.
+type ReligionModel struct {
+	ID       uuid.UUID `gorm:"type:uuid;primaryKey"`
+	Code     string    `gorm:"column:code"`
+	Name     string    `gorm:"column:name"`
+	IsActive bool      `gorm:"column:is_active"`
+}
+
+func (ReligionModel) TableName() string { return "religions" }
+
+// RelationshipTypeModel maps to the relationship_types table.
+type RelationshipTypeModel struct {
+	ID        uuid.UUID `gorm:"type:uuid;primaryKey"`
+	Code      string    `gorm:"column:code"`
+	Name      string    `gorm:"column:name"`
+	SortOrder int       `gorm:"column:sort_order"`
+	IsActive  bool      `gorm:"column:is_active"`
+}
+
+func (RelationshipTypeModel) TableName() string { return "relationship_types" }
+
+// ResidentModel maps to the residents table.
+type ResidentModel struct {
+	ID          uuid.UUID       `gorm:"type:uuid;primaryKey"`
+	PersonalID  *string         `gorm:"column:personal_id"`
+	FullName    string          `gorm:"column:full_name"`
+	DateOfBirth time.Time       `gorm:"column:date_of_birth;type:date"`
+	Gender      string          `gorm:"column:gender"`
+	EthnicityID *uuid.UUID      `gorm:"column:ethnicity_id"`
+	Ethnicity   *EthnicityModel `gorm:"foreignKey:EthnicityID;references:ID"`
+	ReligionID  *uuid.UUID      `gorm:"column:religion_id"`
+	Religion    *ReligionModel  `gorm:"foreignKey:ReligionID;references:ID"`
+	Hometown    *string         `gorm:"column:hometown"`
+	Phone       *string         `gorm:"column:phone"`
+	Occupation  *string         `gorm:"column:occupation"`
+	Status      string          `gorm:"column:status"`
+	Note        *string         `gorm:"column:note"`
+	CreatedAt   time.Time       `gorm:"column:created_at"`
+	UpdatedAt   time.Time       `gorm:"column:updated_at"`
+	CreatedBy   *uuid.UUID      `gorm:"column:created_by"`
+	UpdatedBy   *uuid.UUID      `gorm:"column:updated_by"`
+	DeletedAt   *time.Time      `gorm:"column:deleted_at"`
+}
+
+func (ResidentModel) TableName() string { return "residents" }

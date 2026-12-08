@@ -67,7 +67,7 @@ Mẫu:
 ## D-014: Bỏ phân hệ đất đai  (2026-12-08)
 - Quyết định: Giai đoạn 1 gồm 3 phân hệ: Dân cư/hộ gia đình/cư trú; Người dùng - phòng ban - phân quyền; Tiếp nhận phản ánh kiến nghị.
   Không làm đất đai, dùng image PostgreSQL thường (không PostGIS).
-- Trạng thái: Đã chốt.
+- Trạng thái: Thay thế bởi D-019.
 
 ## D-015: Go module path  (2026-12-08)
 - Quyết định: `github.com/HOangAG2207/QuanLyDieuHanhCapXa` (giữ đúng chữ hoa "HO" theo yêu cầu người dùng).
@@ -92,6 +92,10 @@ Mẫu:
 - Quyết định:
   - Dùng **GORM** (`gorm.io/gorm` + `gorm.io/driver/postgres`) trong `internal/adapters/postgres` (vẫn giữ Hexagonal: `core/*` không import GORM).
   - Bỏ `sqlc` và `goose` migration; quản lý toàn bộ schema + seed cơ bản trong 1 file SQL thuần [backend/db/init.sql](../../backend/db/init.sql) (idempotent `IF NOT EXISTS` / `ON CONFLICT DO NOTHING`, mount vào `/docker-entrypoint-initdb.d/init.sql`).
+- Trạng thái: Đã chốt (người dùng chọn).
+
+## D-019: Bỏ phân hệ phản ánh, kiến nghị và vai trò Cán bộ 1 cửa  (2026-12-08)
+- Quyết định: Giai đoạn 1 tập trung vào 2 phân hệ: **Dân cư – Hộ gia đình – Cư trú** và **Người dùng – Phòng ban – Phân quyền** (3 vai trò hệ thống: `admin`, `leader`, `officer`; 17 bảng trong `backend/db/init.sql`). Bỏ hoàn toàn phân hệ phản ánh kiến nghị và vai trò `receptionist`.
 - Trạng thái: Đã chốt (người dùng chọn).
 
 ---

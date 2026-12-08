@@ -6,8 +6,8 @@ description: Tổng quan dự án Hệ thống quản lý điều hành cấp x�
 # Hệ thống quản lý điều hành cấp xã (QuanLyDieuHanhXa)
 
 ## Mục tiêu
-Phần mềm hỗ trợ UBND cấp xã (mô hình chính quyền địa phương 2 cấp) quản lý dân cư,
-người dùng/phân quyền và tiếp nhận phản ánh, kiến nghị của người dân.
+Phần mềm hỗ trợ UBND cấp xã (mô hình chính quyền địa phương 2 cấp) quản lý dân cư - hộ gia đình - cư trú
+và người dùng/phân quyền.
 
 ## Tech stack (đã chốt)
 | Thành phần | Công nghệ |
@@ -22,16 +22,15 @@ người dùng/phân quyền và tiếp nhận phản ánh, kiến nghị của 
 > Không tự ý thêm/đổi framework, ORM, thư viện lớn khi chưa hỏi người dùng.
 
 ## Phân hệ giai đoạn 1
-1. **Dân cư - Hộ gia đình - Cư trú** (nhân khẩu, hộ, thường trú/tạm trú, biến động).
-2. **Người dùng, phòng ban, phân quyền** (RBAC).
-3. **Tiếp nhận phản ánh, kiến nghị** của người dân (tiếp nhận → phân công → xử lý → trả lời).
+1. **Dân cư - Hộ gia đình - Cư trú** (nhân khẩu, hộ, thường trú/tạm trú/tạm vắng, biến động, danh mục thôn/tổ dân phố).
+2. **Người dùng, phòng ban, phân quyền** (RBAC: `admin`, `leader`, `officer`).
 
 ## Quy ước ngôn ngữ
 - Tài liệu, mô tả, giao diện người dùng: **tiếng Việt**.
 - Code, tên biến/hàm/bảng/cột, commit message: **tiếng Anh**.
 - Comment trong code: tiếng Anh ngắn gọn; giải thích nghiệp vụ phức tạp có thể ghi tiếng Việt.
 
-> Phân hệ đất đai đã được bỏ khỏi giai đoạn 1 (xem D-014).
+> Phân hệ đất đai (D-014) và phân hệ phản ánh, kiến nghị + vai trò cán bộ một cửa (D-019) đã được bỏ khỏi giai đoạn 1.
 
 ## Cấu trúc thư mục
 ```

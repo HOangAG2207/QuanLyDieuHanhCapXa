@@ -1,10 +1,9 @@
 -- =============================================================================
 -- Hệ thống quản lý điều hành cấp xã - Schema giai đoạn 1 (PostgreSQL 17)
--- Gồm 21 bảng:
+-- Gồm 17 bảng:
 --   A. Tổ chức, Người dùng & Phân quyền (8 bảng)
---   B. Danh mục dùng chung (5 bảng)
+--   B. Danh mục dùng chung (4 bảng)
 --   C. Dân cư - Hộ gia đình - Cư trú (5 bảng)
---   D. Tiếp nhận phản ánh, kiến nghị (3 bảng)
 -- Script idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING), an toàn khi chạy lại.
 -- =============================================================================
 
@@ -169,15 +168,6 @@ CREATE TABLE IF NOT EXISTS relationship_types (
     is_active  boolean      NOT NULL DEFAULT true
 );
 
-CREATE TABLE IF NOT EXISTS feedback_categories (
-    id                    uuid         PRIMARY KEY,
-    code                  varchar(50)  NOT NULL UNIQUE,
-    name                  varchar(200) NOT NULL,
-    default_department_id uuid         REFERENCES departments (id),
-    default_due_days      int          NOT NULL DEFAULT 7,
-    is_active             boolean      NOT NULL DEFAULT true
-);
-
 -- -----------------------------------------------------------------------------
 -- C. DÂN CƯ - HỘ GIA ĐÌNH - CƯ TRÚ
 -- -----------------------------------------------------------------------------
@@ -289,103 +279,33 @@ CREATE INDEX IF NOT EXISTS idx_population_changes_resident_id ON population_chan
 CREATE INDEX IF NOT EXISTS idx_population_changes_effective_date ON population_changes (effective_date DESC);
 
 -- -----------------------------------------------------------------------------
--- D. TIẾP NHẬN PHẢN ÁNH, KIẾN NGHỊ CỦA NGƯỜI DÂN
--- -----------------------------------------------------------------------------
-
-CREATE TABLE IF NOT EXISTS feedbacks (
-    id                     uuid         PRIMARY KEY,
-    code                   varchar(30)  NOT NULL UNIQUE,
-    category_id            uuid         NOT NULL REFERENCES feedback_categories (id),
-    hamlet_id              uuid         REFERENCES hamlets (id),
-    title                  varchar(300) NOT NULL,
-    content                text         NOT NULL,
-    citizen_name           varchar(200) NOT NULL,
-    citizen_phone          varchar(20),
-    citizen_personal_id    varchar(12),
-    citizen_address        varchar(300),
-    channel                varchar(20)  NOT NULL DEFAULT 'direct' CHECK (channel IN ('direct', 'phone', 'online', 'document')),
-    priority               varchar(20)  NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high', 'urgent')),
-    status                 varchar(20)  NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'assigned', 'in_progress', 'answered', 'closed', 'rejected')),
-    received_by            uuid         NOT NULL REFERENCES users (id),
-    assigned_department_id uuid         REFERENCES departments (id),
-    assigned_user_id       uuid         REFERENCES users (id),
-    due_at                 timestamptz,
-    answered_at            timestamptz,
-    closed_at              timestamptz,
-    answer_content         text,
-    created_at             timestamptz  NOT NULL DEFAULT now(),
-    updated_at             timestamptz  NOT NULL DEFAULT now(),
-    created_by             uuid,
-    updated_by             uuid,
-    deleted_at             timestamptz
-);
-
-CREATE INDEX IF NOT EXISTS idx_feedbacks_status_due ON feedbacks (status, due_at) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_feedbacks_assigned_user ON feedbacks (assigned_user_id, status) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_feedbacks_category_id ON feedbacks (category_id);
-CREATE INDEX IF NOT EXISTS idx_feedbacks_created_at ON feedbacks (created_at DESC);
-
-CREATE TABLE IF NOT EXISTS feedback_histories (
-    id          uuid        PRIMARY KEY,
-    feedback_id uuid        NOT NULL REFERENCES feedbacks (id) ON DELETE CASCADE,
-    actor_id    uuid        NOT NULL REFERENCES users (id),
-    action      varchar(30) NOT NULL CHECK (action IN ('create', 'assign', 'start', 'comment', 'answer', 'close', 'reject', 'reopen')),
-    from_status varchar(20),
-    to_status   varchar(20),
-    note        text,
-    created_at  timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS idx_feedback_histories_feedback_id ON feedback_histories (feedback_id, created_at);
-
-CREATE TABLE IF NOT EXISTS feedback_attachments (
-    id          uuid         PRIMARY KEY,
-    feedback_id uuid         NOT NULL REFERENCES feedbacks (id) ON DELETE CASCADE,
-    history_id  uuid         REFERENCES feedback_histories (id) ON DELETE SET NULL,
-    file_name   varchar(255) NOT NULL,
-    file_path   text         NOT NULL,
-    mime_type   varchar(100) NOT NULL,
-    file_size   bigint       NOT NULL,
-    uploaded_by uuid         NOT NULL REFERENCES users (id),
-    created_at  timestamptz  NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS idx_feedback_attachments_feedback_id ON feedback_attachments (feedback_id);
-
--- -----------------------------------------------------------------------------
--- E. DỮ LIỆU KHỞI TẠO (SEED CƠ BẢN)
+-- D. DỮ LIỆU KHỞI TẠO (SEED CƠ BẢN)
 -- -----------------------------------------------------------------------------
 
 -- System roles
 INSERT INTO roles (id, code, name, description, is_system) VALUES
-    ('019b0000-0000-7000-8000-000000000001', 'admin',        'Quản trị hệ thống',         'Toàn quyền quản trị hệ thống', true),
-    ('019b0000-0000-7000-8000-000000000002', 'leader',       'Lãnh đạo UBND xã',          'Xem báo cáo, duyệt và phân công xử lý phản ánh', true),
-    ('019b0000-0000-7000-8000-000000000003', 'officer',      'Công chức chuyên môn',      'Quản lý dân cư, hộ gia đình, cư trú và xử lý phản ánh', true),
-    ('019b0000-0000-7000-8000-000000000004', 'receptionist', 'Cán bộ tiếp dân / Một cửa', 'Tiếp nhận phản ánh kiến nghị và tra cứu cơ bản', true)
+    ('019b0000-0000-7000-8000-000000000001', 'admin',   'Quản trị hệ thống',    'Toàn quyền quản trị hệ thống', true),
+    ('019b0000-0000-7000-8000-000000000002', 'leader',  'Lãnh đạo UBND xã',     'Xem báo cáo và tra cứu toàn bộ dữ liệu dân cư', true),
+    ('019b0000-0000-7000-8000-000000000003', 'officer', 'Công chức chuyên môn', 'Quản lý dân cư, hộ gia đình và cư trú', true)
 ON CONFLICT (code) DO NOTHING;
 
 -- Core permissions
 INSERT INTO permissions (id, code, resource, action, description) VALUES
-    ('019b0000-0001-7000-8000-000000000001', 'departments:read',  'departments', 'read',    'Xem danh sách phòng ban'),
-    ('019b0000-0001-7000-8000-000000000002', 'departments:write', 'departments', 'write',   'Thêm, sửa, vô hiệu hoá phòng ban'),
-    ('019b0000-0001-7000-8000-000000000003', 'users:read',        'users',       'read',    'Xem danh sách người dùng'),
-    ('019b0000-0001-7000-8000-000000000004', 'users:write',       'users',       'write',   'Tạo, sửa, khoá tài khoản người dùng'),
-    ('019b0000-0001-7000-8000-000000000005', 'roles:read',        'roles',       'read',    'Xem vai trò và quyền'),
-    ('019b0000-0001-7000-8000-000000000006', 'roles:write',       'roles',       'write',   'Quản lý vai trò và gán quyền'),
-    ('019b0000-0001-7000-8000-000000000007', 'audit_logs:read',   'audit_logs',  'read',    'Xem nhật ký kiểm toán'),
-    ('019b0000-0001-7000-8000-000000000008', 'catalogs:read',     'catalogs',    'read',    'Xem danh mục dùng chung'),
-    ('019b0000-0001-7000-8000-000000000009', 'catalogs:write',    'catalogs',    'write',   'Quản lý danh mục dùng chung'),
-    ('019b0000-0001-7000-8000-000000000010', 'residents:read',    'residents',   'read',    'Xem thông tin nhân khẩu'),
-    ('019b0000-0001-7000-8000-000000000011', 'residents:write',   'residents',   'write',   'Thêm, sửa, xoá nhân khẩu'),
-    ('019b0000-0001-7000-8000-000000000012', 'households:read',   'households',  'read',    'Xem thông tin hộ gia đình'),
-    ('019b0000-0001-7000-8000-000000000013', 'households:write',  'households',  'write',   'Thêm, sửa, tách/nhập hộ gia đình'),
-    ('019b0000-0001-7000-8000-000000000014', 'residences:read',   'residences',  'read',    'Xem thông tin cư trú'),
-    ('019b0000-0001-7000-8000-000000000015', 'residences:write',  'residences',  'write',   'Đăng ký, cập nhật thường trú/tạm trú/tạm vắng'),
-    ('019b0000-0001-7000-8000-000000000016', 'feedbacks:read',    'feedbacks',   'read',    'Xem phản ánh, kiến nghị'),
-    ('019b0000-0001-7000-8000-000000000017', 'feedbacks:create',  'feedbacks',   'create',  'Tiếp nhận phản ánh, kiến nghị mới'),
-    ('019b0000-0001-7000-8000-000000000018', 'feedbacks:assign',  'feedbacks',   'assign',  'Phân công xử lý phản ánh, kiến nghị'),
-    ('019b0000-0001-7000-8000-000000000019', 'feedbacks:process', 'feedbacks',   'process', 'Xử lý và soạn trả lời phản ánh, kiến nghị'),
-    ('019b0000-0001-7000-8000-000000000020', 'feedbacks:close',   'feedbacks',   'close',   'Đóng hoặc từ chối hồ sơ phản ánh, kiến nghị')
+    ('019b0000-0001-7000-8000-000000000001', 'departments:read',  'departments', 'read',  'Xem danh sách phòng ban'),
+    ('019b0000-0001-7000-8000-000000000002', 'departments:write', 'departments', 'write', 'Thêm, sửa, vô hiệu hoá phòng ban'),
+    ('019b0000-0001-7000-8000-000000000003', 'users:read',        'users',       'read',  'Xem danh sách người dùng'),
+    ('019b0000-0001-7000-8000-000000000004', 'users:write',       'users',       'write', 'Tạo, sửa, khoá tài khoản người dùng'),
+    ('019b0000-0001-7000-8000-000000000005', 'roles:read',        'roles',       'read',  'Xem vai trò và quyền'),
+    ('019b0000-0001-7000-8000-000000000006', 'roles:write',       'roles',       'write', 'Quản lý vai trò và gán quyền'),
+    ('019b0000-0001-7000-8000-000000000007', 'audit_logs:read',   'audit_logs',  'read',  'Xem nhật ký kiểm toán'),
+    ('019b0000-0001-7000-8000-000000000008', 'catalogs:read',     'catalogs',    'read',  'Xem danh mục dùng chung'),
+    ('019b0000-0001-7000-8000-000000000009', 'catalogs:write',    'catalogs',    'write', 'Quản lý danh mục dùng chung'),
+    ('019b0000-0001-7000-8000-000000000010', 'residents:read',    'residents',   'read',  'Xem thông tin nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000011', 'residents:write',   'residents',   'write', 'Thêm, sửa, xoá nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000012', 'households:read',   'households',  'read',  'Xem thông tin hộ gia đình'),
+    ('019b0000-0001-7000-8000-000000000013', 'households:write',  'households',  'write', 'Thêm, sửa, tách/nhập hộ gia đình'),
+    ('019b0000-0001-7000-8000-000000000014', 'residences:read',   'residences',  'read',  'Xem thông tin cư trú'),
+    ('019b0000-0001-7000-8000-000000000015', 'residences:write',  'residences',  'write', 'Đăng ký, cập nhật thường trú/tạm trú/tạm vắng')
 ON CONFLICT (code) DO NOTHING;
 
 -- Role -> Permissions
@@ -396,8 +316,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'departments:read', 'users:read', 'roles:read', 'audit_logs:read',
-    'catalogs:read', 'residents:read', 'households:read', 'residences:read',
-    'feedbacks:read', 'feedbacks:assign', 'feedbacks:close'
+    'catalogs:read', 'residents:read', 'households:read', 'residences:read'
 ) WHERE r.code = 'leader'
 ON CONFLICT DO NOTHING;
 
@@ -406,17 +325,8 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'departments:read', 'catalogs:read',
     'residents:read', 'residents:write',
     'households:read', 'households:write',
-    'residences:read', 'residences:write',
-    'feedbacks:read', 'feedbacks:process'
+    'residences:read', 'residences:write'
 ) WHERE r.code = 'officer'
-ON CONFLICT DO NOTHING;
-
-INSERT INTO role_permissions (role_id, permission_id)
-SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
-    'departments:read', 'catalogs:read',
-    'residents:read', 'households:read',
-    'feedbacks:read', 'feedbacks:create'
-) WHERE r.code = 'receptionist'
 ON CONFLICT DO NOTHING;
 
 -- Basic catalogs: relationship types
@@ -453,16 +363,6 @@ INSERT INTO religions (id, code, name) VALUES
     ('019b0000-0004-7000-8000-000000000005', 'caodaism',     'Cao Đài'),
     ('019b0000-0004-7000-8000-000000000006', 'hoahao',       'Phật giáo Hoà Hảo'),
     ('019b0000-0004-7000-8000-000000000007', 'islam',        'Hồi giáo')
-ON CONFLICT (code) DO NOTHING;
-
--- Basic catalogs: feedback categories
-INSERT INTO feedback_categories (id, code, name, default_due_days) VALUES
-    ('019b0000-0005-7000-8000-000000000001', 'infrastructure',  'Hạ tầng giao thông, điện, nước', 7),
-    ('019b0000-0005-7000-8000-000000000002', 'environment',     'Vệ sinh môi trường',             5),
-    ('019b0000-0005-7000-8000-000000000003', 'security',        'An ninh trật tự',                3),
-    ('019b0000-0005-7000-8000-000000000004', 'admin_procedure', 'Thủ tục hành chính',             5),
-    ('019b0000-0005-7000-8000-000000000005', 'social_welfare',  'Chính sách xã hội, y tế, giáo dục', 7),
-    ('019b0000-0005-7000-8000-000000000006', 'other',           'Lĩnh vực khác',                  7)
 ON CONFLICT (code) DO NOTHING;
 
 COMMIT;

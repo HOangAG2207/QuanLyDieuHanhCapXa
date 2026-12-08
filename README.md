@@ -1,7 +1,6 @@
 # Hệ thống quản lý điều hành cấp xã
 
-Phần mềm hỗ trợ UBND cấp xã quản lý dân cư - hộ gia đình - cư trú, người dùng - phòng ban - phân quyền
-và tiếp nhận phản ánh, kiến nghị của người dân.
+Phần mềm hỗ trợ UBND cấp xã quản lý dân cư - hộ gia đình - cư trú và người dùng - phòng ban - phân quyền.
 
 ## Công nghệ
 - **Backend**: Go + Gin, kiến trúc Hexagonal (Ports & Adapters), GORM
