@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useLogout } from '../../features/auth/api'
+import { ChangePasswordModal } from '../../features/auth/components/ChangePasswordModal'
 import { useAuthStore } from '../../stores/authStore'
 
 type NavItem = {
@@ -170,6 +171,7 @@ export function MainLayout() {
   const [desktopCollapsed, setDesktopCollapsed] = useState<boolean>(readInitialCollapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [pwdModalOpen, setPwdModalOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const toggleDesktopSidebar = () => {
@@ -478,7 +480,7 @@ export function MainLayout() {
                     <p className="truncate text-xs text-slate-500">@{user.username}</p>
                   </div>
 
-                  <div className="p-1">
+                  <div className="space-y-0.5 p-1">
                     <Link
                       to="/profile"
                       role="menuitem"
@@ -499,8 +501,35 @@ export function MainLayout() {
                         <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                         <circle cx="12" cy="7" r="4" />
                       </svg>
-                      <span>Thông tin cá nhân &amp; Đổi mật khẩu</span>
+                      <span>Thông tin cá nhân</span>
                     </Link>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        setPwdModalOpen(true)
+                      }}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="size-4 text-amber-500"
+                      >
+                        <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
+                        <path d="m21 2-9.6 9.6" />
+                        <circle cx="7.5" cy="15.5" r="5.5" />
+                      </svg>
+                      <span>Đổi mật khẩu</span>
+                    </button>
                   </div>
 
                   <div className="border-t border-slate-100 p-1">
@@ -538,6 +567,8 @@ export function MainLayout() {
           <Outlet />
         </main>
       </div>
+
+      <ChangePasswordModal open={pwdModalOpen} onClose={() => setPwdModalOpen(false)} />
     </div>
   )
 }
