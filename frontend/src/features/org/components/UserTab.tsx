@@ -50,6 +50,7 @@ export function UserTab() {
   const [search, setSearch] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<OrgUser | null>(null)
@@ -59,7 +60,7 @@ export function UserTab() {
     search,
     departmentId: departmentFilter || undefined,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   })
   const { data: deptData } = useDepartments({ page: 1, pageSize: 100 })
   const { data: roles = [] } = useRoles(canReadRoles)
@@ -342,6 +343,10 @@ export function UserTab() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>

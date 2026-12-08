@@ -23,10 +23,11 @@ export function HamletTab() {
   const hasRowActions = canUpdate || canDelete
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Hamlet | null>(null)
 
-  const { data, isPending, isError } = useHamlets({ search, page, pageSize: PAGE_SIZE })
+  const { data, isPending, isError } = useHamlets({ search, page, pageSize })
   const createMutation = useCreateHamlet()
   const updateMutation = useUpdateHamlet()
   const deleteMutation = useDeleteHamlet()
@@ -221,6 +222,10 @@ export function HamletTab() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>

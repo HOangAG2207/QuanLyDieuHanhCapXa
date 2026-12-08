@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
+import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
@@ -56,6 +57,7 @@ export function ResidentTab() {
   const [genderFilter, setGenderFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Resident | null>(null)
@@ -65,7 +67,7 @@ export function ResidentTab() {
     gender: genderFilter || undefined,
     status: statusFilter || undefined,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   })
   const { data: ethnicities = [] } = useEthnicities()
   const { data: religions = [] } = useReligions()
@@ -75,6 +77,7 @@ export function ResidentTab() {
   const deleteMutation = useDeleteResident()
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -318,6 +321,10 @@ export function ResidentTab() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>
@@ -344,11 +351,17 @@ export function ResidentTab() {
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-            <Input
-              label="Ngày sinh *"
-              type="date"
-              error={errors.date_of_birth?.message}
-              {...register('date_of_birth')}
+            <Controller
+              control={control}
+              name="date_of_birth"
+              render={({ field }) => (
+                <DatePicker
+                  label="Ngày sinh *"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.date_of_birth?.message}
+                />
+              )}
             />
             <div className="space-y-1">
               <label htmlFor="res-gender" className="block text-sm font-medium text-slate-700">

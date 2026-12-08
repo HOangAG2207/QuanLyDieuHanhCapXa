@@ -28,10 +28,11 @@ export function DepartmentTab() {
   const hasRowActions = canUpdate || canDelete
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Department | null>(null)
 
-  const { data, isPending, isError } = useDepartments({ search, page, pageSize: PAGE_SIZE })
+  const { data, isPending, isError } = useDepartments({ search, page, pageSize })
   const createMutation = useCreateDepartment()
   const updateMutation = useUpdateDepartment()
   const deleteMutation = useDeleteDepartment()
@@ -206,6 +207,10 @@ export function DepartmentTab() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>

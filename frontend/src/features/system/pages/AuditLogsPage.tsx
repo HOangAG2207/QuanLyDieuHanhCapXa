@@ -3,7 +3,7 @@ import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Pagination } from '../../../components/ui/Pagination'
 import { useAuditLogs } from '../api'
 
-const PAGE_SIZE = 15
+const PAGE_SIZE = 10
 
 const resourceLabels: Record<string, string> = {
   auth: 'Xác thực',
@@ -62,12 +62,13 @@ export function AuditLogsPage() {
   const [resourceType, setResourceType] = useState('')
   const [action, setAction] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
   const { data, isPending, isError } = useAuditLogs({
     resourceType: resourceType || undefined,
     action: action || undefined,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   })
 
   return (
@@ -181,6 +182,10 @@ export function AuditLogsPage() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>

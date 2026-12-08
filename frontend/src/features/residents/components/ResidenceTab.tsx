@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
+import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
@@ -63,6 +64,7 @@ export function ResidenceTab() {
   const [typeFilter, setTypeFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Residence | null>(null)
@@ -72,7 +74,7 @@ export function ResidenceTab() {
     residenceType: typeFilter || undefined,
     status: statusFilter || undefined,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   })
   const { data: hamletData } = useHamlets({ page: 1, pageSize: 100 })
   const { data: residentData } = useResidents({ page: 1, pageSize: 100 })
@@ -322,6 +324,10 @@ export function ResidenceTab() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>
@@ -432,17 +438,29 @@ export function ResidenceTab() {
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <Input
-              label="Ngày bắt đầu *"
-              type="date"
-              error={form.formState.errors.start_date?.message}
-              {...form.register('start_date')}
+            <Controller
+              control={form.control}
+              name="start_date"
+              render={({ field }) => (
+                <DatePicker
+                  label="Ngày bắt đầu *"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={form.formState.errors.start_date?.message}
+                />
+              )}
             />
-            <Input
-              label="Ngày kết thúc / hết hạn"
-              type="date"
-              error={form.formState.errors.end_date?.message}
-              {...form.register('end_date')}
+            <Controller
+              control={form.control}
+              name="end_date"
+              render={({ field }) => (
+                <DatePicker
+                  label="Ngày kết thúc / hết hạn"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={form.formState.errors.end_date?.message}
+                />
+              )}
             />
           </div>
 

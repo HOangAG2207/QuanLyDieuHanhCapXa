@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
+import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
@@ -45,6 +46,7 @@ export function HouseholdTab() {
   const [search, setSearch] = useState('')
   const [hamletFilter, setHamletFilter] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Household | null>(null)
@@ -54,7 +56,7 @@ export function HouseholdTab() {
     search,
     hamletId: hamletFilter || undefined,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   })
   const { data: hamletData } = useHamlets({ page: 1, pageSize: 100 })
   const { data: residentData } = useResidents({ page: 1, pageSize: 100 })
@@ -312,6 +314,10 @@ export function HouseholdTab() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>
@@ -456,7 +462,17 @@ export function HouseholdTab() {
                 </div>
                 <div className="flex items-end justify-between gap-2">
                   <div className="w-44">
-                    <Input label="Ngày vào hộ" type="date" {...memberForm.register('joined_at')} />
+                    <Controller
+                      control={memberForm.control}
+                      name="joined_at"
+                      render={({ field }) => (
+                        <DatePicker
+                          label="Ngày vào hộ"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
                   </div>
                   <Button type="submit" loading={addMemberMutation.isPending} className="text-xs">
                     + Thêm vào hộ

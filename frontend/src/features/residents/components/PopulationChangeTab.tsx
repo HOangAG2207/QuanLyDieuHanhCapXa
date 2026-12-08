@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
+import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
@@ -48,13 +49,14 @@ export function PopulationChangeTab() {
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [modalOpen, setModalOpen] = useState(false)
 
   const { data, isPending, isError } = usePopulationChanges({
     search,
     changeType: typeFilter || undefined,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   })
   const { data: residentData } = useResidents({ page: 1, pageSize: 100 })
   const { data: householdData } = useHouseholds({ page: 1, pageSize: 100 })
@@ -197,6 +199,10 @@ export function PopulationChangeTab() {
             pageSize={data.meta.page_size}
             total={data.meta.total}
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
           />
         ) : null}
       </div>
@@ -241,11 +247,17 @@ export function PopulationChangeTab() {
                 ))}
               </select>
             </div>
-            <Input
-              label="Ngày hiệu lực *"
-              type="date"
-              error={form.formState.errors.effective_date?.message}
-              {...form.register('effective_date')}
+            <Controller
+              control={form.control}
+              name="effective_date"
+              render={({ field }) => (
+                <DatePicker
+                  label="Ngày hiệu lực *"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={form.formState.errors.effective_date?.message}
+                />
+              )}
             />
           </div>
 
