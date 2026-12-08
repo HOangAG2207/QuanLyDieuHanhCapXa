@@ -64,11 +64,14 @@
 - **2026-12-08** - Hoàn thành **Bước 2.2 — Hộ gia đình, Thành viên hộ, Cư trú & Biến động** (toàn bộ phân hệ Dân cư giai đoạn 1):
   - Backend: `domain/household.go`, `ports/household.go`, `services/{household,residence}_service.go` (+ `residence_service_test.go`), GORM `models/household.go` + `{household,residence}_repo.go`, HTTP `dto/household.go` + `handlers/{household,residence}_handler.go`, routes `/api/v1/households` (+ `/members`), `/api/v1/residences`, `/api/v1/population-changes`.
   - Frontend: bổ sung `HouseholdTab.tsx` (kèm modal quản lý thành viên vào/rời hộ), `ResidenceTab.tsx`, `PopulationChangeTab.tsx` vào trang `/residents` (đủ 5 tab: Nhân khẩu, Hộ gia đình, Cư trú, Biến động, Thôn/Tổ dân phố).
-  - Kiểm chứng `gofmt`, `go vet`, `go build`, `go test ./...`, `npm run build`, `npm run lint` + rebuild Docker stack.
+  - Kiểm chứng `gofmt`, `go vet`, `go build`, `go test ./...`, `npm run build`, `npm run lint` + rebuild Docker stack (commit `0270929`).
+- **2026-12-08** - Hoàn thành **Dashboard thống kê tổng quan & Nhật ký hệ thống (`audit_logs`)**:
+  - Backend: `domain/dashboard.go`, `ports/dashboard.go`, `services/dashboard_service.go`, `adapters/postgres/dashboard_repo.go`, `adapters/http/{dto/dashboard.go, handlers/dashboard_handler.go}` (`GET /api/v1/dashboard/stats`, `GET /api/v1/audit-logs` quyền `audit_logs:read`).
+  - Frontend: thẻ KPI tổng quan trên `HomePage.tsx` (nhân khẩu, hộ, thôn, cán bộ, thường trú/tạm trú/tạm vắng, cảnh báo tạm trú sắp hết hạn 30 ngày) và trang `AuditLogsPage.tsx` (`/audit-logs`, lọc theo đối tượng/hành động, phân trang).
+  - Kiểm chứng `go test ./...`, `npm run lint` (0 lỗi/0 cảnh báo), `npm run build`, rebuild Docker và push lên GitHub `origin/main`.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Bổ sung **Dashboard thống kê tổng quan** trên trang chủ (tổng nhân khẩu, tổng hộ gia đình, số tạm trú/tạm vắng, biến động gần đây) và xem **Nhật ký kiểm toán (`audit_logs`)** cho quản trị viên.
-2. Push toàn bộ các commit lên GitHub (`git push -u origin main`).
+- Hoàn thành giai đoạn 1; sẵn sàng tiếp nhận yêu cầu nâng cấp hoặc phân hệ giai đoạn 2 (ví dụ: xuất Excel/PDF báo cáo dân cư, đổi mật khẩu cá nhân, quản lý vai trò tuỳ biến, văn bản/lịch công tác...).

@@ -14,6 +14,7 @@ const navItems: NavItem[] = [
   { to: '/', label: 'Tổng quan' },
   { to: '/residents', label: 'Dân cư - Hộ gia đình', permission: 'residents:read' },
   { to: '/users', label: 'Người dùng - Phân quyền', permission: 'users:read' },
+  { to: '/audit-logs', label: 'Nhật ký hệ thống', permission: 'audit_logs:read' },
 ]
 
 export function MainLayout() {

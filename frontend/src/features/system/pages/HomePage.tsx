@@ -1,4 +1,4 @@
-import { useHealth } from '../api'
+import { useDashboardStats, useHealth } from '../api'
 
 function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -13,29 +13,77 @@ function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
   )
 }
 
+function StatCard({
+  label,
+  value,
+  sublabel,
+  highlight = false,
+}: {
+  label: string
+  value: number | undefined
+  sublabel?: string
+  highlight?: boolean
+}) {
+  return (
+    <div
+      className={`rounded-lg border p-5 ${
+        highlight ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-white'
+      }`}
+    >
+      <p className="text-sm font-medium text-slate-500">{label}</p>
+      <p className="mt-2 text-3xl font-bold text-slate-900">
+        {value === undefined ? '—' : value.toLocaleString('vi-VN')}
+      </p>
+      {sublabel ? <p className="mt-1 text-xs text-slate-500">{sublabel}</p> : null}
+    </div>
+  )
+}
+
 export function HomePage() {
-  const { data, isPending, isError } = useHealth()
+  const { data: health, isPending: healthPending, isError: healthError } = useHealth()
+  const { data: stats } = useDashboardStats()
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <section className="rounded-lg border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold">Chào mừng</h2>
-        <p className="mt-1 text-slate-600">
-          Hệ thống hỗ trợ UBND cấp xã quản lý dân cư - hộ gia đình - cư trú và người dùng - phân
-          quyền.
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-slate-900">Tổng quan địa bàn xã</h2>
+        <p className="mt-0.5 text-sm text-slate-500">
+          Thống kê nhanh dân cư – hộ gia đình – cư trú và trạng thái hoạt động của hệ thống.
         </p>
+      </div>
+
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Nhân khẩu đang cư trú" value={stats?.total_residents} />
+        <StatCard label="Hộ gia đình hoạt động" value={stats?.total_households} />
+        <StatCard label="Thôn / Tổ dân phố" value={stats?.total_hamlets} />
+        <StatCard label="Cán bộ, công chức" value={stats?.total_users} />
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-6">
-        <h2 className="mb-3 text-lg font-semibold">Trạng thái hệ thống</h2>
-        {isPending ? (
-          <p className="text-slate-500">Đang kiểm tra...</p>
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Đăng ký thường trú" value={stats?.permanent_residences} />
+        <StatCard label="Đăng ký tạm trú" value={stats?.temporary_residences} />
+        <StatCard label="Khai báo tạm vắng" value={stats?.temporary_absences} />
+        <StatCard
+          label="Tạm trú sắp hết hạn"
+          value={stats?.expiring_temporary_residences}
+          sublabel="Trong vòng 30 ngày tới"
+          highlight={(stats?.expiring_temporary_residences ?? 0) > 0}
+        />
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-5">
+        <h3 className="mb-3 text-sm font-semibold text-slate-700 uppercase">Trạng thái hệ thống</h3>
+        {healthPending ? (
+          <p className="text-sm text-slate-500">Đang kiểm tra...</p>
         ) : (
           <div className="flex flex-wrap gap-3">
-            <StatusBadge ok={!isError} label={isError ? 'API: không kết nối được' : 'API: hoạt động'} />
             <StatusBadge
-              ok={data?.database === 'up'}
-              label={data?.database === 'up' ? 'Cơ sở dữ liệu: hoạt động' : 'Cơ sở dữ liệu: lỗi'}
+              ok={!healthError}
+              label={healthError ? 'API: không kết nối được' : 'API: hoạt động'}
+            />
+            <StatusBadge
+              ok={health?.database === 'up'}
+              label={health?.database === 'up' ? 'Cơ sở dữ liệu: hoạt động' : 'Cơ sở dữ liệu: lỗi'}
             />
           </div>
         )}

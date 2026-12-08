@@ -1,0 +1,170 @@
+import { useState } from 'react'
+import { Pagination } from '../../../components/ui/Pagination'
+import { useAuditLogs } from '../api'
+
+const PAGE_SIZE = 15
+
+const resourceLabels: Record<string, string> = {
+  auth: 'Xác thực',
+  department: 'Phòng ban',
+  user: 'Người dùng',
+  hamlet: 'Thôn / Tổ dân phố',
+  resident: 'Nhân khẩu',
+  household: 'Hộ gia đình',
+  residence: 'Cư trú',
+  population_change: 'Biến động dân cư',
+}
+
+const actionLabels: Record<string, string> = {
+  login: 'Đăng nhập',
+  logout: 'Đăng xuất',
+  create: 'Thêm mới',
+  update: 'Cập nhật',
+  delete: 'Xoá',
+  reset_password: 'Đặt lại mật khẩu',
+  add_member: 'Thêm thành viên hộ',
+  remove_member: 'Rời hộ',
+}
+
+function formatDateTimeVN(iso: string) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+export function AuditLogsPage() {
+  const [resourceType, setResourceType] = useState('')
+  const [action, setAction] = useState('')
+  const [page, setPage] = useState(1)
+
+  const { data, isPending, isError } = useAuditLogs({
+    resourceType: resourceType || undefined,
+    action: action || undefined,
+    page,
+    pageSize: PAGE_SIZE,
+  })
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-xl font-bold text-slate-900">Nhật ký hệ thống</h2>
+        <p className="mt-0.5 text-sm text-slate-500">
+          Theo dõi lịch sử đăng nhập và các thao tác thay đổi dữ liệu trên hệ thống.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <select
+          aria-label="Lọc theo đối tượng"
+          value={resourceType}
+          onChange={(e) => {
+            setResourceType(e.target.value)
+            setPage(1)
+          }}
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+        >
+          <option value="">Tất cả đối tượng</option>
+          {Object.entries(resourceLabels).map(([k, label]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Lọc theo hành động"
+          value={action}
+          onChange={(e) => {
+            setAction(e.target.value)
+            setPage(1)
+          }}
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+        >
+          <option value="">Tất cả hành động</option>
+          {Object.entries(actionLabels).map(([k, label]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+              <tr>
+                <th className="px-4 py-3">Thời gian</th>
+                <th className="px-4 py-3">Người thực hiện</th>
+                <th className="px-4 py-3">Hành động</th>
+                <th className="px-4 py-3">Đối tượng</th>
+                <th className="px-4 py-3">Địa chỉ IP</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isPending ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                    Đang tải nhật ký...
+                  </td>
+                </tr>
+              ) : isError ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-red-600">
+                    Không tải được nhật ký hệ thống.
+                  </td>
+                </tr>
+              ) : data.data.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                    Chưa có bản ghi nhật ký nào.
+                  </td>
+                </tr>
+              ) : (
+                data.data.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-700">
+                      {formatDateTimeVN(log.created_at)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-slate-900">{log.actor_full_name ?? 'Hệ thống'}</p>
+                      {log.actor_username ? (
+                        <p className="text-xs text-slate-500">{log.actor_username}</p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                        {actionLabels[log.action] ?? log.action}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {resourceLabels[log.resource_type] ?? log.resource_type}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                      {log.ip_address ?? '—'}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {data ? (
+          <Pagination
+            page={data.meta.page}
+            pageSize={data.meta.page_size}
+            total={data.meta.total}
+            onPageChange={setPage}
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}

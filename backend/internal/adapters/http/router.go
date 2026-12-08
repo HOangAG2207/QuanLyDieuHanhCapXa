@@ -23,6 +23,7 @@ type Handlers struct {
 	Residents   *handlers.ResidentHandler
 	Households  *handlers.HouseholdHandler
 	Residences  *handlers.ResidenceHandler
+	Dashboard   *handlers.DashboardHandler
 }
 
 // NewRouter builds the Gin engine and registers routes.
@@ -115,6 +116,9 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			changes.GET("", middleware.RequirePermission("residents:read"), h.Residences.ListPopulationChanges)
 			changes.POST("", middleware.RequirePermission("residents:write"), h.Residences.CreatePopulationChange)
 		}
+
+		protected.GET("/dashboard/stats", h.Dashboard.Stats)
+		protected.GET("/audit-logs", middleware.RequirePermission("audit_logs:read"), h.Dashboard.ListAuditLogs)
 	}
 
 	return r
