@@ -13,6 +13,7 @@ và tiếp nhận phản ánh, kiến nghị của người dân.
 ```
 backend/    # Go API (cmd/api, internal/core, internal/adapters, db/init.sql)
 frontend/   # React SPA
+docker/     # docker-compose.yml, backend.Dockerfile, frontend.Dockerfile, nginx.conf
 docs/       # tài liệu nghiệp vụ, kiến trúc
 .agent/     # rules, workflows, learnings cho AI agent
 ```
@@ -20,7 +21,7 @@ docs/       # tài liệu nghiệp vụ, kiến trúc
 ## Chạy bằng Docker
 ```powershell
 Copy-Item .env.example .env   # sửa mật khẩu trong .env
-docker compose up -d --build
+docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 ```
 - Frontend: http://localhost:5173
 - API health: http://localhost:8080/api/v1/health
@@ -28,7 +29,7 @@ docker compose up -d --build
 ## Chạy khi phát triển
 ```powershell
 # 1. Database
-docker compose up -d postgres
+docker compose --env-file .env -f docker/docker-compose.yml up -d postgres
 
 # 2. Backend
 cd backend
@@ -46,6 +47,6 @@ npm run dev
 |---|---|
 | Test backend | `cd backend; go test ./...` |
 | Tạo tài khoản admin đầu tiên | `cd backend; $env:DATABASE_URL="..."; $env:ADMIN_PASSWORD="ChangeMe@123"; go run ./cmd/seed` |
-| Nạp schema SQL vào Postgres (Docker) | `docker cp backend/db/init.sql quanlydieuhanhxa-postgres-1:/tmp/init.sql; docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U qldh -d qldh_xa -f /tmp/init.sql` |
+| Nạp schema SQL vào Postgres (Docker) | `docker cp backend/db/init.sql quanlydieuhanhxa-postgres-1:/tmp/init.sql; docker compose --env-file .env -f docker/docker-compose.yml exec -T postgres psql -v ON_ERROR_STOP=1 -U qldh -d qldh_xa -f /tmp/init.sql` |
 | Build frontend | `cd frontend; npm run build` |
 | Lint frontend | `cd frontend; npm run lint` |

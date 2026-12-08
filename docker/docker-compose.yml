@@ -13,7 +13,7 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ../backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -21,7 +21,9 @@ services:
       retries: 10
 
   backend:
-    build: ./backend
+    build:
+      context: ../backend
+      dockerfile: ../docker/backend.Dockerfile
     restart: unless-stopped
     environment:
       APP_ENV: ${APP_ENV:-development}
@@ -37,7 +39,11 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ../frontend
+      dockerfile: ../docker/frontend.Dockerfile
+      additional_contexts:
+        docker: .
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-5173}:80"
