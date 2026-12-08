@@ -30,3 +30,59 @@ export const residentSchema = z.object({
 })
 
 export type ResidentFormValues = z.infer<typeof residentSchema>
+
+export const householdSchema = z.object({
+  household_code: z.string().trim().min(1, 'Vui lòng nhập mã hộ gia đình').max(50),
+  hamlet_id: z.string().min(1, 'Vui lòng chọn thôn / tổ dân phố'),
+  address_detail: z.string().trim().min(2, 'Vui lòng nhập địa chỉ chi tiết').max(300),
+  head_resident_id: z.string().optional(),
+  status: z.enum(['active', 'dissolved']),
+  note: z.string().trim().max(1000).optional(),
+})
+
+export type HouseholdFormValues = z.infer<typeof householdSchema>
+
+export const addMemberSchema = z.object({
+  resident_id: z.string().min(1, 'Vui lòng chọn nhân khẩu'),
+  relationship_id: z.string().min(1, 'Vui lòng chọn quan hệ với chủ hộ'),
+  joined_at: z.string().min(1, 'Vui lòng chọn ngày vào hộ'),
+})
+
+export type AddMemberFormValues = z.infer<typeof addMemberSchema>
+
+export const residenceSchema = z
+  .object({
+    resident_id: z.string().min(1, 'Vui lòng chọn nhân khẩu'),
+    household_id: z.string().optional(),
+    hamlet_id: z.string().min(1, 'Vui lòng chọn thôn / tổ dân phố'),
+    residence_type: z.enum(['permanent', 'temporary', 'temporary_absence']),
+    address_detail: z.string().trim().min(2, 'Vui lòng nhập địa chỉ cư trú').max(300),
+    start_date: z.string().min(1, 'Vui lòng chọn ngày bắt đầu'),
+    end_date: z.string().optional(),
+    status: z.enum(['active', 'expired', 'cancelled']),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .refine((v) => v.residence_type !== 'temporary' || Boolean(v.end_date), {
+    message: 'Đăng ký tạm trú bắt buộc có ngày hết hạn',
+    path: ['end_date'],
+  })
+
+export type ResidenceFormValues = z.infer<typeof residenceSchema>
+
+export const populationChangeSchema = z.object({
+  resident_id: z.string().min(1, 'Vui lòng chọn nhân khẩu'),
+  household_id: z.string().optional(),
+  change_type: z.enum([
+    'birth',
+    'death',
+    'move_in',
+    'move_out',
+    'split_household',
+    'merge_household',
+  ]),
+  effective_date: z.string().min(1, 'Vui lòng chọn ngày hiệu lực'),
+  reference_no: z.string().trim().max(100).optional(),
+  note: z.string().trim().max(1000).optional(),
+})
+
+export type PopulationChangeFormValues = z.infer<typeof populationChangeSchema>

@@ -1,8 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/apiClient'
 import type { PaginatedResponse } from '../org/types'
-import type { HamletFormValues, ResidentFormValues } from './schemas'
-import type { CatalogItem, Hamlet, Resident } from './types'
+import type {
+  AddMemberFormValues,
+  HamletFormValues,
+  HouseholdFormValues,
+  PopulationChangeFormValues,
+  ResidenceFormValues,
+  ResidentFormValues,
+} from './schemas'
+import type {
+  CatalogItem,
+  Hamlet,
+  Household,
+  PopulationChange,
+  Residence,
+  Resident,
+} from './types'
 
 function buildQuery(params: Record<string, string | number | undefined>) {
   const qs = new URLSearchParams()
@@ -97,6 +111,15 @@ export function useReligions() {
   })
 }
 
+export function useRelationshipTypes() {
+  return useQuery({
+    queryKey: ['catalogs', 'relationship-types'],
+    queryFn: async () =>
+      (await apiRequest<{ data: CatalogItem[] }>('/catalogs/relationship-types')).data,
+    staleTime: 10 * 60_000,
+  })
+}
+
 // ---- Residents ----
 
 export function useResidents(params: {
@@ -171,6 +194,243 @@ export function useDeleteResident() {
     mutationFn: (id: string) => apiRequest(`/residents/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['residents'] })
+    },
+  })
+}
+
+// ---- Households ----
+
+export function useHouseholds(params: {
+  search?: string
+  hamletId?: string
+  status?: string
+  page: number
+  pageSize: number
+}) {
+  return useQuery({
+    queryKey: ['households', params],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<Household>>(
+        `/households${buildQuery({
+          search: params.search,
+          hamlet_id: params.hamletId,
+          status: params.status,
+          page: params.page,
+          page_size: params.pageSize,
+        })}`,
+      ),
+  })
+}
+
+export function useHouseholdDetail(id: string | null) {
+  return useQuery({
+    queryKey: ['households', 'detail', id],
+    enabled: Boolean(id),
+    queryFn: async () => (await apiRequest<{ data: Household }>(`/households/${id}`)).data,
+  })
+}
+
+export function useCreateHousehold() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: HouseholdFormValues) =>
+      apiRequest<{ data: Household }>('/households', {
+        method: 'POST',
+        body: JSON.stringify({
+          household_code: values.household_code,
+          hamlet_id: values.hamlet_id,
+          address_detail: values.address_detail,
+          head_resident_id: values.head_resident_id || null,
+          status: values.status,
+          note: values.note || null,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['households'] })
+    },
+  })
+}
+
+export function useUpdateHousehold() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: HouseholdFormValues }) =>
+      apiRequest<{ data: Household }>(`/households/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          household_code: values.household_code,
+          hamlet_id: values.hamlet_id,
+          address_detail: values.address_detail,
+          head_resident_id: values.head_resident_id || null,
+          status: values.status,
+          note: values.note || null,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['households'] })
+    },
+  })
+}
+
+export function useDeleteHousehold() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/households/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['households'] })
+    },
+  })
+}
+
+export function useAddHouseholdMember() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ householdId, values }: { householdId: string; values: AddMemberFormValues }) =>
+      apiRequest<{ data: Household }>(`/households/${householdId}/members`, {
+        method: 'POST',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['households'] })
+    },
+  })
+}
+
+export function useRemoveHouseholdMember() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ householdId, memberId }: { householdId: string; memberId: string }) =>
+      apiRequest<{ data: Household }>(`/households/${householdId}/members/${memberId}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['households'] })
+    },
+  })
+}
+
+// ---- Residences ----
+
+export function useResidences(params: {
+  search?: string
+  hamletId?: string
+  residenceType?: string
+  status?: string
+  page: number
+  pageSize: number
+}) {
+  return useQuery({
+    queryKey: ['residences', params],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<Residence>>(
+        `/residences${buildQuery({
+          search: params.search,
+          hamlet_id: params.hamletId,
+          residence_type: params.residenceType,
+          status: params.status,
+          page: params.page,
+          page_size: params.pageSize,
+        })}`,
+      ),
+  })
+}
+
+export function useCreateResidence() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: ResidenceFormValues) =>
+      apiRequest<{ data: Residence }>('/residences', {
+        method: 'POST',
+        body: JSON.stringify({
+          resident_id: values.resident_id,
+          household_id: values.household_id || null,
+          hamlet_id: values.hamlet_id,
+          residence_type: values.residence_type,
+          address_detail: values.address_detail,
+          start_date: values.start_date,
+          end_date: values.end_date || null,
+          status: values.status,
+          reason: values.reason || null,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['residences'] })
+    },
+  })
+}
+
+export function useUpdateResidence() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: ResidenceFormValues }) =>
+      apiRequest<{ data: Residence }>(`/residences/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          household_id: values.household_id || null,
+          hamlet_id: values.hamlet_id,
+          residence_type: values.residence_type,
+          address_detail: values.address_detail,
+          start_date: values.start_date,
+          end_date: values.end_date || null,
+          status: values.status,
+          reason: values.reason || null,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['residences'] })
+    },
+  })
+}
+
+export function useDeleteResidence() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/residences/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['residences'] })
+    },
+  })
+}
+
+// ---- Population Changes ----
+
+export function usePopulationChanges(params: {
+  search?: string
+  changeType?: string
+  page: number
+  pageSize: number
+}) {
+  return useQuery({
+    queryKey: ['population-changes', params],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<PopulationChange>>(
+        `/population-changes${buildQuery({
+          search: params.search,
+          change_type: params.changeType,
+          page: params.page,
+          page_size: params.pageSize,
+        })}`,
+      ),
+  })
+}
+
+export function useCreatePopulationChange() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: PopulationChangeFormValues) =>
+      apiRequest<{ data: PopulationChange }>('/population-changes', {
+        method: 'POST',
+        body: JSON.stringify({
+          resident_id: values.resident_id,
+          household_id: values.household_id || null,
+          change_type: values.change_type,
+          effective_date: values.effective_date,
+          reference_no: values.reference_no || null,
+          note: values.note || null,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['population-changes'] })
     },
   })
 }

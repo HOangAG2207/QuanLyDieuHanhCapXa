@@ -57,6 +57,8 @@ func run(logger *slog.Logger) error {
 	roleRepo := postgres.NewRoleRepository(db.Gorm)
 	catalogRepo := postgres.NewCatalogRepository(db.Gorm)
 	residentRepo := postgres.NewResidentRepository(db.Gorm)
+	householdRepo := postgres.NewHouseholdRepository(db.Gorm)
+	residenceRepo := postgres.NewResidenceRepository(db.Gorm)
 	hasher := password.NewHasher()
 	tokenMgr := jwt.NewManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 
@@ -68,6 +70,8 @@ func run(logger *slog.Logger) error {
 	roleSvc := services.NewRoleService(roleRepo)
 	catalogSvc := services.NewCatalogService(catalogRepo, auditRepo)
 	residentSvc := services.NewResidentService(residentRepo, auditRepo)
+	householdSvc := services.NewHouseholdService(householdRepo, auditRepo)
+	residenceSvc := services.NewResidenceService(residenceRepo, auditRepo)
 
 	// Driving adapter (HTTP)
 	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
@@ -79,6 +83,8 @@ func run(logger *slog.Logger) error {
 		Roles:       handlers.NewRoleHandler(roleSvc),
 		Catalogs:    handlers.NewCatalogHandler(catalogSvc),
 		Residents:   handlers.NewResidentHandler(residentSvc),
+		Households:  handlers.NewHouseholdHandler(householdSvc),
+		Residences:  handlers.NewResidenceHandler(residenceSvc),
 	})
 
 	srv := &http.Server{

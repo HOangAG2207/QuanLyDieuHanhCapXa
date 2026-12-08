@@ -21,6 +21,8 @@ type Handlers struct {
 	Roles       *handlers.RoleHandler
 	Catalogs    *handlers.CatalogHandler
 	Residents   *handlers.ResidentHandler
+	Households  *handlers.HouseholdHandler
+	Residences  *handlers.ResidenceHandler
 }
 
 // NewRouter builds the Gin engine and registers routes.
@@ -87,6 +89,31 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			residents.POST("", middleware.RequirePermission("residents:write"), h.Residents.Create)
 			residents.PUT("/:id", middleware.RequirePermission("residents:write"), h.Residents.Update)
 			residents.DELETE("/:id", middleware.RequirePermission("residents:write"), h.Residents.Delete)
+		}
+
+		households := protected.Group("/households")
+		{
+			households.GET("", middleware.RequirePermission("households:read"), h.Households.List)
+			households.GET("/:id", middleware.RequirePermission("households:read"), h.Households.GetByID)
+			households.POST("", middleware.RequirePermission("households:write"), h.Households.Create)
+			households.PUT("/:id", middleware.RequirePermission("households:write"), h.Households.Update)
+			households.DELETE("/:id", middleware.RequirePermission("households:write"), h.Households.Delete)
+			households.POST("/:id/members", middleware.RequirePermission("households:write"), h.Households.AddMember)
+			households.DELETE("/:id/members/:member_id", middleware.RequirePermission("households:write"), h.Households.RemoveMember)
+		}
+
+		residences := protected.Group("/residences")
+		{
+			residences.GET("", middleware.RequirePermission("residences:read"), h.Residences.List)
+			residences.POST("", middleware.RequirePermission("residences:write"), h.Residences.Create)
+			residences.PUT("/:id", middleware.RequirePermission("residences:write"), h.Residences.Update)
+			residences.DELETE("/:id", middleware.RequirePermission("residences:write"), h.Residences.Delete)
+		}
+
+		changes := protected.Group("/population-changes")
+		{
+			changes.GET("", middleware.RequirePermission("residents:read"), h.Residences.ListPopulationChanges)
+			changes.POST("", middleware.RequirePermission("residents:write"), h.Residences.CreatePopulationChange)
 		}
 	}
 

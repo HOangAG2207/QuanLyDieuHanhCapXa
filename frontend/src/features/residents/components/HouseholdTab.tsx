@@ -1,0 +1,519 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Button } from '../../../components/ui/Button'
+import { Input } from '../../../components/ui/Input'
+import { Modal } from '../../../components/ui/Modal'
+import { Pagination } from '../../../components/ui/Pagination'
+import { ApiError } from '../../../lib/apiClient'
+import { useAuthStore } from '../../../stores/authStore'
+import {
+  useAddHouseholdMember,
+  useCreateHousehold,
+  useDeleteHousehold,
+  useHamlets,
+  useHouseholdDetail,
+  useHouseholds,
+  useRelationshipTypes,
+  useRemoveHouseholdMember,
+  useResidents,
+  useUpdateHousehold,
+} from '../api'
+import {
+  addMemberSchema,
+  householdSchema,
+  type AddMemberFormValues,
+  type HouseholdFormValues,
+} from '../schemas'
+import type { Household } from '../types'
+
+const PAGE_SIZE = 10
+
+function formatDateVN(isoDate?: string) {
+  if (!isoDate) return '—'
+  const parts = isoDate.split('-')
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate
+}
+
+export function HouseholdTab() {
+  const canWrite = useAuthStore((s) => s.hasPermission('households:write'))
+  const [search, setSearch] = useState('')
+  const [hamletFilter, setHamletFilter] = useState('')
+  const [page, setPage] = useState(1)
+
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editing, setEditing] = useState<Household | null>(null)
+  const [memberHouseholdId, setMemberHouseholdId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const { data, isPending, isError } = useHouseholds({
+    search,
+    hamletId: hamletFilter || undefined,
+    page,
+    pageSize: PAGE_SIZE,
+  })
+  const { data: hamletData } = useHamlets({ page: 1, pageSize: 100 })
+  const { data: residentData } = useResidents({ page: 1, pageSize: 100 })
+  const { data: relTypes = [] } = useRelationshipTypes()
+  const { data: detail, isPending: detailPending } = useHouseholdDetail(memberHouseholdId)
+
+  const createMutation = useCreateHousehold()
+  const updateMutation = useUpdateHousehold()
+  const deleteMutation = useDeleteHousehold()
+  const addMemberMutation = useAddHouseholdMember()
+  const removeMemberMutation = useRemoveHouseholdMember()
+
+  const form = useForm<HouseholdFormValues>({
+    resolver: zodResolver(householdSchema),
+    defaultValues: {
+      household_code: '',
+      hamlet_id: '',
+      address_detail: '',
+      head_resident_id: '',
+      status: 'active',
+      note: '',
+    },
+  })
+
+  const memberForm = useForm<AddMemberFormValues>({
+    resolver: zodResolver(addMemberSchema),
+    defaultValues: {
+      resident_id: '',
+      relationship_id: '',
+      joined_at: '',
+    },
+  })
+
+  useEffect(() => {
+    if (!modalOpen) return
+    if (editing) {
+      form.reset({
+        household_code: editing.household_code,
+        hamlet_id: editing.hamlet_id,
+        address_detail: editing.address_detail,
+        head_resident_id: editing.head_resident_id ?? '',
+        status: editing.status,
+        note: editing.note ?? '',
+      })
+    } else {
+      form.reset({
+        household_code: '',
+        hamlet_id: '',
+        address_detail: '',
+        head_resident_id: '',
+        status: 'active',
+        note: '',
+      })
+    }
+  }, [modalOpen, editing, form])
+
+  const openCreate = () => {
+    setActionError(null)
+    setEditing(null)
+    setModalOpen(true)
+  }
+
+  const openEdit = (h: Household) => {
+    setActionError(null)
+    setEditing(h)
+    setModalOpen(true)
+  }
+
+  const onSubmit = (values: HouseholdFormValues) => {
+    setActionError(null)
+    if (editing) {
+      updateMutation.mutate(
+        { id: editing.id, values },
+        {
+          onSuccess: () => setModalOpen(false),
+          onError: (err) =>
+            setActionError(err instanceof ApiError ? err.message : 'Cập nhật hộ thất bại'),
+        },
+      )
+    } else {
+      createMutation.mutate(values, {
+        onSuccess: () => setModalOpen(false),
+        onError: (err) =>
+          setActionError(err instanceof ApiError ? err.message : 'Thêm hộ gia đình thất bại'),
+      })
+    }
+  }
+
+  const handleAddMember = (values: AddMemberFormValues) => {
+    if (!memberHouseholdId) return
+    setActionError(null)
+    addMemberMutation.mutate(
+      { householdId: memberHouseholdId, values },
+      {
+        onSuccess: () => {
+          memberForm.reset({
+            resident_id: '',
+            relationship_id: '',
+            joined_at: new Date().toISOString().slice(0, 10),
+          })
+        },
+        onError: (err) =>
+          setActionError(
+            err instanceof ApiError
+              ? err.message
+              : 'Không thể thêm thành viên (nhân khẩu có thể đã thuộc hộ khác)',
+          ),
+      },
+    )
+  }
+
+  const handleRemoveMember = (memberId: string, name: string) => {
+    if (!memberHouseholdId) return
+    if (!window.confirm(`Xác nhận cho "${name}" rời hộ gia đình này?`)) return
+    removeMemberMutation.mutate({ householdId: memberHouseholdId, memberId })
+  }
+
+  const handleDelete = (h: Household) => {
+    if (!window.confirm(`Bạn có chắc muốn xoá hộ "${h.household_code}"?`)) return
+    deleteMutation.mutate(h.id, {
+      onError: (err) => window.alert(err instanceof ApiError ? err.message : 'Xoá hộ thất bại'),
+    })
+  }
+
+  const hamlets = hamletData?.data ?? []
+  const residents = residentData?.data ?? []
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-64">
+            <Input
+              placeholder="Tìm mã hộ, địa chỉ..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+          <select
+            aria-label="Lọc theo thôn"
+            value={hamletFilter}
+            onChange={(e) => {
+              setHamletFilter(e.target.value)
+              setPage(1)
+            }}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+          >
+            <option value="">Tất cả thôn / tổ dân phố</option>
+            {hamlets.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {canWrite ? <Button onClick={openCreate}>+ Thêm hộ gia đình</Button> : null}
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+              <tr>
+                <th className="px-4 py-3">Mã hộ</th>
+                <th className="px-4 py-3">Thôn / Địa chỉ</th>
+                <th className="px-4 py-3">Chủ hộ</th>
+                <th className="px-4 py-3">Số khẩu</th>
+                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-4 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isPending ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    Đang tải dữ liệu...
+                  </td>
+                </tr>
+              ) : isError ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-red-600">
+                    Không tải được danh sách hộ gia đình.
+                  </td>
+                </tr>
+              ) : data.data.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    Chưa có hộ gia đình nào.
+                  </td>
+                </tr>
+              ) : (
+                data.data.map((h) => (
+                  <tr key={h.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
+                      {h.household_code}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-slate-900">{h.hamlet_name}</p>
+                      <p className="text-xs text-slate-500">{h.address_detail}</p>
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">{h.head_resident_name ?? '—'}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">{h.member_count}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          h.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {h.status === 'active' ? 'Đang hoạt động' : 'Đã giải thể'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex gap-1.5">
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setActionError(null)
+                            setMemberHouseholdId(h.id)
+                          }}
+                          className="px-2.5 py-1 text-xs"
+                        >
+                          Thành viên
+                        </Button>
+                        {canWrite ? (
+                          <>
+                            <Button
+                              variant="secondary"
+                              onClick={() => openEdit(h)}
+                              className="px-2.5 py-1 text-xs"
+                            >
+                              Sửa
+                            </Button>
+                            <Button
+                              variant="danger"
+                              onClick={() => handleDelete(h)}
+                              className="px-2.5 py-1 text-xs"
+                            >
+                              Xoá
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {data ? (
+          <Pagination
+            page={data.meta.page}
+            pageSize={data.meta.page_size}
+            total={data.meta.total}
+            onPageChange={setPage}
+          />
+        ) : null}
+      </div>
+
+      {/* Create / Edit Household Modal */}
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Cập nhật hộ gia đình' : 'Thêm hộ gia đình mới'}
+        onClose={() => setModalOpen(false)}
+      >
+        {actionError ? (
+          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {actionError}
+          </div>
+        ) : null}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <Input
+              label="Mã hộ gia đình *"
+              placeholder="VD: HO-001"
+              error={form.formState.errors.household_code?.message}
+              {...form.register('household_code')}
+            />
+            <div className="space-y-1">
+              <label htmlFor="hh-hamlet" className="block text-sm font-medium text-slate-700">
+                Thôn / Tổ dân phố *
+              </label>
+              <select
+                id="hh-hamlet"
+                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                {...form.register('hamlet_id')}
+              >
+                <option value="">-- Chọn thôn --</option>
+                {hamlets.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
+              {form.formState.errors.hamlet_id ? (
+                <p className="text-xs text-red-600">{form.formState.errors.hamlet_id.message}</p>
+              ) : null}
+            </div>
+          </div>
+
+          <Input
+            label="Địa chỉ chi tiết *"
+            placeholder="Số nhà, ngõ, đội..."
+            error={form.formState.errors.address_detail?.message}
+            {...form.register('address_detail')}
+          />
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label htmlFor="hh-head" className="block text-sm font-medium text-slate-700">
+                Chủ hộ
+              </label>
+              <select
+                id="hh-head"
+                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                {...form.register('head_resident_id')}
+              >
+                <option value="">-- Chưa chọn --</option>
+                {residents.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="hh-status" className="block text-sm font-medium text-slate-700">
+                Trạng thái
+              </label>
+              <select
+                id="hh-status"
+                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                {...form.register('status')}
+              >
+                <option value="active">Đang hoạt động</option>
+                <option value="dissolved">Đã giải thể</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
+              Huỷ
+            </Button>
+            <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
+              {editing ? 'Lưu thay đổi' : 'Tạo hộ'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Household Members Modal */}
+      <Modal
+        open={Boolean(memberHouseholdId)}
+        title={detail ? `Thành viên hộ ${detail.household_code}` : 'Thành viên hộ gia đình'}
+        onClose={() => setMemberHouseholdId(null)}
+      >
+        {actionError ? (
+          <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {actionError}
+          </div>
+        ) : null}
+
+        {detailPending ? (
+          <p className="py-4 text-center text-sm text-slate-500">Đang tải danh sách thành viên...</p>
+        ) : detail ? (
+          <div className="space-y-4">
+            <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              <strong>{detail.hamlet_name}</strong> — {detail.address_detail}
+            </div>
+
+            {canWrite ? (
+              <form
+                onSubmit={memberForm.handleSubmit(handleAddMember)}
+                className="space-y-3 rounded-lg border border-slate-200 p-3"
+                noValidate
+              >
+                <p className="text-xs font-semibold text-slate-700 uppercase">Thêm thành viên vào hộ</p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <select
+                      aria-label="Chọn nhân khẩu"
+                      className="block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                      {...memberForm.register('resident_id')}
+                    >
+                      <option value="">-- Chọn nhân khẩu --</option>
+                      {residents.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <select
+                      aria-label="Quan hệ với chủ hộ"
+                      className="block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                      {...memberForm.register('relationship_id')}
+                    >
+                      <option value="">-- Quan hệ chủ hộ --</option>
+                      {relTypes.map((rt) => (
+                        <option key={rt.id} value={rt.id}>
+                          {rt.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  <div className="w-44">
+                    <Input label="Ngày vào hộ" type="date" {...memberForm.register('joined_at')} />
+                  </div>
+                  <Button type="submit" loading={addMemberMutation.isPending} className="text-xs">
+                    + Thêm vào hộ
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+
+            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              {!detail.members || detail.members.length === 0 ? (
+                <p className="px-3 py-6 text-center text-sm text-slate-500">
+                  Chưa có thành viên nào trong hộ.
+                </p>
+              ) : (
+                detail.members.map((m) => (
+                  <div key={m.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
+                    <div>
+                      <p className="font-medium text-slate-900">
+                        {m.resident_name}{' '}
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-normal text-slate-600">
+                          {m.relationship_name}
+                        </span>
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Vào hộ: {formatDateVN(m.joined_at)}
+                        {m.left_at ? ` • Rời hộ: ${formatDateVN(m.left_at)}` : ''}
+                      </p>
+                    </div>
+                    {m.is_current && canWrite ? (
+                      <Button
+                        variant="danger"
+                        onClick={() => handleRemoveMember(m.id, m.resident_name)}
+                        className="px-2.5 py-1 text-xs"
+                      >
+                        Rời hộ
+                      </Button>
+                    ) : !m.is_current ? (
+                      <span className="text-xs text-slate-400">Đã rời hộ</span>
+                    ) : null}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+    </div>
+  )
+}

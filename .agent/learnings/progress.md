@@ -60,11 +60,15 @@
   - Dọn `backend/db/init.sql` (còn 17 bảng, 3 vai trò hệ thống `admin`/`leader`/`officer`, 15 quyền) và xoá 4 bảng phản ánh + role `receptionist` + quyền `feedbacks:*` trong PostgreSQL.
   - Backend: `domain/resident.go`, `ports/resident.go`, `services/{catalog,resident}_service.go` (+ `resident_service_test.go`), GORM `models/resident.go` + `{catalog,resident}_repo.go`, HTTP `dto/resident.go` + `handlers/{catalog,resident}_handler.go`, routes `/api/v1/hamlets`, `/api/v1/catalogs/{ethnicities,religions,relationship-types}`, `/api/v1/residents`.
   - Frontend: `features/residents/{types,schemas,api}.ts`, `components/{ResidentTab,HamletTab}.tsx`, `pages/ResidentsPage.tsx`; kích hoạt menu `/residents`, gỡ menu Phản ánh kiến nghị.
-  - `gofmt`, `go vet`, `go build`, `go test ./...`, `npm run build`, `npm run lint` đều pass 0 lỗi.
+  - `gofmt`, `go vet`, `go build`, `go test ./...`, `npm run build`, `npm run lint` đều pass 0 lỗi (commit `7d4cab0`).
+- **2026-12-08** - Hoàn thành **Bước 2.2 — Hộ gia đình, Thành viên hộ, Cư trú & Biến động** (toàn bộ phân hệ Dân cư giai đoạn 1):
+  - Backend: `domain/household.go`, `ports/household.go`, `services/{household,residence}_service.go` (+ `residence_service_test.go`), GORM `models/household.go` + `{household,residence}_repo.go`, HTTP `dto/household.go` + `handlers/{household,residence}_handler.go`, routes `/api/v1/households` (+ `/members`), `/api/v1/residences`, `/api/v1/population-changes`.
+  - Frontend: bổ sung `HouseholdTab.tsx` (kèm modal quản lý thành viên vào/rời hộ), `ResidenceTab.tsx`, `PopulationChangeTab.tsx` vào trang `/residents` (đủ 5 tab: Nhân khẩu, Hộ gia đình, Cư trú, Biến động, Thôn/Tổ dân phố).
+  - Kiểm chứng `gofmt`, `go vet`, `go build`, `go test ./...`, `npm run build`, `npm run lint` + rebuild Docker stack.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Triển khai **Bước 2.2 — Hộ gia đình (`households`), Thành viên hộ (`household_members`), Cư trú (`residences`) & Biến động (`population_changes`)** (Backend + Frontend).
-2. Rebuild Docker & kiểm thử tổng thể toàn bộ giai đoạn 1.
+1. Bổ sung **Dashboard thống kê tổng quan** trên trang chủ (tổng nhân khẩu, tổng hộ gia đình, số tạm trú/tạm vắng, biến động gần đây) và xem **Nhật ký kiểm toán (`audit_logs`)** cho quản trị viên.
+2. Push toàn bộ các commit lên GitHub (`git push -u origin main`).
