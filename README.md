@@ -45,6 +45,7 @@ npm run dev
 | Việc | Lệnh |
 |---|---|
 | Test backend | `cd backend; go test ./...` |
+| Tạo tài khoản admin đầu tiên | `cd backend; $env:DATABASE_URL="..."; $env:ADMIN_PASSWORD="ChangeMe@123"; go run ./cmd/seed` |
 | Nạp schema SQL vào Postgres (Docker) | `docker cp backend/db/init.sql quanlydieuhanhxa-postgres-1:/tmp/init.sql; docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U qldh -d qldh_xa -f /tmp/init.sql` |
 | Build frontend | `cd frontend; npm run build` |
 | Lint frontend | `cd frontend; npm run lint` |

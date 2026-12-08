@@ -19,6 +19,8 @@ import (
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/postgres"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/config"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/services"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/jwt"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/password"
 )
 
 func main() {
@@ -48,12 +50,19 @@ func run(logger *slog.Logger) error {
 	}
 	defer db.Close()
 
+	authRepo := postgres.NewAuthRepository(db.Gorm)
+	hasher := password.NewHasher()
+	tokenMgr := jwt.NewManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
+
 	// Core services
 	healthSvc := services.NewHealthService(db)
+	authSvc := services.NewAuthService(authRepo, hasher, tokenMgr)
 
 	// Driving adapter (HTTP)
 	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
+		Tokens: tokenMgr,
 		Health: handlers.NewHealthHandler(healthSvc),
+		Auth:   handlers.NewAuthHandler(authSvc),
 	})
 
 	srv := &http.Server{

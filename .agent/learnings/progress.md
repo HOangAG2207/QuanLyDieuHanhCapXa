@@ -29,13 +29,20 @@
   - Tạo `backend/db/init.sql` (đủ 21 bảng giai đoạn 1 + seed vai trò, quyền và danh mục cơ bản), mount vào `/docker-entrypoint-initdb.d/init.sql`.
   - Nạp `init.sql` vào PostgreSQL đang chạy (xoá bảng `goose_db_version`), xác nhận đủ 21 bảng.
   - Chuyển `backend/internal/adapters/postgres/db.go` sang GORM (`gorm.io/gorm` v1.31.2 + `gorm.io/driver/postgres` v1.6.3); `go vet`, `go build`, `go test` pass.
-  - Cập nhật rules, decisions, README, docs.
+  - Cập nhật rules, decisions, README, docs (commit `b0b1880`).
+- **2026-12-08** - Hoàn thành backend **Module Auth & RBAC**:
+  - Tầng `pkg/`: `pkg/password` (bcrypt), `pkg/jwt` (HS256 access token + opaque refresh token SHA-256 hash), `pkg/apperror` (map lỗi domain → HTTP).
+  - Tầng `core/`: `domain/auth.go`, `ports/auth.go`, `services/auth_service.go` (`Login`, `Refresh` có rotation & reuse detection thu hồi toàn bộ phiên, `Logout`, `Me`) + unit tests.
+  - Tầng `adapters/`: GORM models (`adapters/postgres/models/auth.go`) + `auth_repo.go`; Gin `middleware/auth.go`, `middleware/rbac.go` (`RequirePermission`), `handlers/auth_handler.go`, `dto/auth.go`.
+  - Endpoints: `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
+  - CLI `cmd/seed`: tạo tài khoản `admin` đầu tiên (đã chạy thử thành công trên PostgreSQL 17).
+  - Toàn bộ `gofmt`, `go vet`, `go build`, `go test ./...` đều pass.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Triển khai backend **Module Auth & RBAC** (GORM models + repo, JWT access + refresh token rotation, `bcrypt` password hashing, middleware auth + RBAC, CLI `cmd/seed` tạo admin đầu tiên, API `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`).
-2. Triển khai quản lý Phòng ban (`departments`) & Người dùng (`users`) + giao diện đăng nhập & quản trị trên frontend.
+1. Triển khai frontend **Đăng nhập & tự động refresh token** (trang Login, `authStore` lưu token + user/permissions, route guard bảo vệ trang, tự refresh khi 401 trong `apiClient`, hiển thị user + nút đăng xuất trên header) & rebuild Docker backend/frontend để kiểm thử end-to-end.
+2. Triển khai quản lý **Phòng ban (`departments`) & Người dùng (`users`) & Vai trò (`roles`)** (backend + frontend).
 3. Triển khai phân hệ 2: Dân cư – Hộ gia đình – Cư trú (kèm danh mục).
 4. Triển khai phân hệ 3: Tiếp nhận phản ánh, kiến nghị.
