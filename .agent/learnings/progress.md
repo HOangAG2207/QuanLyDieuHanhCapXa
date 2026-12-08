@@ -50,12 +50,16 @@
   - `pkg/pagination` (`page`, `page_size`, `total`).
   - `core/`: `domain/org.go`, `ports/org.go`, `services/{department,user,role}_service.go` + unit tests (`department_service_test.go`, `user_service_test.go`).
   - `adapters/postgres/`: `audit_repo.go`, `department_repo.go`, `user_repo.go`, `role_repo.go`, `errors.go` (map Postgres `23505`/`23503` → lỗi domain).
-  - `adapters/http/`: `dto/org.go`, `handlers/{department,user,role}_handler.go`, đăng ký route có `middleware.Auth` + `middleware.RequirePermission` cho `/api/v1/departments`, `/api/v1/users`, `/api/v1/roles`.
+  - `adapters/http/`: `dto/org.go`, `handlers/{department,user,role}_handler.go`, đăng ký route có `middleware.Auth` + `middleware.RequirePermission` cho `/api/v1/departments`, `/api/v1/users`, `/api/v1/roles` (commit `1412aae`).
+- **2026-12-08** - Hoàn thành frontend **Quản lý Người dùng – Phòng ban – Phân quyền**:
+  - Component UI dùng chung: `components/ui/Modal.tsx`, `components/ui/Pagination.tsx`.
+  - Feature org: `features/org/{types.ts, schemas.ts, api.ts, components/DepartmentTab.tsx, components/UserTab.tsx, pages/OrgManagementPage.tsx}`.
+  - Kích hoạt menu `Người dùng - Phân quyền` (`/users`) trong `MainLayout.tsx` & `router.tsx`.
+  - `npm run build` + `npm run lint` (oxlint) pass 0 lỗi/cảnh báo; rebuild Docker từ `docker/docker-compose.yml`.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Triển khai frontend **Quản lý Người dùng - Phòng ban - Phân quyền** (kích hoạt menu `/users`, bảng danh sách có tìm kiếm/phân trang, modal thêm/sửa phòng ban & cán bộ, đặt lại mật khẩu, gán vai trò) & rebuild Docker kiểm thử.
-2. Triển khai phân hệ 2: Dân cư – Hộ gia đình – Cư trú (kèm danh mục).
-3. Triển khai phân hệ 3: Tiếp nhận phản ánh, kiến nghị.
+1. Triển khai phân hệ 2: **Dân cư – Hộ gia đình – Cư trú** (gồm danh mục thôn/tổ dân phố, dân tộc, tôn giáo, quan hệ chủ hộ; quản lý nhân khẩu, hộ gia đình, thường trú/tạm trú/tạm vắng, biến động).
+2. Triển khai phân hệ 3: **Tiếp nhận phản ánh, kiến nghị** của người dân.
