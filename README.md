@@ -46,6 +46,9 @@ npm run dev
 |---|---|
 | Test backend | `cd backend; go test ./...` |
 | Sinh code sqlc | `cd backend; sqlc generate` |
-| Tạo migration | `cd backend; goose -dir db/migrations create <name> sql` |
+| Chạy migration (Docker) | `docker compose run --rm migrate up` |
+| Xem trạng thái migration | `docker compose run --rm migrate status` |
+| Rollback 1 migration | `docker compose run --rm migrate down` |
+| Tạo migration (local CLI) | `cd backend; goose -dir db/migrations create <name> sql` |
 | Build frontend | `cd frontend; npm run build` |
 | Lint frontend | `cd frontend; npm run lint` |

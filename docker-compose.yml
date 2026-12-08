@@ -40,5 +40,20 @@ services:
     depends_on:
       - backend
 
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.migrate
+    profiles: ["tools"]
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      GOOSE_MIGRATION_DIR: /migrations
+    volumes:
+      - ./backend/db/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
