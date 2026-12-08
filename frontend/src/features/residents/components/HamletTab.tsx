@@ -269,9 +269,10 @@ export function HamletTab() {
         open={modalOpen}
         title={editing ? 'Cập nhật thôn / tổ dân phố' : 'Thêm thôn / tổ dân phố'}
         onClose={() => setModalOpen(false)}
+        maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label="Mã *"
               placeholder="VD: THON-1"
@@ -292,15 +293,27 @@ export function HamletTab() {
             error={errors.name?.message}
             {...register('name')}
           />
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <Input label="Trưởng thôn / Tổ trưởng" {...register('leader_name')} />
-            <Input label="Điện thoại liên hệ" {...register('leader_phone')} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="Trưởng thôn / Tổ trưởng"
+              placeholder="Họ và tên"
+              {...register('leader_name')}
+            />
+            <Input
+              label="Điện thoại liên hệ"
+              placeholder="Số điện thoại"
+              {...register('leader_phone')}
+            />
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" className="size-4 rounded border-slate-300" {...register('is_active')} />
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+              {...register('is_active')}
+            />
             Đang hoạt động
           </label>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Huỷ
             </Button>

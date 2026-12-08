@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
+import { Select } from '../../../components/ui/Select'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
@@ -352,9 +353,14 @@ export function UserTab() {
       </div>
 
       {/* Create user modal */}
-      <Modal open={createOpen} title="Thêm tài khoản cán bộ" onClose={() => setCreateOpen(false)}>
-        <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-3.5" noValidate>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <Modal
+        open={createOpen}
+        title="Thêm tài khoản cán bộ"
+        onClose={() => setCreateOpen(false)}
+        maxWidthClass="max-w-2xl"
+      >
+        <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4" noValidate>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label="Tên đăng nhập *"
               placeholder="VD: canbo.tutu"
@@ -371,49 +377,42 @@ export function UserTab() {
           </div>
           <Input
             label="Họ và tên *"
+            placeholder="Nhập họ và tên đầy đủ"
             error={createForm.formState.errors.full_name?.message}
             {...createForm.register('full_name')}
           />
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label="Email"
               type="email"
+              placeholder="email@xa.gov.vn"
               error={createForm.formState.errors.email?.message}
               {...createForm.register('email')}
             />
-            <Input label="Điện thoại" {...createForm.register('phone')} />
+            <Input label="Điện thoại" placeholder="Nhập số điện thoại" {...createForm.register('phone')} />
           </div>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="create-dept" className="block text-sm font-medium text-slate-700">
-                Phòng ban
-              </label>
-              <select
-                id="create-dept"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...createForm.register('department_id')}
-              >
-                <option value="">-- Chưa chọn --</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Input label="Chức vụ" {...createForm.register('position')} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Phòng ban" {...createForm.register('department_id')}>
+              <option value="">-- Chưa chọn --</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+            <Input label="Chức vụ" placeholder="VD: Công chức Tư pháp" {...createForm.register('position')} />
           </div>
 
           {roles.length > 0 ? (
             <fieldset className="space-y-1.5">
               <legend className="text-sm font-medium text-slate-700">Vai trò</legend>
-              <div className="grid grid-cols-1 gap-2 rounded-md border border-slate-200 p-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
                 {roles.map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-sm text-slate-700">
+                  <label key={r.id} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                     <input
                       type="checkbox"
                       value={r.id}
-                      className="size-4 rounded border-slate-300"
+                      className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
                       {...createForm.register('role_ids')}
                     />
                     {r.name}
@@ -423,16 +422,16 @@ export function UserTab() {
             </fieldset>
           ) : null}
 
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
-              className="size-4 rounded border-slate-300"
+              className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
               {...createForm.register('is_active')}
             />
             Kích hoạt tài khoản
           </label>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
               Huỷ
             </Button>
@@ -448,14 +447,15 @@ export function UserTab() {
         open={Boolean(editing)}
         title={editing ? `Cập nhật: ${editing.username}` : 'Cập nhật cán bộ'}
         onClose={() => setEditing(null)}
+        maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={editForm.handleSubmit(handleUpdate)} className="space-y-3.5" noValidate>
+        <form onSubmit={editForm.handleSubmit(handleUpdate)} className="space-y-4" noValidate>
           <Input
             label="Họ và tên *"
             error={editForm.formState.errors.full_name?.message}
             {...editForm.register('full_name')}
           />
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label="Email"
               type="email"
@@ -464,37 +464,28 @@ export function UserTab() {
             />
             <Input label="Điện thoại" {...editForm.register('phone')} />
           </div>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="edit-dept" className="block text-sm font-medium text-slate-700">
-                Phòng ban
-              </label>
-              <select
-                id="edit-dept"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...editForm.register('department_id')}
-              >
-                <option value="">-- Chưa chọn --</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Phòng ban" {...editForm.register('department_id')}>
+              <option value="">-- Chưa chọn --</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
             <Input label="Chức vụ" {...editForm.register('position')} />
           </div>
 
           {roles.length > 0 ? (
             <fieldset className="space-y-1.5">
               <legend className="text-sm font-medium text-slate-700">Vai trò</legend>
-              <div className="grid grid-cols-1 gap-2 rounded-md border border-slate-200 p-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
                 {roles.map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-sm text-slate-700">
+                  <label key={r.id} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                     <input
                       type="checkbox"
                       value={r.id}
-                      className="size-4 rounded border-slate-300"
+                      className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
                       {...editForm.register('role_ids')}
                     />
                     {r.name}
@@ -504,17 +495,17 @@ export function UserTab() {
             </fieldset>
           ) : null}
 
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
               disabled={editing?.id === currentUser?.id}
-              className="size-4 rounded border-slate-300"
+              className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
               {...editForm.register('is_active')}
             />
             Đang hoạt động
           </label>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
               Huỷ
             </Button>

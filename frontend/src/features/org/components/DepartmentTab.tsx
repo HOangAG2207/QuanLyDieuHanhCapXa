@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
+import { Textarea } from '../../../components/ui/Textarea'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
@@ -219,38 +220,39 @@ export function DepartmentTab() {
         open={modalOpen}
         title={editing ? 'Cập nhật phòng ban' : 'Thêm phòng ban mới'}
         onClose={() => setModalOpen(false)}
+        maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <Input
-            label="Mã phòng ban *"
-            placeholder="VD: VP-UBND"
-            error={errors.code?.message}
-            {...register('code')}
-          />
-          <Input
-            label="Tên phòng ban *"
-            placeholder="VD: Văn phòng HĐND và UBND"
-            error={errors.name?.message}
-            {...register('name')}
-          />
-          <div className="space-y-1">
-            <label htmlFor="dept-desc" className="block text-sm font-medium text-slate-700">
-              Mô tả
-            </label>
-            <textarea
-              id="dept-desc"
-              rows={3}
-              placeholder="Chức năng, nhiệm vụ..."
-              className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-              {...register('description')}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="Mã phòng ban *"
+              placeholder="VD: VP-UBND"
+              error={errors.code?.message}
+              {...register('code')}
+            />
+            <Input
+              label="Tên phòng ban *"
+              placeholder="VD: Văn phòng HĐND và UBND"
+              error={errors.name?.message}
+              {...register('name')}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" className="size-4 rounded border-slate-300" {...register('is_active')} />
+          <Textarea
+            label="Mô tả"
+            rows={3}
+            placeholder="Chức năng, nhiệm vụ..."
+            {...register('description')}
+          />
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+              {...register('is_active')}
+            />
             Đang hoạt động
           </label>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Huỷ
             </Button>

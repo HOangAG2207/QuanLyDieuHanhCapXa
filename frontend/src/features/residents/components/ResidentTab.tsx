@@ -8,6 +8,8 @@ import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
+import { Select } from '../../../components/ui/Select'
+import { Textarea } from '../../../components/ui/Textarea'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
@@ -377,8 +379,8 @@ export function ResidentTab() {
         onClose={() => setModalOpen(false)}
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label="Số định danh / CCCD (12 số)"
               placeholder="Để trống nếu chưa cấp"
@@ -388,12 +390,13 @@ export function ResidentTab() {
             />
             <Input
               label="Họ và tên *"
+              placeholder="Nhập họ và tên đầy đủ"
               error={errors.full_name?.message}
               {...register('full_name')}
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Controller
               control={control}
               name="date_of_birth"
@@ -406,93 +409,47 @@ export function ResidentTab() {
                 />
               )}
             />
-            <div className="space-y-1">
-              <label htmlFor="res-gender" className="block text-sm font-medium text-slate-700">
-                Giới tính *
-              </label>
-              <select
-                id="res-gender"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...register('gender')}
-              >
-                <option value="male">Nam</option>
-                <option value="female">Nữ</option>
-                <option value="other">Khác</option>
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="res-status" className="block text-sm font-medium text-slate-700">
-                Trạng thái
-              </label>
-              <select
-                id="res-status"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...register('status')}
-              >
-                <option value="active">Đang cư trú</option>
-                <option value="moved_out">Đã chuyển đi</option>
-                <option value="deceased">Đã mất</option>
-              </select>
-            </div>
+            <Select label="Giới tính *" {...register('gender')}>
+              <option value="male">Nam</option>
+              <option value="female">Nữ</option>
+              <option value="other">Khác</option>
+            </Select>
+            <Select label="Trạng thái" {...register('status')}>
+              <option value="active">Đang cư trú</option>
+              <option value="moved_out">Đã chuyển đi</option>
+              <option value="deceased">Đã mất</option>
+            </Select>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="res-eth" className="block text-sm font-medium text-slate-700">
-                Dân tộc
-              </label>
-              <select
-                id="res-eth"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...register('ethnicity_id')}
-              >
-                <option value="">-- Chọn dân tộc --</option>
-                {ethnicities.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="res-rel" className="block text-sm font-medium text-slate-700">
-                Tôn giáo
-              </label>
-              <select
-                id="res-rel"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...register('religion_id')}
-              >
-                <option value="">-- Chọn tôn giáo --</option>
-                {religions.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Dân tộc" {...register('ethnicity_id')}>
+              <option value="">-- Chọn dân tộc --</option>
+              {ethnicities.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </Select>
+            <Select label="Tôn giáo" {...register('religion_id')}>
+              <option value="">-- Chọn tôn giáo --</option>
+              {religions.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </Select>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <Input label="Điện thoại" {...register('phone')} />
-            <Input label="Nghề nghiệp" {...register('occupation')} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input label="Điện thoại" placeholder="Nhập số điện thoại" {...register('phone')} />
+            <Input label="Nghề nghiệp" placeholder="Nhập nghề nghiệp" {...register('occupation')} />
           </div>
 
-          <Input label="Quê quán" {...register('hometown')} />
+          <Input label="Quê quán" placeholder="Xã/Phường, Tỉnh/Thành phố" {...register('hometown')} />
 
-          <div className="space-y-1">
-            <label htmlFor="res-note" className="block text-sm font-medium text-slate-700">
-              Ghi chú
-            </label>
-            <textarea
-              id="res-note"
-              rows={2}
-              className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-              {...register('note')}
-            />
-          </div>
+          <Textarea label="Ghi chú" rows={2} placeholder="Ghi chú thêm (nếu có)" {...register('note')} />
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Huỷ
             </Button>

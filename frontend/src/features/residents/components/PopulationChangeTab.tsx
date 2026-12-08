@@ -7,6 +7,8 @@ import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
+import { Select } from '../../../components/ui/Select'
+import { Textarea } from '../../../components/ui/Textarea'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
@@ -247,45 +249,28 @@ export function PopulationChangeTab() {
         onClose={() => setModalOpen(false)}
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-          <div className="space-y-1">
-            <label htmlFor="ch-res" className="block text-sm font-medium text-slate-700">
-              Nhân khẩu *
-            </label>
-            <select
-              id="ch-res"
-              className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-              {...form.register('resident_id')}
-            >
-              <option value="">-- Chọn nhân khẩu --</option>
-              {residents.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <Select
+            label="Nhân khẩu *"
+            error={form.formState.errors.resident_id?.message}
+            {...form.register('resident_id')}
+          >
+            <option value="">-- Chọn nhân khẩu --</option>
+            {residents.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+              </option>
+            ))}
+          </Select>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Loại biến động *" {...form.register('change_type')}>
+              {Object.entries(changeLabels).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
                 </option>
               ))}
-            </select>
-            {form.formState.errors.resident_id ? (
-              <p className="text-xs text-red-600">{form.formState.errors.resident_id.message}</p>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="ch-type" className="block text-sm font-medium text-slate-700">
-                Loại biến động *
-              </label>
-              <select
-                id="ch-type"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...form.register('change_type')}
-              >
-                {Object.entries(changeLabels).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            </Select>
             <Controller
               control={form.control}
               name="effective_date"
@@ -300,30 +285,30 @@ export function PopulationChangeTab() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="ch-hh" className="block text-sm font-medium text-slate-700">
-                Hộ gia đình liên quan
-              </label>
-              <select
-                id="ch-hh"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...form.register('household_id')}
-              >
-                <option value="">-- Không chọn --</option>
-                {households.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.household_code} ({h.hamlet_name})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Input label="Số giấy tờ / Quyết định" {...form.register('reference_no')} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Hộ gia đình liên quan" {...form.register('household_id')}>
+              <option value="">-- Không chọn --</option>
+              {households.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.household_code} ({h.hamlet_name})
+                </option>
+              ))}
+            </Select>
+            <Input
+              label="Số giấy tờ / Quyết định"
+              placeholder="VD: 123/QĐ-UBND"
+              {...form.register('reference_no')}
+            />
           </div>
 
-          <Input label="Ghi chú" {...form.register('note')} />
+          <Textarea
+            label="Ghi chú"
+            rows={2}
+            placeholder="Thông tin bổ sung (nếu có)"
+            {...form.register('note')}
+          />
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Huỷ
             </Button>

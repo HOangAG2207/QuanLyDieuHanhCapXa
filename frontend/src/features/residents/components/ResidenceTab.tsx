@@ -8,6 +8,8 @@ import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
+import { Select } from '../../../components/ui/Select'
+import { Textarea } from '../../../components/ui/Textarea'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
@@ -373,107 +375,65 @@ export function ResidenceTab() {
         onClose={() => setModalOpen(false)}
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-          <div className="space-y-1">
-            <label htmlFor="res-person" className="block text-sm font-medium text-slate-700">
-              Nhân khẩu *
-            </label>
-            <select
-              id="res-person"
-              disabled={Boolean(editing)}
-              className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
-              {...form.register('resident_id')}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <Select
+            label="Nhân khẩu *"
+            disabled={Boolean(editing)}
+            error={form.formState.errors.resident_id?.message}
+            {...form.register('resident_id')}
+          >
+            <option value="">-- Chọn nhân khẩu --</option>
+            {residents.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+              </option>
+            ))}
+          </Select>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Hình thức cư trú *" {...form.register('residence_type')}>
+              <option value="permanent">Thường trú</option>
+              <option value="temporary">Tạm trú</option>
+              <option value="temporary_absence">Tạm vắng</option>
+            </Select>
+            <Select
+              label="Thôn / Tổ dân phố *"
+              error={form.formState.errors.hamlet_id?.message}
+              {...form.register('hamlet_id')}
             >
-              <option value="">-- Chọn nhân khẩu --</option>
-              {residents.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+              <option value="">-- Chọn thôn --</option>
+              {hamlets.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
                 </option>
               ))}
-            </select>
-            {form.formState.errors.resident_id ? (
-              <p className="text-xs text-red-600">{form.formState.errors.resident_id.message}</p>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="res-type" className="block text-sm font-medium text-slate-700">
-                Hình thức cư trú *
-              </label>
-              <select
-                id="res-type"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...form.register('residence_type')}
-              >
-                <option value="permanent">Thường trú</option>
-                <option value="temporary">Tạm trú</option>
-                <option value="temporary_absence">Tạm vắng</option>
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="res-hamlet" className="block text-sm font-medium text-slate-700">
-                Thôn / Tổ dân phố *
-              </label>
-              <select
-                id="res-hamlet"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...form.register('hamlet_id')}
-              >
-                <option value="">-- Chọn thôn --</option>
-                {hamlets.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-              {form.formState.errors.hamlet_id ? (
-                <p className="text-xs text-red-600">{form.formState.errors.hamlet_id.message}</p>
-              ) : null}
-            </div>
+            </Select>
           </div>
 
           <Input
             label="Địa chỉ cư trú *"
+            placeholder="Số nhà, đường, ấp/thôn..."
             error={form.formState.errors.address_detail?.message}
             {...form.register('address_detail')}
           />
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="res-hh" className="block text-sm font-medium text-slate-700">
-                Hộ gia đình (nếu có)
-              </label>
-              <select
-                id="res-hh"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...form.register('household_id')}
-              >
-                <option value="">-- Không gắn hộ --</option>
-                {households.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.household_code} ({h.hamlet_name})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="res-st" className="block text-sm font-medium text-slate-700">
-                Trạng thái
-              </label>
-              <select
-                id="res-st"
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                {...form.register('status')}
-              >
-                <option value="active">Còn hiệu lực</option>
-                <option value="expired">Hết hạn</option>
-                <option value="cancelled">Đã huỷ</option>
-              </select>
-            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Hộ gia đình (nếu có)" {...form.register('household_id')}>
+              <option value="">-- Không gắn hộ --</option>
+              {households.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.household_code} ({h.hamlet_name})
+                </option>
+              ))}
+            </Select>
+            <Select label="Trạng thái" {...form.register('status')}>
+              <option value="active">Còn hiệu lực</option>
+              <option value="expired">Hết hạn</option>
+              <option value="cancelled">Đã huỷ</option>
+            </Select>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Controller
               control={form.control}
               name="start_date"
@@ -500,9 +460,14 @@ export function ResidenceTab() {
             />
           </div>
 
-          <Input label="Lý do / Ghi chú" {...form.register('reason')} />
+          <Textarea
+            label="Lý do / Ghi chú"
+            rows={2}
+            placeholder="Nhập lý do đăng ký hoặc ghi chú thêm"
+            {...form.register('reason')}
+          />
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Huỷ
             </Button>

@@ -20,7 +20,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <div className="space-y-1.5">
       {label ? (
         <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
-          {label}
+          {label.endsWith(' *') ? (
+            <>
+              {label.slice(0, -2)} <span className="text-red-500">*</span>
+            </>
+          ) : (
+            label
+          )}
         </label>
       ) : null}
       <div className="relative">
