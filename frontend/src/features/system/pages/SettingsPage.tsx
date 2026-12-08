@@ -13,7 +13,6 @@ const DEFAULT_BG_URL = '/api/v1/storage/image/default-login-bg.svg'
 const brandingSchema = z.object({
   site_title: z.string().trim().min(2, 'Tiêu đề tối thiểu 2 ký tự').max(200),
   site_subtitle: z.string().trim().min(2, 'Phụ đề tối thiểu 2 ký tự').max(200),
-  site_description: z.string().trim().max(1000),
   login_bg_mode: z.enum(['fixed', 'custom']),
 })
 
@@ -34,7 +33,6 @@ export function SettingsPage() {
     defaultValues: {
       site_title: '',
       site_subtitle: '',
-      site_description: '',
       login_bg_mode: 'fixed',
     },
   })
@@ -44,7 +42,6 @@ export function SettingsPage() {
     form.reset({
       site_title: settings.site_title,
       site_subtitle: settings.site_subtitle,
-      site_description: settings.site_description,
       login_bg_mode: settings.login_bg_mode,
     })
   }, [settings, form])
@@ -63,14 +60,17 @@ export function SettingsPage() {
 
   const onSaveBranding = (values: BrandingFormValues) => {
     setMsg(null)
-    updateMutation.mutate(values, {
-      onSuccess: () => setMsg({ type: 'ok', text: 'Lưu cấu hình giao diện thành công.' }),
-      onError: (err) =>
-        setMsg({
-          type: 'err',
-          text: err instanceof ApiError ? err.message : 'Lưu cấu hình thất bại.',
-        }),
-    })
+    updateMutation.mutate(
+      { ...values, site_description: settings?.site_description ?? '' },
+      {
+        onSuccess: () => setMsg({ type: 'ok', text: 'Lưu cấu hình giao diện thành công.' }),
+        onError: (err) =>
+          setMsg({
+            type: 'err',
+            text: err instanceof ApiError ? err.message : 'Lưu cấu hình thất bại.',
+          }),
+      },
+    )
   }
 
   const onFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -106,7 +106,7 @@ export function SettingsPage() {
       <div>
         <h2 className="text-xl font-bold text-slate-900">Cấu hình giao diện đăng nhập</h2>
         <p className="mt-0.5 text-sm text-slate-500">
-          Tuỳ chỉnh thông tin hệ thống hiển thị bên trái form đăng nhập và ảnh nền phía sau (lưu
+          Tuỳ chỉnh thông tin hệ thống hiển thị bên phải form đăng nhập và ảnh nền phía sau (lưu
           trong <code>storage/image/</code> và cơ sở dữ liệu).
         </p>
       </div>
@@ -194,17 +194,6 @@ export function SettingsPage() {
               error={form.formState.errors.site_title?.message}
               {...form.register('site_title')}
             />
-            <div className="space-y-1">
-              <label htmlFor="site-desc" className="block text-sm font-medium text-slate-700">
-                Mô tả giới thiệu (bên trái form đăng nhập)
-              </label>
-              <textarea
-                id="site-desc"
-                rows={3}
-                className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-                {...form.register('site_description')}
-              />
-            </div>
 
             <div className="flex justify-end">
               <Button type="submit" loading={updateMutation.isPending}>

@@ -78,7 +78,7 @@
   - Tạo `storage/image/default-login-bg.svg` (cùng cấp `frontend/`), mount `../storage:/app/storage` vào container `backend`, tăng `client_max_body_size 10m` trong `docker/nginx.conf`.
   - Thêm bảng `system_settings` vào `backend/db/init.sql` (nạp vào PostgreSQL đang chạy, tổng 18 bảng).
   - Backend: `GET /api/v1/settings/public`, `GET /api/v1/storage/image/:filename`, và API chỉ dành cho vai trò `admin` (`middleware.RequireRole("admin")`): `PUT /api/v1/settings/branding`, `POST /api/v1/settings/login-background` (JPG/PNG/WebP <= 5MB).
-  - Frontend: `LoginPage.tsx` bố cục 2 cột (trái: thông tin web từ DB + điểm nổi bật; phải: form đăng nhập) trên nền ảnh toàn màn hình (`fixed` hoặc `custom` từ DB); trang `SettingsPage.tsx` (`/settings`) cho `admin` đổi thông tin & tải ảnh nền mới.
+  - Frontend: `LoginPage.tsx` bố cục 2 cột (trái: form đăng nhập; phải: dòng đơn vị + tiêu đề chính từ DB; dưới cùng toàn khung: dòng lưu ý kiểm toán) trên nền ảnh toàn màn hình (`fixed` hoặc `custom` từ DB); trang `SettingsPage.tsx` (`/settings`) cho `admin` đổi thông tin & tải ảnh nền mới.
 
 ## Đang làm
 - (trống)
