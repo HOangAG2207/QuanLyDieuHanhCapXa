@@ -61,6 +61,7 @@ export function ResidentTab() {
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Resident | null>(null)
+  const [viewing, setViewing] = useState<Resident | null>(null)
 
   const { data, isPending, isError } = useResidents({
     search,
@@ -175,14 +176,31 @@ export function ResidentTab() {
     })
   }
 
+  const hasActiveFilters = Boolean(search || genderFilter || statusFilter)
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-72">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <div className="w-full sm:w-72">
             <Input
-              placeholder="Tìm họ tên, số CCCD/định danh, SĐT..."
+              placeholder="Tìm họ tên, CCCD/định danh, SĐT..."
               value={search}
+              leftIcon={
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              }
               onChange={(e) => {
                 setSearch(e.target.value)
                 setPage(1)
@@ -196,7 +214,7 @@ export function ResidentTab() {
               setGenderFilter(e.target.value)
               setPage(1)
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
           >
             <option value="">Tất cả giới tính</option>
             <option value="male">Nam</option>
@@ -210,77 +228,94 @@ export function ResidentTab() {
               setStatusFilter(e.target.value)
               setPage(1)
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
           >
             <option value="">Tất cả trạng thái</option>
             <option value="active">Đang cư trú</option>
             <option value="moved_out">Đã chuyển đi</option>
             <option value="deceased">Đã mất</option>
           </select>
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setGenderFilter('')
+                setStatusFilter('')
+                setPage(1)
+              }}
+              className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+            >
+              Xoá lọc
+            </button>
+          ) : null}
         </div>
 
         {canCreate ? <Button onClick={openCreate}>+ Thêm nhân khẩu</Button> : null}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
+                <th className="w-12 px-4 py-3 text-center">STT</th>
                 <th className="px-4 py-3">Số định danh / CCCD</th>
                 <th className="px-4 py-3">Họ và tên</th>
                 <th className="px-4 py-3">Ngày sinh / Giới tính</th>
                 <th className="px-4 py-3">Dân tộc / Tôn giáo</th>
                 <th className="px-4 py-3">Trạng thái</th>
-                {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
+                <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td
-                    colSpan={hasRowActions ? 6 : 5}
-                    className="px-4 py-8 text-center text-slate-500"
-                  >
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td
-                    colSpan={hasRowActions ? 6 : 5}
-                    className="px-4 py-8 text-center text-red-600"
-                  >
+                  <td colSpan={7} className="px-4 py-8 text-center text-red-600">
                     Không tải được danh sách nhân khẩu.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={hasRowActions ? 6 : 5}
-                    className="px-4 py-8 text-center text-slate-500"
-                  >
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                     Chưa có nhân khẩu nào.
                   </td>
                 </tr>
               ) : (
-                data.data.map((r) => (
+                data.data.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
-                      {r.personal_id ?? <span className="font-sans font-normal text-slate-400">Chưa cấp</span>}
+                    <td className="px-4 py-3 text-center text-[13px] font-medium text-slate-500">
+                      {(page - 1) * pageSize + idx + 1}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{r.full_name}</p>
-                      {r.phone ? <p className="text-xs text-slate-500">{r.phone}</p> : null}
+                      {r.personal_id ? (
+                        <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[13px] font-semibold text-slate-700">
+                          {r.personal_id}
+                        </code>
+                      ) : (
+                        <span className="text-[13px] text-slate-400">Chưa cấp</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{r.full_name}</p>
+                      {r.phone ? (
+                        <p className="text-[13px] text-slate-500">{r.phone}</p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       <p>{formatDateVN(r.date_of_birth)}</p>
-                      <p className="text-xs text-slate-500">{genderLabels[r.gender]}</p>
+                      <p className="text-[13px] text-slate-500">{genderLabels[r.gender]}</p>
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       <p>{r.ethnicity_name ?? '—'}</p>
                       {r.religion_name ? (
-                        <p className="text-xs text-slate-500">{r.religion_name}</p>
+                        <p className="text-[13px] text-slate-500">{r.religion_name}</p>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
@@ -288,26 +323,33 @@ export function ResidentTab() {
                         {statusLabels[r.status]}
                       </Badge>
                     </td>
-                    {hasRowActions ? (
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          {canUpdate ? (
-                            <ActionIconButton
-                              icon="edit"
-                              label="Sửa nhân khẩu"
-                              onClick={() => openEdit(r)}
-                            />
-                          ) : null}
-                          {canDelete ? (
-                            <ActionIconButton
-                              icon="delete"
-                              label="Xoá nhân khẩu"
-                              onClick={() => handleDelete(r)}
-                            />
-                          ) : null}
-                        </div>
-                      </td>
-                    ) : null}
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <ActionIconButton
+                          icon="view"
+                          label="Xem hồ sơ nhân khẩu"
+                          onClick={() => setViewing(r)}
+                        />
+                        {hasRowActions ? (
+                          <>
+                            {canUpdate ? (
+                              <ActionIconButton
+                                icon="edit"
+                                label="Sửa nhân khẩu"
+                                onClick={() => openEdit(r)}
+                              />
+                            ) : null}
+                            {canDelete ? (
+                              <ActionIconButton
+                                icon="delete"
+                                label="Xoá nhân khẩu"
+                                onClick={() => handleDelete(r)}
+                              />
+                            ) : null}
+                          </>
+                        ) : null}
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}
@@ -333,6 +375,7 @@ export function ResidentTab() {
         open={modalOpen}
         title={editing ? 'Cập nhật thông tin nhân khẩu' : 'Thêm nhân khẩu mới'}
         onClose={() => setModalOpen(false)}
+        maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -458,6 +501,93 @@ export function ResidentTab() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Resident Detail Modal */}
+      <Modal
+        open={Boolean(viewing)}
+        title={viewing ? `Hồ sơ nhân khẩu: ${viewing.full_name}` : 'Hồ sơ nhân khẩu'}
+        onClose={() => setViewing(null)}
+        maxWidthClass="max-w-2xl"
+      >
+        {viewing ? (
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-4 py-3">
+              <div>
+                <p className="text-base font-bold text-slate-900">{viewing.full_name}</p>
+                <p className="mt-0.5 font-mono text-xs text-slate-600">
+                  CCCD/Định danh: {viewing.personal_id ?? 'Chưa cấp'}
+                </p>
+              </div>
+              <Badge color={statusColors[viewing.status]} dot>
+                {statusLabels[viewing.status]}
+              </Badge>
+            </div>
+
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Ngày sinh</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {formatDateVN(viewing.date_of_birth)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Giới tính</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {genderLabels[viewing.gender]}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Dân tộc</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {viewing.ethnicity_name ?? '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Tôn giáo</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {viewing.religion_name ?? '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Số điện thoại</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{viewing.phone ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Nghề nghiệp</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{viewing.occupation ?? '—'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-medium text-slate-500">Quê quán</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{viewing.hometown ?? '—'}</dd>
+              </div>
+              {viewing.note ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-slate-500">Ghi chú</dt>
+                  <dd className="mt-0.5 text-slate-700">{viewing.note}</dd>
+                </div>
+              ) : null}
+            </dl>
+
+            <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+              <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
+                Đóng
+              </Button>
+              {canUpdate ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const target = viewing
+                    setViewing(null)
+                    openEdit(target)
+                  }}
+                >
+                  Chỉnh sửa
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   )

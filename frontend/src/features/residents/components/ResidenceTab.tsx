@@ -165,14 +165,31 @@ export function ResidenceTab() {
   const residents = residentData?.data ?? []
   const households = householdData?.data ?? []
 
+  const hasActiveFilters = Boolean(search || typeFilter || statusFilter)
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-64">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <div className="w-full sm:w-64">
             <Input
               placeholder="Tìm họ tên, CCCD, địa chỉ..."
               value={search}
+              leftIcon={
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              }
               onChange={(e) => {
                 setSearch(e.target.value)
                 setPage(1)
@@ -186,7 +203,7 @@ export function ResidenceTab() {
               setTypeFilter(e.target.value)
               setPage(1)
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
           >
             <option value="">Tất cả hình thức</option>
             <option value="permanent">Thường trú</option>
@@ -200,13 +217,27 @@ export function ResidenceTab() {
               setStatusFilter(e.target.value)
               setPage(1)
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
           >
             <option value="">Tất cả trạng thái</option>
             <option value="active">Còn hiệu lực</option>
             <option value="expired">Hết hạn</option>
             <option value="cancelled">Đã huỷ</option>
           </select>
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setTypeFilter('')
+                setStatusFilter('')
+                setPage(1)
+              }}
+              className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+            >
+              Xoá lọc
+            </button>
+          ) : null}
         </div>
 
         {canCreate ? (
@@ -221,11 +252,12 @@ export function ResidenceTab() {
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
+                <th className="w-12 px-4 py-3 text-center">STT</th>
                 <th className="px-4 py-3">Nhân khẩu</th>
                 <th className="px-4 py-3">Hình thức</th>
                 <th className="px-4 py-3">Địa chỉ cư trú</th>
@@ -238,7 +270,7 @@ export function ResidenceTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 6 : 5}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -247,7 +279,7 @@ export function ResidenceTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 6 : 5}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách cư trú.
@@ -256,19 +288,22 @@ export function ResidenceTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 6 : 5}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có đăng ký cư trú nào.
                   </td>
                 </tr>
               ) : (
-                data.data.map((r) => (
+                data.data.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 text-center text-[13px] font-medium text-slate-500">
+                      {(page - 1) * pageSize + idx + 1}
+                    </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{r.resident_name}</p>
+                      <p className="font-semibold text-slate-900">{r.resident_name}</p>
                       {r.personal_id ? (
-                        <p className="font-mono text-xs text-slate-500">{r.personal_id}</p>
+                        <p className="font-mono text-[13px] text-slate-500">{r.personal_id}</p>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
@@ -277,10 +312,10 @@ export function ResidenceTab() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-slate-900">{r.hamlet_name}</p>
-                      <p className="text-xs text-slate-500">{r.address_detail}</p>
+                      <p className="font-medium text-slate-900">{r.hamlet_name}</p>
+                      <p className="text-[13px] text-slate-500">{r.address_detail}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-700">
+                    <td className="px-4 py-3 text-[13px] text-slate-700">
                       <p>Từ: {formatDateVN(r.start_date)}</p>
                       {r.end_date ? <p>Đến: {formatDateVN(r.end_date)}</p> : null}
                     </td>
@@ -336,6 +371,7 @@ export function ResidenceTab() {
         open={modalOpen}
         title={editing ? 'Cập nhật đăng ký cư trú' : 'Đăng ký cư trú mới'}
         onClose={() => setModalOpen(false)}
+        maxWidthClass="max-w-2xl"
       >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="space-y-1">

@@ -96,14 +96,31 @@ export function PopulationChangeTab() {
   const residents = residentData?.data ?? []
   const households = householdData?.data ?? []
 
+  const hasActiveFilters = Boolean(search || typeFilter)
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-64">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <div className="w-full sm:w-64">
             <Input
               placeholder="Tìm họ tên, CCCD, số giấy tờ..."
               value={search}
+              leftIcon={
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              }
               onChange={(e) => {
                 setSearch(e.target.value)
                 setPage(1)
@@ -117,7 +134,7 @@ export function PopulationChangeTab() {
               setTypeFilter(e.target.value)
               setPage(1)
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
           >
             <option value="">Tất cả loại biến động</option>
             {Object.entries(changeLabels).map(([k, label]) => (
@@ -126,6 +143,19 @@ export function PopulationChangeTab() {
               </option>
             ))}
           </select>
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setTypeFilter('')
+                setPage(1)
+              }}
+              className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+            >
+              Xoá lọc
+            </button>
+          ) : null}
         </div>
 
         {canCreate ? (
@@ -133,11 +163,12 @@ export function PopulationChangeTab() {
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
+                <th className="w-12 px-4 py-3 text-center">STT</th>
                 <th className="px-4 py-3">Ngày hiệu lực</th>
                 <th className="px-4 py-3">Nhân khẩu</th>
                 <th className="px-4 py-3">Loại biến động</th>
@@ -148,32 +179,35 @@ export function PopulationChangeTab() {
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-red-600">
+                  <td colSpan={6} className="px-4 py-8 text-center text-red-600">
                     Không tải được lịch sử biến động.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                     Chưa có biến động nhân khẩu nào.
                   </td>
                 </tr>
               ) : (
-                data.data.map((ch) => (
+                data.data.map((ch, idx) => (
                   <tr key={ch.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 text-center text-[13px] font-medium text-slate-500">
+                      {(page - 1) * pageSize + idx + 1}
+                    </td>
                     <td className="px-4 py-3 font-medium text-slate-800">
                       {formatDateVN(ch.effective_date)}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{ch.resident_name}</p>
+                      <p className="font-semibold text-slate-900">{ch.resident_name}</p>
                       {ch.personal_id ? (
-                        <p className="font-mono text-xs text-slate-500">{ch.personal_id}</p>
+                        <p className="font-mono text-[13px] text-slate-500">{ch.personal_id}</p>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
@@ -181,7 +215,7 @@ export function PopulationChangeTab() {
                         {changeLabels[ch.change_type]}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-700">
+                    <td className="px-4 py-3 text-[13px] text-slate-700">
                       {ch.household_code ? <p>Hộ: {ch.household_code}</p> : null}
                       {ch.reference_no ? <p>Số: {ch.reference_no}</p> : null}
                       {!ch.household_code && !ch.reference_no ? '—' : null}
@@ -207,7 +241,12 @@ export function PopulationChangeTab() {
         ) : null}
       </div>
 
-      <Modal open={modalOpen} title="Ghi nhận biến động nhân khẩu" onClose={() => setModalOpen(false)}>
+      <Modal
+        open={modalOpen}
+        title="Ghi nhận biến động nhân khẩu"
+        onClose={() => setModalOpen(false)}
+        maxWidthClass="max-w-2xl"
+      >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="space-y-1">
             <label htmlFor="ch-res" className="block text-sm font-medium text-slate-700">

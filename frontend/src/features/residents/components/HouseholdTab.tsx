@@ -195,14 +195,31 @@ export function HouseholdTab() {
   const hamlets = hamletData?.data ?? []
   const residents = residentData?.data ?? []
 
+  const hasActiveFilters = Boolean(search || hamletFilter)
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-64">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <div className="w-full sm:w-64">
             <Input
               placeholder="Tìm mã hộ, địa chỉ..."
               value={search}
+              leftIcon={
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              }
               onChange={(e) => {
                 setSearch(e.target.value)
                 setPage(1)
@@ -216,7 +233,7 @@ export function HouseholdTab() {
               setHamletFilter(e.target.value)
               setPage(1)
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
           >
             <option value="">Tất cả thôn / tổ dân phố</option>
             {hamlets.map((h) => (
@@ -225,16 +242,30 @@ export function HouseholdTab() {
               </option>
             ))}
           </select>
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setHamletFilter('')
+                setPage(1)
+              }}
+              className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+            >
+              Xoá lọc
+            </button>
+          ) : null}
         </div>
 
         {canCreate ? <Button onClick={openCreate}>+ Thêm hộ gia đình</Button> : null}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
+                <th className="w-12 px-4 py-3 text-center">STT</th>
                 <th className="px-4 py-3">Mã hộ</th>
                 <th className="px-4 py-3">Thôn / Địa chỉ</th>
                 <th className="px-4 py-3">Chủ hộ</th>
@@ -246,34 +277,43 @@ export function HouseholdTab() {
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-red-600">
+                  <td colSpan={7} className="px-4 py-8 text-center text-red-600">
                     Không tải được danh sách hộ gia đình.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                     Chưa có hộ gia đình nào.
                   </td>
                 </tr>
               ) : (
-                data.data.map((h) => (
+                data.data.map((h, idx) => (
                   <tr key={h.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
-                      {h.household_code}
+                    <td className="px-4 py-3 text-center text-[13px] font-medium text-slate-500">
+                      {(page - 1) * pageSize + idx + 1}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{h.hamlet_name}</p>
-                      <p className="text-xs text-slate-500">{h.address_detail}</p>
+                      <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[13px] font-semibold text-slate-700">
+                        {h.household_code}
+                      </code>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{h.head_resident_name ?? '—'}</td>
-                    <td className="px-4 py-3 font-medium text-slate-800">{h.member_count}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{h.hamlet_name}</p>
+                      <p className="text-[13px] text-slate-500">{h.address_detail}</p>
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-800">
+                      {h.head_resident_name ?? <span className="font-normal text-slate-400">—</span>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge color="blue">{h.member_count} khẩu</Badge>
+                    </td>
                     <td className="px-4 py-3">
                       <Badge color={h.status === 'active' ? 'emerald' : 'red'} dot>
                         {h.status === 'active' ? 'Đang hoạt động' : 'Đã giải thể'}
@@ -327,6 +367,7 @@ export function HouseholdTab() {
         open={modalOpen}
         title={editing ? 'Cập nhật hộ gia đình' : 'Thêm hộ gia đình mới'}
         onClose={() => setModalOpen(false)}
+        maxWidthClass="max-w-2xl"
       >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -414,6 +455,7 @@ export function HouseholdTab() {
         open={Boolean(memberHouseholdId)}
         title={detail ? `Thành viên hộ ${detail.household_code}` : 'Thành viên hộ gia đình'}
         onClose={() => setMemberHouseholdId(null)}
+        maxWidthClass="max-w-2xl"
       >
         {detailPending ? (
           <p className="py-4 text-center text-sm text-slate-500">Đang tải danh sách thành viên...</p>
