@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -266,25 +267,21 @@ export function ResidenceTab() {
                     </td>
                     {canWrite ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex gap-2">
-                          <Button
-                            variant="secondary"
+                        <div className="inline-flex items-center gap-1.5">
+                          <ActionIconButton
+                            icon="edit"
+                            label="Sửa đăng ký cư trú"
                             onClick={() => {
                               setActionError(null)
                               setEditing(r)
                               setModalOpen(true)
                             }}
-                            className="px-2.5 py-1 text-xs"
-                          >
-                            Sửa
-                          </Button>
-                          <Button
-                            variant="danger"
+                          />
+                          <ActionIconButton
+                            icon="delete"
+                            label="Xoá đăng ký cư trú"
                             onClick={() => handleDelete(r)}
-                            className="px-2.5 py-1 text-xs"
-                          >
-                            Xoá
-                          </Button>
+                          />
                         </div>
                       </td>
                     ) : null}

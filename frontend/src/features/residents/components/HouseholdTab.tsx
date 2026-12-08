@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -269,33 +270,27 @@ export function HouseholdTab() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex gap-1.5">
-                        <Button
-                          variant="secondary"
+                      <div className="inline-flex items-center gap-1.5">
+                        <ActionIconButton
+                          icon="members"
+                          label="Quản lý thành viên hộ"
                           onClick={() => {
                             setActionError(null)
                             setMemberHouseholdId(h.id)
                           }}
-                          className="px-2.5 py-1 text-xs"
-                        >
-                          Thành viên
-                        </Button>
+                        />
                         {canWrite ? (
                           <>
-                            <Button
-                              variant="secondary"
+                            <ActionIconButton
+                              icon="edit"
+                              label="Sửa hộ gia đình"
                               onClick={() => openEdit(h)}
-                              className="px-2.5 py-1 text-xs"
-                            >
-                              Sửa
-                            </Button>
-                            <Button
-                              variant="danger"
+                            />
+                            <ActionIconButton
+                              icon="delete"
+                              label="Xoá hộ gia đình"
                               onClick={() => handleDelete(h)}
-                              className="px-2.5 py-1 text-xs"
-                            >
-                              Xoá
-                            </Button>
+                            />
                           </>
                         ) : null}
                       </div>
@@ -497,13 +492,11 @@ export function HouseholdTab() {
                       </p>
                     </div>
                     {m.is_current && canWrite ? (
-                      <Button
-                        variant="danger"
+                      <ActionIconButton
+                        icon="delete"
+                        label="Cho rời hộ"
                         onClick={() => handleRemoveMember(m.id, m.resident_name)}
-                        className="px-2.5 py-1 text-xs"
-                      >
-                        Rời hộ
-                      </Button>
+                      />
                     ) : !m.is_current ? (
                       <span className="text-xs text-slate-400">Đã rời hộ</span>
                     ) : null}

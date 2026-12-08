@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -311,33 +312,27 @@ export function RoleTab() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
+                      <div className="inline-flex items-center gap-1.5">
                         {canEditThisRole ? (
-                          <button
-                            type="button"
+                          <ActionIconButton
+                            icon="shield"
+                            label="Phân quyền / Sửa vai trò"
                             onClick={() => openRoleModal(role, 'edit')}
-                            className="cursor-pointer text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline"
-                          >
-                            Phân quyền / Sửa
-                          </button>
+                          />
                         ) : (
-                          <button
-                            type="button"
+                          <ActionIconButton
+                            icon="view"
+                            label="Xem chi tiết quyền"
                             onClick={() => openRoleModal(role, 'view')}
-                            className="cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline"
-                          >
-                            Xem quyền
-                          </button>
+                          />
                         )}
                         {canDeleteThisRole ? (
-                          <button
-                            type="button"
+                          <ActionIconButton
+                            icon="delete"
+                            label="Xoá vai trò"
                             disabled={deleteMutation.isPending}
                             onClick={() => handleDeleteRole(role)}
-                            className="cursor-pointer text-xs font-medium text-red-600 hover:text-red-700 hover:underline disabled:opacity-50"
-                          >
-                            Xoá
-                          </button>
+                          />
                         ) : null}
                       </div>
                     </td>

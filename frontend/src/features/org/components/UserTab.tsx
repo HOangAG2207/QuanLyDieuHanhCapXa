@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -283,36 +284,30 @@ export function UserTab() {
                       </td>
                       {canWrite ? (
                         <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex gap-1.5">
-                            <Button
-                              variant="secondary"
+                          <div className="inline-flex items-center gap-1.5">
+                            <ActionIconButton
+                              icon="edit"
+                              label="Sửa thông tin cán bộ"
                               onClick={() => {
                                 setModalError(null)
                                 setEditing(u)
                               }}
-                              className="px-2.5 py-1 text-xs"
-                            >
-                              Sửa
-                            </Button>
-                            <Button
-                              variant="secondary"
+                            />
+                            <ActionIconButton
+                              icon="key"
+                              label="Đặt lại mật khẩu"
                               onClick={() => {
                                 setModalError(null)
                                 pwdForm.reset({ new_password: '' })
                                 setResettingUser(u)
                               }}
-                              className="px-2.5 py-1 text-xs"
-                            >
-                              Đặt lại MK
-                            </Button>
+                            />
                             {!isSelf ? (
-                              <Button
-                                variant="danger"
+                              <ActionIconButton
+                                icon="delete"
+                                label="Xoá tài khoản"
                                 onClick={() => handleDelete(u)}
-                                className="px-2.5 py-1 text-xs"
-                              >
-                                Xoá
-                              </Button>
+                              />
                             ) : null}
                           </div>
                         </td>
