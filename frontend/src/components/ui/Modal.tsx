@@ -31,22 +31,25 @@ export function Modal({ open, title, onClose, maxWidthClass = 'max-w-lg', childr
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`w-full ${maxWidthClass} rounded-xl border border-slate-200 bg-white shadow-lg`}
+        className={`w-full ${maxWidthClass} overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-900/5`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-          <h3 id="modal-title" className="text-base font-semibold text-slate-900">
-            {title}
-          </h3>
+        <div className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-primary-50/80 via-slate-50 to-white px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span aria-hidden="true" className="h-5 w-1 rounded-full bg-primary-600" />
+            <h3 id="modal-title" className="text-base font-bold text-slate-900">
+              {title}
+            </h3>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
           >
             ✕
           </button>
         </div>
-        <div className="max-h-[80vh] overflow-y-auto px-5 py-4">{children}</div>
+        <div className="max-h-[82vh] overflow-y-auto bg-slate-50/70 px-5 py-4">{children}</div>
       </div>
     </div>
   )

@@ -376,96 +376,106 @@ export function ResidenceTab() {
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <Select
-            label="Nhân khẩu *"
-            disabled={Boolean(editing)}
-            error={form.formState.errors.resident_id?.message}
-            {...form.register('resident_id')}
-          >
-            <option value="">-- Chọn nhân khẩu --</option>
-            {residents.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
-              </option>
-            ))}
-          </Select>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Hình thức cư trú *" {...form.register('residence_type')}>
-              <option value="permanent">Thường trú</option>
-              <option value="temporary">Tạm trú</option>
-              <option value="temporary_absence">Tạm vắng</option>
-            </Select>
+          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+              Đối tượng &amp; Địa điểm cư trú
+            </p>
             <Select
-              label="Thôn / Tổ dân phố *"
-              error={form.formState.errors.hamlet_id?.message}
-              {...form.register('hamlet_id')}
+              label="Nhân khẩu *"
+              disabled={Boolean(editing)}
+              error={form.formState.errors.resident_id?.message}
+              {...form.register('resident_id')}
             >
-              <option value="">-- Chọn thôn --</option>
-              {hamlets.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
+              <option value="">-- Chọn nhân khẩu --</option>
+              {residents.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
                 </option>
               ))}
             </Select>
-          </div>
 
-          <Input
-            label="Địa chỉ cư trú *"
-            placeholder="Số nhà, đường, ấp/thôn..."
-            error={form.formState.errors.address_detail?.message}
-            {...form.register('address_detail')}
-          />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select label="Hình thức cư trú *" {...form.register('residence_type')}>
+                <option value="permanent">Thường trú</option>
+                <option value="temporary">Tạm trú</option>
+                <option value="temporary_absence">Tạm vắng</option>
+              </Select>
+              <Select
+                label="Thôn / Tổ dân phố *"
+                error={form.formState.errors.hamlet_id?.message}
+                {...form.register('hamlet_id')}
+              >
+                <option value="">-- Chọn thôn --</option>
+                {hamlets.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Hộ gia đình (nếu có)" {...form.register('household_id')}>
-              <option value="">-- Không gắn hộ --</option>
-              {households.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.household_code} ({h.hamlet_name})
-                </option>
-              ))}
-            </Select>
-            <Select label="Trạng thái" {...form.register('status')}>
-              <option value="active">Còn hiệu lực</option>
-              <option value="expired">Hết hạn</option>
-              <option value="cancelled">Đã huỷ</option>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Controller
-              control={form.control}
-              name="start_date"
-              render={({ field }) => (
-                <DatePicker
-                  label="Ngày bắt đầu *"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={form.formState.errors.start_date?.message}
-                />
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="end_date"
-              render={({ field }) => (
-                <DatePicker
-                  label="Ngày kết thúc / hết hạn"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={form.formState.errors.end_date?.message}
-                />
-              )}
+            <Input
+              label="Địa chỉ cư trú *"
+              placeholder="Số nhà, đường, ấp/thôn..."
+              error={form.formState.errors.address_detail?.message}
+              {...form.register('address_detail')}
             />
           </div>
 
-          <Textarea
-            label="Lý do / Ghi chú"
-            rows={2}
-            placeholder="Nhập lý do đăng ký hoặc ghi chú thêm"
-            {...form.register('reason')}
-          />
+          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+              Thời hạn &amp; Chi tiết đăng ký
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select label="Hộ gia đình (nếu có)" {...form.register('household_id')}>
+                <option value="">-- Không gắn hộ --</option>
+                {households.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.household_code} ({h.hamlet_name})
+                  </option>
+                ))}
+              </Select>
+              <Select label="Trạng thái" {...form.register('status')}>
+                <option value="active">Còn hiệu lực</option>
+                <option value="expired">Hết hạn</option>
+                <option value="cancelled">Đã huỷ</option>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="start_date"
+                render={({ field }) => (
+                  <DatePicker
+                    label="Ngày bắt đầu *"
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={form.formState.errors.start_date?.message}
+                  />
+                )}
+              />
+              <Controller
+                control={form.control}
+                name="end_date"
+                render={({ field }) => (
+                  <DatePicker
+                    label="Ngày kết thúc / hết hạn"
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={form.formState.errors.end_date?.message}
+                  />
+                )}
+              />
+            </div>
+
+            <Textarea
+              label="Lý do / Ghi chú"
+              rows={2}
+              placeholder="Nhập lý do đăng ký hoặc ghi chú thêm"
+              {...form.register('reason')}
+            />
+          </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>

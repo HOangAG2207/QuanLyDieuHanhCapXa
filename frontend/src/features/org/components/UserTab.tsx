@@ -360,76 +360,97 @@ export function UserTab() {
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4" noValidate>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+              Thông tin tài khoản &amp; Cán bộ
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="Tên đăng nhập *"
+                placeholder="VD: canbo.tutu"
+                error={createForm.formState.errors.username?.message}
+                {...createForm.register('username')}
+              />
+              <Input
+                label="Mật khẩu *"
+                type="password"
+                placeholder="Tối thiểu 8 ký tự"
+                error={createForm.formState.errors.password?.message}
+                {...createForm.register('password')}
+              />
+            </div>
             <Input
-              label="Tên đăng nhập *"
-              placeholder="VD: canbo.tutu"
-              error={createForm.formState.errors.username?.message}
-              {...createForm.register('username')}
+              label="Họ và tên *"
+              placeholder="Nhập họ và tên đầy đủ"
+              error={createForm.formState.errors.full_name?.message}
+              {...createForm.register('full_name')}
             />
-            <Input
-              label="Mật khẩu *"
-              type="password"
-              placeholder="Tối thiểu 8 ký tự"
-              error={createForm.formState.errors.password?.message}
-              {...createForm.register('password')}
-            />
-          </div>
-          <Input
-            label="Họ và tên *"
-            placeholder="Nhập họ và tên đầy đủ"
-            error={createForm.formState.errors.full_name?.message}
-            {...createForm.register('full_name')}
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="Email"
-              type="email"
-              placeholder="email@xa.gov.vn"
-              error={createForm.formState.errors.email?.message}
-              {...createForm.register('email')}
-            />
-            <Input label="Điện thoại" placeholder="Nhập số điện thoại" {...createForm.register('phone')} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Phòng ban" {...createForm.register('department_id')}>
-              <option value="">-- Chưa chọn --</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-            <Input label="Chức vụ" placeholder="VD: Công chức Tư pháp" {...createForm.register('position')} />
-          </div>
-
-          {roles.length > 0 ? (
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium text-slate-700">Vai trò</legend>
-              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
-                {roles.map((r) => (
-                  <label key={r.id} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
-                      value={r.id}
-                      className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                      {...createForm.register('role_ids')}
-                    />
-                    {r.name}
-                  </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="Email"
+                type="email"
+                placeholder="email@xa.gov.vn"
+                error={createForm.formState.errors.email?.message}
+                {...createForm.register('email')}
+              />
+              <Input
+                label="Điện thoại"
+                placeholder="Nhập số điện thoại"
+                {...createForm.register('phone')}
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select label="Phòng ban" {...createForm.register('department_id')}>
+                <option value="">-- Chưa chọn --</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
                 ))}
-              </div>
-            </fieldset>
-          ) : null}
+              </Select>
+              <Input
+                label="Chức vụ"
+                placeholder="VD: Công chức Tư pháp"
+                {...createForm.register('position')}
+              />
+            </div>
+          </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-              {...createForm.register('is_active')}
-            />
-            Kích hoạt tài khoản
-          </label>
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+              Phân quyền &amp; Trạng thái
+            </p>
+            {roles.length > 0 ? (
+              <fieldset className="space-y-1.5">
+                <legend className="text-[13px] font-semibold text-slate-700">Vai trò</legend>
+                <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2">
+                  {roles.map((r) => (
+                    <label
+                      key={r.id}
+                      className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
+                    >
+                      <input
+                        type="checkbox"
+                        value={r.id}
+                        className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                        {...createForm.register('role_ids')}
+                      />
+                      {r.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+              <input
+                type="checkbox"
+                className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                {...createForm.register('is_active')}
+              />
+              Kích hoạt tài khoản
+            </label>
+          </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
