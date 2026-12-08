@@ -220,7 +220,7 @@ export function SettingsPage() {
               />
             </div>
             <div className="text-xs text-slate-500">
-              <p>Hiển thị ở góc dưới bên trái khung kính trên trang đăng nhập.</p>
+              <p>Hiển thị ở góc trên cùng bên trái trang đăng nhập (ngoài khung kính).</p>
               <p className="mt-0.5">Lưu tại <code>storage/company/</code>. Hỗ trợ PNG, JPG, WebP, SVG (tối đa 5MB).</p>
             </div>
           </div>
@@ -291,7 +291,7 @@ export function SettingsPage() {
 
             <div className="space-y-3 border-t border-slate-200 pt-5">
               <h4 className="text-sm font-semibold text-slate-800">
-                Thông tin công ty tạo phần mềm (dưới bên trái khung kính)
+                Thông tin công ty tạo phần mềm (góc trên cùng bên trái trang đăng nhập)
               </h4>
               <Input label="Tên công ty / Đơn vị phát triển" {...form.register('company_name')} />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
