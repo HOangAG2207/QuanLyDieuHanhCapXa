@@ -20,3 +20,8 @@ export type AuthTokensResponse = {
   expires_in: number
   user: UserProfile
 }
+
+export type CaptchaResponse = {
+  captcha_id: string
+  image: string
+}

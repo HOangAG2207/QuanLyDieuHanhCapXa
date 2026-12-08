@@ -6,7 +6,7 @@ import { Input } from '../../../components/ui/Input'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { usePublicSettings } from '../../system/api'
-import { useLogin } from '../api'
+import { useCaptcha, useLogin } from '../api'
 import { loginSchema, type LoginFormValues } from '../schemas'
 
 type LocationState = { from?: { pathname?: string } } | null
@@ -21,14 +21,20 @@ export function LoginPage() {
   const accessToken = useAuthStore((s) => s.accessToken)
   const loginMutation = useLogin()
   const { data: settings } = usePublicSettings()
+  const {
+    data: captcha,
+    isFetching: captchaFetching,
+    refetch: refetchCaptcha,
+  } = useCaptcha(!accessToken)
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { username: '', password: '' },
+    defaultValues: { username: '', password: '', captcha_code: '' },
   })
 
   if (accessToken) {
@@ -37,12 +43,28 @@ export function LoginPage() {
 
   const from = (location.state as LocationState)?.from?.pathname ?? '/'
 
+  const handleRefreshCaptcha = () => {
+    setValue('captcha_code', '')
+    void refetchCaptcha()
+  }
+
   const onSubmit = (values: LoginFormValues) => {
-    loginMutation.mutate(values, {
-      onSuccess: () => {
-        void navigate(from, { replace: true })
+    if (!captcha?.captcha_id) {
+      void refetchCaptcha()
+      return
+    }
+    loginMutation.mutate(
+      { ...values, captcha_id: captcha.captcha_id },
+      {
+        onSuccess: () => {
+          void navigate(from, { replace: true })
+        },
+        onError: () => {
+          setValue('captcha_code', '')
+          void refetchCaptcha()
+        },
       },
-    })
+    )
   }
 
   const serverError =
@@ -351,6 +373,86 @@ export function LoginPage() {
                       }
                       {...register('password')}
                     />
+
+                    {/* Captcha ("Mã kiểm tra") */}
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="captcha_code"
+                        className="block text-sm font-medium text-slate-700"
+                      >
+                        Mã kiểm tra
+                      </label>
+                      <div className="flex items-stretch gap-2">
+                        <div className="min-w-0 flex-1">
+                          <Input
+                            id="captcha_code"
+                            autoComplete="off"
+                            spellCheck={false}
+                            maxLength={8}
+                            placeholder="Mã kiểm tra"
+                            className="uppercase"
+                            leftIcon={
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="size-4"
+                              >
+                                <circle cx="5" cy="5" r="1.5" />
+                                <circle cx="12" cy="5" r="1.5" />
+                                <circle cx="19" cy="5" r="1.5" />
+                                <circle cx="5" cy="12" r="1.5" />
+                                <circle cx="12" cy="12" r="1.5" />
+                                <circle cx="19" cy="12" r="1.5" />
+                                <circle cx="5" cy="19" r="1.5" />
+                                <circle cx="12" cy="19" r="1.5" />
+                                <circle cx="19" cy="19" r="1.5" />
+                                <path d="M5 6.5v4M12 6.5v4M6.5 12h4M13.5 19h4" />
+                              </svg>
+                            }
+                            {...register('captcha_code')}
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleRefreshCaptcha}
+                          title="Nhấn để đổi mã kiểm tra"
+                          className="flex h-[38px] w-[142px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-[#eef1f5] transition-opacity hover:opacity-90"
+                        >
+                          {captcha?.image ? (
+                            <img
+                              src={captcha.image}
+                              alt="Mã kiểm tra"
+                              className="h-full w-full object-contain select-none"
+                              draggable={false}
+                            />
+                          ) : (
+                            <span className="text-xs text-slate-400">Đang tải...</span>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        {errors.captcha_code?.message ? (
+                          <p className="text-xs text-red-600">{errors.captcha_code.message}</p>
+                        ) : (
+                          <span />
+                        )}
+                        <button
+                          type="button"
+                          disabled={captchaFetching}
+                          onClick={handleRefreshCaptcha}
+                          className="cursor-pointer text-xs font-medium text-slate-500 transition-colors hover:text-primary-600 disabled:opacity-50"
+                        >
+                          {captchaFetching ? 'Đang đổi mã...' : 'Đổi mã kiểm tra'}
+                        </button>
+                      </div>
+                    </div>
 
                     <Button
                       type="submit"

@@ -10,24 +10,44 @@ import (
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/domain"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/ports"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/apperror"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/captcha"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/response"
 )
 
 // AuthHandler serves authentication endpoints.
 type AuthHandler struct {
-	svc ports.AuthService
+	svc     ports.AuthService
+	captcha *captcha.Store
 }
 
 // NewAuthHandler creates an AuthHandler.
-func NewAuthHandler(svc ports.AuthService) *AuthHandler {
-	return &AuthHandler{svc: svc}
+func NewAuthHandler(svc ports.AuthService, captchaStore *captcha.Store) *AuthHandler {
+	return &AuthHandler{svc: svc, captcha: captchaStore}
+}
+
+// Captcha handles GET /api/v1/auth/captcha.
+func (h *AuthHandler) Captcha(c *gin.Context) {
+	id, imgURI, err := h.captcha.Generate()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể tạo mã kiểm tra")
+		return
+	}
+	response.OK(c, dto.CaptchaResponse{
+		CaptchaID: id,
+		Image:     imgURI,
+	})
 }
 
 // Login handles POST /api/v1/auth/login.
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req dto.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu")
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Vui lòng nhập đầy đủ tên đăng nhập, mật khẩu và mã kiểm tra")
+		return
+	}
+
+	if !h.captcha.Verify(req.CaptchaID, req.CaptchaCode) {
+		response.Error(c, http.StatusBadRequest, "INVALID_CAPTCHA", "Mã kiểm tra không đúng hoặc đã hết hạn")
 		return
 	}
 

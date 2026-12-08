@@ -40,6 +40,7 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 
 	authGroup := v1.Group("/auth")
 	{
+		authGroup.GET("/captcha", h.Auth.Captcha)
 		authGroup.POST("/login", h.Auth.Login)
 		authGroup.POST("/refresh", h.Auth.Refresh)
 		authGroup.POST("/logout", h.Auth.Logout)

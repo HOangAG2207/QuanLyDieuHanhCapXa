@@ -6,13 +6,26 @@ import type {
   LoginFormValues,
   UpdateProfileFormValues,
 } from './schemas'
-import type { AuthTokensResponse, UserProfile } from './types'
+import type { AuthTokensResponse, CaptchaResponse, UserProfile } from './types'
+
+export function useCaptcha(enabled = true) {
+  return useQuery({
+    queryKey: ['auth', 'captcha'],
+    enabled,
+    queryFn: async () =>
+      (await apiRequest<{ data: CaptchaResponse }>('/auth/captcha', { skipAuthRefresh: true }))
+        .data,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
+}
 
 export function useLogin() {
   const setSession = useAuthStore((s) => s.setSession)
 
   return useMutation({
-    mutationFn: async (values: LoginFormValues) =>
+    mutationFn: async (values: LoginFormValues & { captcha_id: string }) =>
       (
         await apiRequest<{ data: AuthTokensResponse }>('/auth/login', {
           method: 'POST',

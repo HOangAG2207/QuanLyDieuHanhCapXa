@@ -11,8 +11,16 @@ import (
 
 // LoginRequest is the payload for POST /api/v1/auth/login.
 type LoginRequest struct {
-	Username string `json:"username" binding:"required,min=2,max=100"`
-	Password string `json:"password" binding:"required,min=1,max=200"`
+	Username    string `json:"username" binding:"required,min=2,max=100"`
+	Password    string `json:"password" binding:"required,min=1,max=200"`
+	CaptchaID   string `json:"captcha_id" binding:"required,min=1,max=100"`
+	CaptchaCode string `json:"captcha_code" binding:"required,min=1,max=20"`
+}
+
+// CaptchaResponse is the payload for GET /api/v1/auth/captcha.
+type CaptchaResponse struct {
+	CaptchaID string `json:"captcha_id"`
+	Image     string `json:"image"`
 }
 
 // RefreshRequest is the payload for POST /api/v1/auth/refresh.

@@ -19,6 +19,7 @@ import (
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/postgres"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/config"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/services"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/captcha"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/jwt"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/password"
 )
@@ -63,6 +64,7 @@ func run(logger *slog.Logger) error {
 	settingsRepo := postgres.NewSettingsRepository(db.Gorm)
 	hasher := password.NewHasher()
 	tokenMgr := jwt.NewManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
+	captchaStore := captcha.NewStore(5 * time.Minute)
 
 	// Core services
 	healthSvc := services.NewHealthService(db)
@@ -81,7 +83,7 @@ func run(logger *slog.Logger) error {
 	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
 		Tokens:      tokenMgr,
 		Health:      handlers.NewHealthHandler(healthSvc),
-		Auth:        handlers.NewAuthHandler(authSvc),
+		Auth:        handlers.NewAuthHandler(authSvc, captchaStore),
 		Departments: handlers.NewDepartmentHandler(deptSvc),
 		Users:       handlers.NewUserHandler(userSvc),
 		Roles:       handlers.NewRoleHandler(roleSvc),
