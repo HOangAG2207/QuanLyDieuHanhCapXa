@@ -1,23 +1,25 @@
 import { useToastStore, type ToastVariant } from '../../stores/toastStore'
 
-const VARIANT_STYLES: Record<ToastVariant, { border: string; iconBg: string; iconColor: string }> =
-  {
-    success: {
-      border: 'border-emerald-200',
-      iconBg: 'bg-emerald-50',
-      iconColor: 'text-emerald-600',
-    },
-    error: {
-      border: 'border-red-200',
-      iconBg: 'bg-red-50',
-      iconColor: 'text-red-600',
-    },
-    info: {
-      border: 'border-sky-200',
-      iconBg: 'bg-sky-50',
-      iconColor: 'text-sky-600',
-    },
-  }
+const VARIANT_STYLES: Record<
+  ToastVariant,
+  { container: string; iconBox: string; closeBtn: string }
+> = {
+  success: {
+    container: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+    iconBox: 'bg-emerald-100 text-emerald-700',
+    closeBtn: 'text-emerald-600 hover:bg-emerald-100 hover:text-emerald-800',
+  },
+  error: {
+    container: 'border-red-300 bg-red-50 text-red-900',
+    iconBox: 'bg-red-100 text-red-700',
+    closeBtn: 'text-red-600 hover:bg-red-100 hover:text-red-800',
+  },
+  info: {
+    container: 'border-sky-300 bg-sky-50 text-sky-900',
+    iconBox: 'bg-sky-100 text-sky-700',
+    closeBtn: 'text-sky-600 hover:bg-sky-100 hover:text-sky-800',
+  },
+}
 
 function ToastIcon({ variant }: { variant: ToastVariant }) {
   if (variant === 'success') {
@@ -93,21 +95,19 @@ export function ToastContainer() {
           <div
             key={item.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border bg-white p-3.5 shadow-lg ring-1 ring-slate-900/5 ${style.border}`}
+            className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg ${style.container}`}
           >
             <span
-              className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg ${style.iconBg} ${style.iconColor}`}
+              className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg ${style.iconBox}`}
             >
               <ToastIcon variant={item.variant} />
             </span>
-            <p className="min-w-0 flex-1 text-sm leading-snug font-medium text-slate-800">
-              {item.message}
-            </p>
+            <p className="min-w-0 flex-1 text-sm leading-snug font-medium">{item.message}</p>
             <button
               type="button"
               onClick={() => remove(item.id)}
               aria-label="Đóng thông báo"
-              className="shrink-0 cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              className={`shrink-0 cursor-pointer rounded-md p-1 transition-colors ${style.closeBtn}`}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
