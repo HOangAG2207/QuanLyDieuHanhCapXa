@@ -365,8 +365,8 @@ export function LoginPage() {
                             autoComplete="off"
                             spellCheck={false}
                             maxLength={8}
-                            placeholder="Mã kiểm tra"
-                            className="uppercase"
+                            placeholder="Nhập mã"
+                            className="pr-2 uppercase placeholder:normal-case"
                             leftIcon={
                               <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -398,7 +398,7 @@ export function LoginPage() {
                           type="button"
                           onClick={handleRefreshCaptcha}
                           title="Nhấn để đổi mã kiểm tra"
-                          className="flex h-[38px] w-[142px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-[#eef1f5] transition-opacity hover:opacity-90"
+                          className="flex h-[38px] w-[130px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-[#eef1f5] transition-opacity hover:opacity-90"
                         >
                           {captcha?.image ? (
                             <img
