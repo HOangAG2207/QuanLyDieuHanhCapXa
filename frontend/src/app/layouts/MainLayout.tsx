@@ -229,113 +229,104 @@ export function MainLayout() {
   return (
     <div className="flex h-full">
       <aside
-        className={`flex shrink-0 flex-col bg-primary-700 text-white transition-[width] duration-200 ${
-          collapsed ? 'w-16' : 'w-64'
+        aria-hidden={collapsed}
+        className={`shrink-0 overflow-hidden bg-primary-700 text-white transition-[width] duration-200 ${
+          collapsed ? 'w-0' : 'w-64'
         }`}
       >
-        <div
-          className={`flex h-14 items-center border-b border-white/10 ${
-            collapsed ? 'justify-center px-2' : 'justify-between px-4'
-          }`}
-        >
-          {collapsed ? null : (
+        <div className="flex h-full w-64 flex-col">
+          <div className="flex h-14 items-center border-b border-white/10 px-5">
             <div className="min-w-0">
               <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">UBND xã</p>
               <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
             </div>
-          )}
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-            aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-            aria-expanded={!collapsed}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="size-4.5"
-            >
-              {collapsed ? (
-                <>
-                  <rect width="18" height="18" x="3" y="3" rx="2" />
-                  <path d="M9 3v18" />
-                  <path d="m14 9 3 3-3 3" />
-                </>
-              ) : (
-                <>
-                  <rect width="18" height="18" x="3" y="3" rx="2" />
-                  <path d="M9 3v18" />
-                  <path d="m16 15-3-3 3-3" />
-                </>
-              )}
-            </svg>
-          </button>
-        </div>
+          </div>
 
-        <nav className="flex-1 space-y-4 overflow-y-auto p-2.5">
-          {visibleGroups.map((group, groupIdx) => (
-            <div key={group.id} className="space-y-1">
-              {collapsed ? (
-                groupIdx > 0 ? (
-                  <div className="mx-2 my-2 border-t border-white/15" />
-                ) : null
-              ) : (
+          <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+            {visibleGroups.map((group) => (
+              <div key={group.id} className="space-y-1">
                 <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-white/55 uppercase">
                   {group.title}
                 </p>
-              )}
 
-              <div className="flex flex-col gap-0.5">
-                {group.items.map((item) =>
-                  item.disabled ? (
-                    <span
-                      key={item.to}
-                      className={`flex cursor-not-allowed items-center rounded-lg py-2 text-sm text-white/40 ${
-                        collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
-                      }`}
-                      title={collapsed ? `${item.label} (Sắp có)` : 'Sắp có'}
-                    >
-                      {item.icon}
-                      {collapsed ? null : <span className="truncate">{item.label}</span>}
-                    </span>
-                  ) : (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end
-                      title={collapsed ? item.label : undefined}
-                      className={({ isActive }) =>
-                        `flex items-center rounded-lg py-2 text-sm transition-colors ${
-                          collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
-                        } ${
-                          isActive
-                            ? 'bg-white/15 font-medium text-white shadow-xs'
-                            : 'text-white/85 hover:bg-white/10 hover:text-white'
-                        }`
-                      }
-                    >
-                      {item.icon}
-                      {collapsed ? null : <span className="truncate">{item.label}</span>}
-                    </NavLink>
-                  ),
-                )}
+                <div className="flex flex-col gap-0.5">
+                  {group.items.map((item) =>
+                    item.disabled ? (
+                      <span
+                        key={item.to}
+                        className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/40"
+                        title="Sắp có"
+                      >
+                        {item.icon}
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                    ) : (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end
+                        tabIndex={collapsed ? -1 : undefined}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                            isActive
+                              ? 'bg-white/15 font-medium text-white shadow-xs'
+                              : 'text-white/85 hover:bg-white/10 hover:text-white'
+                          }`
+                        }
+                      >
+                        {item.icon}
+                        <span className="truncate">{item.label}</span>
+                      </NavLink>
+                    ),
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </nav>
+            ))}
+          </nav>
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-6">
-          <h1 className="text-base font-semibold">Hệ thống quản lý điều hành cấp xã</h1>
+        <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title={collapsed ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
+              aria-label={collapsed ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
+              aria-expanded={!collapsed}
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="size-5"
+              >
+                {collapsed ? (
+                  <>
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M9 3v18" />
+                    <path d="m14 9 3 3-3 3" />
+                  </>
+                ) : (
+                  <>
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M9 3v18" />
+                    <path d="m16 15-3-3 3-3" />
+                  </>
+                )}
+              </svg>
+            </button>
+            <h1 className="truncate text-base font-semibold text-slate-900">
+              Hệ thống quản lý điều hành cấp xã
+            </h1>
+          </div>
 
           {user ? (
             <div ref={dropdownRef} className="relative">
