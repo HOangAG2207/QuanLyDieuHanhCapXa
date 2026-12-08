@@ -52,12 +52,21 @@ type UserService interface {
 	Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 }
 
-// RoleRepository is the driven port for role queries.
+// RoleRepository is the driven port for role and permission persistence.
 type RoleRepository interface {
 	List(ctx context.Context) ([]domain.Role, error)
+	ListPermissions(ctx context.Context) ([]domain.Permission, error)
+	FindByID(ctx context.Context, id uuid.UUID) (domain.Role, error)
+	Create(ctx context.Context, role domain.Role, permissionIDs []uuid.UUID) error
+	Update(ctx context.Context, role domain.Role, permissionIDs []uuid.UUID) error
+	Delete(ctx context.Context, id uuid.UUID) error
 }
 
-// RoleService is the driving port for role use cases.
+// RoleService is the driving port for role and permission use cases.
 type RoleService interface {
 	List(ctx context.Context) ([]domain.Role, error)
+	ListPermissions(ctx context.Context) ([]domain.Permission, error)
+	Create(ctx context.Context, input domain.CreateRoleInput, actorID uuid.UUID, ip string) (domain.Role, error)
+	Update(ctx context.Context, id uuid.UUID, input domain.UpdateRoleInput, actorID uuid.UUID, ip string) (domain.Role, error)
+	Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 }

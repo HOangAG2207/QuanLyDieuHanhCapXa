@@ -69,7 +69,7 @@ func run(logger *slog.Logger) error {
 	authSvc := services.NewAuthService(authRepo, hasher, tokenMgr)
 	deptSvc := services.NewDepartmentService(deptRepo, auditRepo)
 	userSvc := services.NewUserService(userRepo, authRepo, hasher, auditRepo)
-	roleSvc := services.NewRoleService(roleRepo)
+	roleSvc := services.NewRoleService(roleRepo, auditRepo)
 	catalogSvc := services.NewCatalogService(catalogRepo, auditRepo)
 	residentSvc := services.NewResidentService(residentRepo, auditRepo)
 	householdSvc := services.NewHouseholdService(householdRepo, auditRepo)

@@ -72,7 +72,12 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		roles := protected.Group("/roles")
 		{
 			roles.GET("", middleware.RequirePermission("roles:read"), h.Roles.List)
+			roles.POST("", middleware.RequirePermission("roles:write"), h.Roles.Create)
+			roles.PUT("/:id", middleware.RequirePermission("roles:write"), h.Roles.Update)
+			roles.DELETE("/:id", middleware.RequirePermission("roles:write"), h.Roles.Delete)
 		}
+
+		protected.GET("/permissions", middleware.RequirePermission("roles:read"), h.Roles.ListPermissions)
 
 		hamlets := protected.Group("/hamlets")
 		{

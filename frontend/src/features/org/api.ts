@@ -6,7 +6,7 @@ import type {
   ResetPasswordFormValues,
   UpdateUserFormValues,
 } from './schemas'
-import type { Department, OrgUser, PaginatedResponse, Role } from './types'
+import type { Department, OrgUser, PaginatedResponse, Permission, Role } from './types'
 
 function buildQuery(params: Record<string, string | number | boolean | undefined>) {
   const qs = new URLSearchParams()
@@ -176,13 +176,85 @@ export function useDeleteUser() {
   })
 }
 
-// ---- Roles ----
+// ---- Roles & Permissions ----
 
 export function useRoles(enabled = true) {
   return useQuery({
     queryKey: ['roles'],
     enabled,
     queryFn: async () => (await apiRequest<{ data: Role[] }>('/roles')).data,
+    staleTime: 60_000,
+  })
+}
+
+export function usePermissions(enabled = true) {
+  return useQuery({
+    queryKey: ['permissions'],
+    enabled,
+    queryFn: async () => (await apiRequest<{ data: Permission[] }>('/permissions')).data,
     staleTime: 5 * 60_000,
+  })
+}
+
+export function useCreateRole() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: {
+      code: string
+      name: string
+      description?: string
+      permission_ids: string[]
+    }) =>
+      apiRequest<{ data: Role }>('/roles', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: values.code,
+          name: values.name,
+          description: values.description || null,
+          permission_ids: values.permission_ids,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['roles'] })
+    },
+  })
+}
+
+export function useUpdateRole() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      values,
+    }: {
+      id: string
+      values: { name: string; description?: string; permission_ids: string[] }
+    }) =>
+      apiRequest<{ data: Role }>(`/roles/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: values.name,
+          description: values.description || null,
+          permission_ids: values.permission_ids,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['roles'] })
+      void qc.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
+}
+
+export function useDeleteRole() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/roles/${id}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['roles'] })
+      void qc.invalidateQueries({ queryKey: ['users'] })
+    },
   })
 }

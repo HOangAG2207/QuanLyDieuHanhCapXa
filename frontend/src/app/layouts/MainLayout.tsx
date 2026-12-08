@@ -421,7 +421,7 @@ export function MainLayout() {
             </button>
 
             <h1 className="truncate text-base font-semibold text-slate-900">
-              Hệ thống quản lý điều hành cấp xã
+              Hệ thống quản lý điều hành
             </h1>
           </div>
 

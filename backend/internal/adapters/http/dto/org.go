@@ -77,6 +77,21 @@ type ResetPasswordRequest struct {
 	NewPassword string `json:"new_password" binding:"required,min=8,max=200"`
 }
 
+// CreateRoleRequest is the payload for POST /api/v1/roles.
+type CreateRoleRequest struct {
+	Code          string      `json:"code" binding:"required,min=2,max=50"`
+	Name          string      `json:"name" binding:"required,min=2,max=150"`
+	Description   *string     `json:"description"`
+	PermissionIDs []uuid.UUID `json:"permission_ids"`
+}
+
+// UpdateRoleRequest is the payload for PUT /api/v1/roles/:id.
+type UpdateRoleRequest struct {
+	Name          string      `json:"name" binding:"required,min=2,max=150"`
+	Description   *string     `json:"description"`
+	PermissionIDs []uuid.UUID `json:"permission_ids"`
+}
+
 // PermissionResponse is the JSON representation of a permission.
 type PermissionResponse struct {
 	ID          uuid.UUID `json:"id"`
@@ -84,6 +99,17 @@ type PermissionResponse struct {
 	Resource    string    `json:"resource"`
 	Action      string    `json:"action"`
 	Description *string   `json:"description,omitempty"`
+}
+
+// ToPermissionResponse maps domain.Permission to DTO.
+func ToPermissionResponse(p domain.Permission) PermissionResponse {
+	return PermissionResponse{
+		ID:          p.ID,
+		Code:        p.Code,
+		Resource:    p.Resource,
+		Action:      p.Action,
+		Description: p.Description,
+	}
 }
 
 // RoleResponse is the JSON representation of a role with permissions.

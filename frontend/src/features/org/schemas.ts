@@ -40,3 +40,25 @@ export const resetPasswordSchema = z.object({
 })
 
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
+
+export const createRoleSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(
+      /^[a-z0-9][a-z0-9_-]{1,49}$/,
+      'Mã vai trò gồm 2–50 ký tự chữ thường, số, gạch dưới (_) hoặc gạch ngang (-)',
+    ),
+  name: z.string().trim().min(2, 'Tên vai trò tối thiểu 2 ký tự').max(150, 'Tối đa 150 ký tự'),
+  description: z.string().trim().max(500, 'Tối đa 500 ký tự').optional(),
+})
+
+export type CreateRoleFormValues = z.infer<typeof createRoleSchema>
+
+export const updateRoleSchema = z.object({
+  name: z.string().trim().min(2, 'Tên vai trò tối thiểu 2 ký tự').max(150, 'Tối đa 150 ký tự'),
+  description: z.string().trim().max(500, 'Tối đa 500 ký tự').optional(),
+})
+
+export type UpdateRoleFormValues = z.infer<typeof updateRoleSchema>

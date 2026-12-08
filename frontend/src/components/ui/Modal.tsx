@@ -4,10 +4,11 @@ type ModalProps = {
   open: boolean
   title: string
   onClose: () => void
+  maxWidthClass?: string
   children: ReactNode
 }
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({ open, title, onClose, maxWidthClass = 'max-w-lg', children }: ModalProps) {
   useEffect(() => {
     if (!open) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -30,7 +31,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-lg"
+        className={`w-full ${maxWidthClass} rounded-xl border border-slate-200 bg-white shadow-lg`}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <h3 id="modal-title" className="text-base font-semibold text-slate-900">

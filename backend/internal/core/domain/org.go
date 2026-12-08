@@ -93,6 +93,21 @@ type Role struct {
 	Permissions []Permission
 }
 
+// CreateRoleInput holds data to create a custom RBAC role.
+type CreateRoleInput struct {
+	Code          string
+	Name          string
+	Description   *string
+	PermissionIDs []uuid.UUID
+}
+
+// UpdateRoleInput holds data to update a role's info and assigned permissions.
+type UpdateRoleInput struct {
+	Name          string
+	Description   *string
+	PermissionIDs []uuid.UUID
+}
+
 // AuditEntry records a state-changing action for audit_logs.
 type AuditEntry struct {
 	ActorID      uuid.UUID

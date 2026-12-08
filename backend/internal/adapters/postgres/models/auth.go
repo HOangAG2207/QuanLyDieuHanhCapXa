@@ -70,6 +70,14 @@ type PermissionModel struct {
 
 func (PermissionModel) TableName() string { return "permissions" }
 
+// RolePermissionModel maps to the role_permissions join table.
+type RolePermissionModel struct {
+	RoleID       uuid.UUID `gorm:"column:role_id;primaryKey"`
+	PermissionID uuid.UUID `gorm:"column:permission_id;primaryKey"`
+}
+
+func (RolePermissionModel) TableName() string { return "role_permissions" }
+
 // UserRoleModel maps to the user_roles join table.
 type UserRoleModel struct {
 	UserID     uuid.UUID  `gorm:"column:user_id;primaryKey"`
