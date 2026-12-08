@@ -1,0 +1,51 @@
+# Hệ thống quản lý điều hành cấp xã
+
+Phần mềm hỗ trợ UBND cấp xã quản lý dân cư - hộ gia đình - cư trú, người dùng - phòng ban - phân quyền
+và tiếp nhận phản ánh, kiến nghị của người dân.
+
+## Công nghệ
+- **Backend**: Go + Gin, kiến trúc Hexagonal (Ports & Adapters), pgx + sqlc, goose
+- **Database**: PostgreSQL 17
+- **Frontend**: React + Vite + TypeScript + Tailwind CSS v4, React Router, TanStack Query, Zustand, React Hook Form + Zod
+- **Hạ tầng**: Docker Compose
+
+## Cấu trúc
+```
+backend/    # Go API (cmd/api, internal/core, internal/adapters, db/migrations, db/queries)
+frontend/   # React SPA
+docs/       # tài liệu nghiệp vụ, kiến trúc
+.agent/     # rules, workflows, learnings cho AI agent
+```
+
+## Chạy bằng Docker
+```powershell
+Copy-Item .env.example .env   # sửa mật khẩu trong .env
+docker compose up -d --build
+```
+- Frontend: http://localhost:5173
+- API health: http://localhost:8080/api/v1/health
+
+## Chạy khi phát triển
+```powershell
+# 1. Database
+docker compose up -d postgres
+
+# 2. Backend
+cd backend
+$env:DATABASE_URL = "postgres://qldh:change_me@localhost:5432/qldh_xa?sslmode=disable"
+go run ./cmd/api
+
+# 3. Frontend (terminal khác) - /api được proxy sang http://localhost:8080
+cd frontend
+npm install
+npm run dev
+```
+
+## Lệnh hữu ích
+| Việc | Lệnh |
+|---|---|
+| Test backend | `cd backend; go test ./...` |
+| Sinh code sqlc | `cd backend; sqlc generate` |
+| Tạo migration | `cd backend; goose -dir db/migrations create <name> sql` |
+| Build frontend | `cd frontend; npm run build` |
+| Lint frontend | `cd frontend; npm run lint` |

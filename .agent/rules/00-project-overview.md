@@ -1,0 +1,49 @@
+---
+trigger: always_on
+description: Tổng quan dự án Hệ thống quản lý điều hành cấp xã - tech stack, phân hệ, quy ước ngôn ngữ.
+---
+
+# Hệ thống quản lý điều hành cấp xã (QuanLyDieuHanhXa)
+
+## Mục tiêu
+Phần mềm hỗ trợ UBND cấp xã (mô hình chính quyền địa phương 2 cấp) quản lý dân cư,
+người dùng/phân quyền và tiếp nhận phản ánh, kiến nghị của người dân.
+
+## Tech stack (đã chốt)
+| Thành phần | Công nghệ |
+|---|---|
+| Backend | Go + Gin, REST API JSON, Hexagonal (Ports & Adapters), pgx + sqlc, goose |
+| Database | PostgreSQL 17, khoá chính UUID v7 |
+| Xác thực | JWT access token + refresh token lưu DB |
+| Hạ tầng | Docker + docker compose (backend, postgres, frontend); single-tenant (mỗi xã 1 hệ thống) |
+| Frontend | React + Vite + TypeScript + Tailwind CSS v4, React Router, TanStack Query, Zustand, React Hook Form + Zod, npm |
+| Mã nguồn | Git |
+
+> Không tự ý thêm/đổi framework, ORM, thư viện lớn khi chưa hỏi người dùng.
+
+## Phân hệ giai đoạn 1
+1. **Dân cư - Hộ gia đình - Cư trú** (nhân khẩu, hộ, thường trú/tạm trú, biến động).
+2. **Người dùng, phòng ban, phân quyền** (RBAC).
+3. **Tiếp nhận phản ánh, kiến nghị** của người dân (tiếp nhận → phân công → xử lý → trả lời).
+
+## Quy ước ngôn ngữ
+- Tài liệu, mô tả, giao diện người dùng: **tiếng Việt**.
+- Code, tên biến/hàm/bảng/cột, commit message: **tiếng Anh**.
+- Comment trong code: tiếng Anh ngắn gọn; giải thích nghiệp vụ phức tạp có thể ghi tiếng Việt.
+
+> Phân hệ đất đai đã được bỏ khỏi giai đoạn 1 (xem D-014).
+
+## Cấu trúc thư mục
+```
+QuanLyDieuHanhXa/
+├── .agent/            # rules, workflows, skills, learnings cho AI agent
+├── backend/           # Go + Gin - module github.com/HOangAG2207/QuanLyDieuHanhCapXa
+├── frontend/          # React + Vite + TS + Tailwind v4 (nginx khi chạy docker)
+├── docs/              # tài liệu nghiệp vụ, kiến trúc
+├── docker-compose.yml # postgres:17-alpine, backend (8080), frontend (5173 -> 80)
+├── .env.example
+└── README.md
+```
+
+## Trạng thái hiện tại
+Xem `.agent/learnings/progress.md` (luôn đọc trước khi bắt đầu việc mới).

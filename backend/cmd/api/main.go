@@ -1,0 +1,84 @@
+// Command api starts the HTTP API server. This is the composition root:
+// all adapters, services and handlers are wired here.
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	httpadapter "github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/http"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/http/handlers"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/postgres"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/config"
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/services"
+)
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	if err := run(logger); err != nil {
+		logger.Error("server stopped with error", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	if cfg.IsProduction() {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// Driven adapters
+	db, err := postgres.NewDB(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	// Core services
+	healthSvc := services.NewHealthService(db)
+
+	// Driving adapter (HTTP)
+	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
+		Health: handlers.NewHealthHandler(healthSvc),
+	})
+
+	srv := &http.Server{
+		Addr:              ":" + cfg.HTTPPort,
+		Handler:           router,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		logger.Info("http server listening", "port", cfg.HTTPPort, "env", cfg.AppEnv)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+	}
+
+	logger.Info("shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+	defer cancel()
+	return srv.Shutdown(shutdownCtx)
+}

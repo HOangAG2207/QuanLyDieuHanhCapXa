@@ -1,0 +1,46 @@
+# Bài học kinh nghiệm (Lessons Learned)
+
+Ghi lại lỗi, khó khăn và cách xử lý để không lặp lại.
+
+Mẫu:
+```
+## L-XXX: <Tiêu đề ngắn>  (YYYY-MM-DD)
+- Vấn đề:
+- Nguyên nhân:
+- Cách xử lý:
+- Áp dụng cho:
+```
+
+## Môi trường
+- Máy phát triển: Windows, shell PowerShell 5.1 (không dùng `&&`, `||`; dùng `;` và kiểm tra `$LASTEXITCODE`).
+
+- Công cụ có sẵn (2026-12-08): go1.27.4, Node v24.22.3, npm 11.19.1, Docker 29.4.2, Git 2.50.1.
+
+## L-001: `docker compose` không nhận trong sandbox  (2026-12-08)
+- Vấn đề: `docker compose version` báo `unknown command`; có cảnh báo không đọc được `~/.docker/config.json` (Access denied).
+- Nguyên nhân (giả định): sandbox chặn đọc thư mục `~/.docker` nên không nạp được plugin compose.
+- Cách xử lý: chạy lệnh docker compose ngoài sandbox (cần người dùng cho phép), hoặc người dùng tự chạy.
+- Áp dụng cho: mọi lệnh docker/docker compose.
+
+## L-002: Đổi Go module path khi dự án đã lớn  (2026-12-08)
+- Cách làm (trong `backend/`):
+  ```powershell
+  go mod edit -module github.com/<new>/QuanLyDieuHanhCapXa
+  Get-ChildItem -Recurse -Filter *.go | ForEach-Object {
+    (Get-Content $_.FullName -Raw) -replace 'github.com/HOangAG2207/QuanLyDieuHanhCapXa', 'github.com/<new>/QuanLyDieuHanhCapXa' |
+      Set-Content $_.FullName -NoNewline
+  }
+  go build ./... ; go vet ./...
+  ```
+- Kiểm tra thêm: `sqlc.yaml` / `Dockerfile` nếu có chứa module path.
+
+## L-003: Lệnh cần mạng phải chạy ngoài sandbox  (2026-12-08)
+- Vấn đề: `go get`, `go mod tidy` (khi thiếu module), `npm install`, `npx create-vite` lỗi `no such host` trong sandbox.
+- Cách xử lý: chạy riêng lệnh tải thư viện ngoài sandbox; build/test/lint vẫn chạy trong sandbox (dùng cache).
+
+## L-004: `go mod tidy` xoá dependency chưa được import  (2026-12-08)
+- `github.com/google/uuid` bị tidy xoá vì chưa dùng; `sqlc.yaml` đã override `uuid` → `google/uuid`,
+  nên khi viết module đầu tiên dùng UUID cần `go get github.com/google/uuid` lại (ngoài sandbox).
+
+## L-005: create-vite v9 mặc định dùng oxlint (không phải ESLint)  (2026-12-08)
+- `npm run lint` = `oxlint`, cấu hình ở `frontend/.oxlintrc.json`. TS 7 - đã thêm `"strict": true` tường minh.
