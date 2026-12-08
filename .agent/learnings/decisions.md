@@ -27,11 +27,11 @@ Mẫu:
 
 ## D-005: Truy cập database  (2026-12-08)
 - Quyết định: `pgx/v5` + `sqlc` (viết SQL thuần trong `db/queries`, sinh code Go type-safe).
-- Trạng thái: Đã chốt.
+- Trạng thái: Thay thế bởi D-018.
 
 ## D-006: Migration  (2026-12-08)
 - Quyết định: `goose` (thư mục `backend/db/migrations`, file SQL có `-- +goose Up` / `-- +goose Down`).
-- Trạng thái: Đã chốt.
+- Trạng thái: Thay thế bởi D-018.
 
 ## D-007: Kiến trúc backend  (2026-12-08)
 - Quyết định: Clean Architecture theo kiểu **Hexagonal (Ports & Adapters)**:
@@ -85,9 +85,16 @@ Mẫu:
 ## D-017: Cách chạy migration goose  (2026-12-08)
 - Quyết định: Chạy `goose` bằng container/CLI riêng, tách biệt khỏi ứng dụng backend (không nhúng auto-migrate vào `cmd/api`).
 - Lý do: Kiểm soát rõ thời điểm thay đổi schema, an toàn khi triển khai hoặc rollback.
+- Trạng thái: Thay thế bởi D-018.
+
+## D-018: Chuyển sang GORM và 1 file SQL thuần  (2026-12-08)
+- Bối cảnh: Người dùng yêu cầu đơn giản hoá tầng DB và quản lý schema.
+- Quyết định:
+  - Dùng **GORM** (`gorm.io/gorm` + `gorm.io/driver/postgres`) trong `internal/adapters/postgres` (vẫn giữ Hexagonal: `core/*` không import GORM).
+  - Bỏ `sqlc` và `goose` migration; quản lý toàn bộ schema + seed cơ bản trong 1 file SQL thuần [backend/db/init.sql](../../backend/db/init.sql) (idempotent `IF NOT EXISTS` / `ON CONFLICT DO NOTHING`, mount vào `/docker-entrypoint-initdb.d/init.sql`).
 - Trạng thái: Đã chốt (người dùng chọn).
 
 ---
 
 ## Câu hỏi mở (cần người dùng chốt)
-- [ ] Xác nhận thiết kế CSDL & nghiệp vụ trong `docs/01-domain-requirements.md` và `docs/02-database-design.md` trước khi viết migration đầu tiên.
+- (hiện không có)

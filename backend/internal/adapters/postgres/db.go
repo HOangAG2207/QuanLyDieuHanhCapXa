@@ -1,37 +1,57 @@
-// Package postgres is the driven adapter for PostgreSQL (pgx + sqlc).
+// Package postgres is the driven adapter for PostgreSQL using GORM.
 package postgres
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	gormpostgres "gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
-// DB wraps a pgx connection pool.
+// DB wraps a GORM database handle and its underlying sql.DB pool.
 type DB struct {
-	Pool *pgxpool.Pool
+	Gorm  *gorm.DB
+	sqlDB *sql.DB
 }
 
-// NewDB creates a connection pool and verifies connectivity.
+// NewDB opens a PostgreSQL connection via GORM and verifies connectivity.
 func NewDB(ctx context.Context, databaseURL string) (*DB, error) {
-	pool, err := pgxpool.New(ctx, databaseURL)
+	gormDB, err := gorm.Open(gormpostgres.Open(databaseURL), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Warn),
+	})
 	if err != nil {
-		return nil, fmt.Errorf("create pgx pool: %w", err)
+		return nil, fmt.Errorf("open gorm postgres: %w", err)
 	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
+
+	sqlDB, err := gormDB.DB()
+	if err != nil {
+		return nil, fmt.Errorf("get underlying sql.DB: %w", err)
+	}
+
+	sqlDB.SetMaxOpenConns(25)
+	sqlDB.SetMaxIdleConns(5)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+
+	if err := sqlDB.PingContext(ctx); err != nil {
+		_ = sqlDB.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
-	return &DB{Pool: pool}, nil
+
+	return &DB{Gorm: gormDB, sqlDB: sqlDB}, nil
 }
 
 // Ping implements ports.DatabasePinger.
 func (db *DB) Ping(ctx context.Context) error {
-	return db.Pool.Ping(ctx)
+	return db.sqlDB.PingContext(ctx)
 }
 
 // Close releases all pool connections.
 func (db *DB) Close() {
-	db.Pool.Close()
+	if db.sqlDB != nil {
+		_ = db.sqlDB.Close()
+	}
 }

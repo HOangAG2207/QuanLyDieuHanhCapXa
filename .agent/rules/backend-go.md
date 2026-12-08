@@ -6,16 +6,16 @@ description: Áp dụng khi viết hoặc sửa code backend Go/Gin trong thư m
 # Quy ước Backend (Go + Gin, Hexagonal / Ports & Adapters)
 
 ## Thư viện đã chốt
-Gin, `pgx/v5` (pgxpool), `sqlc`, `goose` (migration), JWT (access + refresh token lưu DB),
+Gin, **GORM** (`gorm.io/gorm` + `gorm.io/driver/postgres`), JWT (access + refresh token lưu DB),
 UUID v7 (`github.com/google/uuid`), `log/slog`, `go-playground/validator/v10` (qua Gin binding).
 
 ## Cấu trúc thư mục
 ```
 backend/
-├── cmd/api/main.go                 # composition root: đọc config, tạo pool, wire adapters -> services -> handlers
+├── cmd/api/main.go                 # composition root: đọc config, tạo DB, wire adapters -> services -> handlers
 ├── internal/
 │   ├── config/                     # đọc ENV
-│   ├── core/                       # KHÔNG import Gin, pgx, sqlc
+│   ├── core/                       # KHÔNG import Gin, GORM
 │   │   ├── domain/                 # entity, value object, lỗi nghiệp vụ (ErrNotFound...), quy tắc nghiệp vụ thuần
 │   │   ├── ports/                  # interface: repository (driven) & service/use case (driving)
 │   │   └── services/               # triển khai use case, chỉ phụ thuộc domain + ports
@@ -25,15 +25,14 @@ backend/
 │       │   ├── middleware/         # auth JWT, RBAC, logging, recovery, CORS, request id
 │       │   ├── handlers/           # <module>_handler.go: bind/validate DTO -> gọi port service -> response
 │       │   └── dto/                # request/response struct + mapper domain <-> DTO
-│       └── postgres/               # driven adapter
-│           ├── sqlc/               # code sinh bởi sqlc (KHÔNG sửa tay)
-│           ├── <module>_repo.go    # implement ports.<X>Repository, map sqlc row <-> domain
+│       └── postgres/               # driven adapter (GORM)
+│           ├── db.go               # kết nối GORM + Ping/Close
+│           ├── models/             # struct GORM (tag gorm:"...") + mapper <-> core/domain
+│           ├── <module>_repo.go    # implement ports.<X>Repository
 │           └── tx.go               # transaction helper
 ├── pkg/                            # tiện ích độc lập (response, pagination, apperror, jwt, password)
 ├── db/
-│   ├── migrations/                 # goose: YYYYMMDDHHMMSS_<name>.sql
-│   └── queries/                    # <module>.sql cho sqlc
-├── sqlc.yaml
+│   └── init.sql                    # 1 file SQL thuần tạo toàn bộ bảng, index, seed cơ bản
 ├── Dockerfile
 └── go.mod
 ```
@@ -42,9 +41,10 @@ Module giai đoạn 1: `auth`, `user`, `department`, `role` (+ permission), `res
 
 ## Quy tắc phụ thuộc (bắt buộc)
 - Chiều phụ thuộc: `adapters` → `core/ports` ← `core/services` → `core/domain`.
-- `core/*` không được import `adapters`, Gin, pgx, sqlc hay bất kỳ thư viện hạ tầng nào.
+- `core/*` không được import `adapters`, Gin, GORM hay bất kỳ thư viện hạ tầng nào.
 - Handler chỉ gọi interface trong `ports`, không gọi repository trực tiếp.
-- Repository trả về entity `domain`, không trả struct sqlc ra ngoài adapter.
+- Repository trả về entity `domain`, không trả model GORM ra ngoài adapter.
+- Không dùng `db.AutoMigrate(...)` của GORM; schema quản lý tập trung trong `backend/db/init.sql`.
 - Wiring (dependency injection thủ công) chỉ đặt ở `cmd/api/main.go`.
 - Transaction: service gọi qua port (ví dụ `ports.TxManager.WithinTx(ctx, func(ctx) error)`).
 
@@ -61,7 +61,6 @@ Module giai đoạn 1: `auth`, `user`, `department`, `role` (+ permission), `res
 - Ghi audit log cho thao tác thêm/sửa/xoá dữ liệu dân cư.
 
 ## Công cụ & lệnh
-- Sinh code: `sqlc generate` (chạy trong thư mục `backend/`).
-- Migration: chạy bằng container/CLI riêng (không tự động migrate trong `cmd/api`): `goose -dir db/migrations postgres "$DATABASE_URL" up`.
+- Nạp schema SQL: `docker cp backend/db/init.sql quanlydieuhanhxa-postgres-1:/tmp/init.sql` rồi `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U qldh -d qldh_xa -f /tmp/init.sql`.
 - Test: `go test ./...` - service test bằng mock/fake của ports, table-driven.
 - Chất lượng: `gofmt`, `go vet`.

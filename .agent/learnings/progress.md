@@ -24,12 +24,18 @@
   - Thêm `backend/Dockerfile.migrate` (`goose` v3.30.2) và service `migrate` (`profiles: ["tools"]`) vào `docker-compose.yml`.
   - Viết `backend/db/migrations/20261208000001_init_auth_rbac.sql` (8 bảng: `departments`, `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `refresh_tokens`, `audit_logs` + seed 4 vai trò hệ thống và 20 quyền cơ bản).
   - Kiểm thử `docker compose run --rm migrate up` → `down` → `up` → `status` đều pass.
+- **2026-12-08** - Chuyển sang **GORM** + 1 file SQL thuần `backend/db/init.sql` (D-018):
+  - Gỡ bỏ `sqlc`, `goose`, `backend/Dockerfile.migrate`, service `migrate` trong `docker-compose.yml`.
+  - Tạo `backend/db/init.sql` (đủ 21 bảng giai đoạn 1 + seed vai trò, quyền và danh mục cơ bản), mount vào `/docker-entrypoint-initdb.d/init.sql`.
+  - Nạp `init.sql` vào PostgreSQL đang chạy (xoá bảng `goose_db_version`), xác nhận đủ 21 bảng.
+  - Chuyển `backend/internal/adapters/postgres/db.go` sang GORM (`gorm.io/gorm` v1.31.2 + `gorm.io/driver/postgres` v1.6.3); `go vet`, `go build`, `go test` pass.
+  - Cập nhật rules, decisions, README, docs.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Triển khai backend **Module Auth & RBAC** (`sqlc` queries, JWT access + refresh token rotation, bcrypt/argon2id password hashing, middleware auth + RBAC, seed tài khoản admin đầu tiên, API đăng nhập/refresh/logout/me).
+1. Triển khai backend **Module Auth & RBAC** (GORM models + repo, JWT access + refresh token rotation, `bcrypt` password hashing, middleware auth + RBAC, CLI `cmd/seed` tạo admin đầu tiên, API `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`).
 2. Triển khai quản lý Phòng ban (`departments`) & Người dùng (`users`) + giao diện đăng nhập & quản trị trên frontend.
 3. Triển khai phân hệ 2: Dân cư – Hộ gia đình – Cư trú (kèm danh mục).
 4. Triển khai phân hệ 3: Tiếp nhận phản ánh, kiến nghị.

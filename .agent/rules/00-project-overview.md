@@ -12,8 +12,8 @@ người dùng/phân quyền và tiếp nhận phản ánh, kiến nghị của 
 ## Tech stack (đã chốt)
 | Thành phần | Công nghệ |
 |---|---|
-| Backend | Go + Gin, REST API JSON, Hexagonal (Ports & Adapters), pgx + sqlc, goose |
-| Database | PostgreSQL 17, khoá chính UUID v7 |
+| Backend | Go + Gin, REST API JSON, Hexagonal (Ports & Adapters), GORM |
+| Database | PostgreSQL 17, khoá chính UUID v7, schema trong `backend/db/init.sql` |
 | Xác thực | JWT access token + refresh token lưu DB |
 | Hạ tầng | Docker + docker compose (backend, postgres, frontend); single-tenant (mỗi xã 1 hệ thống) |
 | Frontend | React + Vite + TypeScript + Tailwind CSS v4, React Router, TanStack Query, Zustand, React Hook Form + Zod, npm |

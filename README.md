@@ -4,14 +4,14 @@ Phần mềm hỗ trợ UBND cấp xã quản lý dân cư - hộ gia đình - c
 và tiếp nhận phản ánh, kiến nghị của người dân.
 
 ## Công nghệ
-- **Backend**: Go + Gin, kiến trúc Hexagonal (Ports & Adapters), pgx + sqlc, goose
-- **Database**: PostgreSQL 17
+- **Backend**: Go + Gin, kiến trúc Hexagonal (Ports & Adapters), GORM
+- **Database**: PostgreSQL 17 (schema trong `backend/db/init.sql`)
 - **Frontend**: React + Vite + TypeScript + Tailwind CSS v4, React Router, TanStack Query, Zustand, React Hook Form + Zod
 - **Hạ tầng**: Docker Compose
 
 ## Cấu trúc
 ```
-backend/    # Go API (cmd/api, internal/core, internal/adapters, db/migrations, db/queries)
+backend/    # Go API (cmd/api, internal/core, internal/adapters, db/init.sql)
 frontend/   # React SPA
 docs/       # tài liệu nghiệp vụ, kiến trúc
 .agent/     # rules, workflows, learnings cho AI agent
@@ -45,10 +45,6 @@ npm run dev
 | Việc | Lệnh |
 |---|---|
 | Test backend | `cd backend; go test ./...` |
-| Sinh code sqlc | `cd backend; sqlc generate` |
-| Chạy migration (Docker) | `docker compose run --rm migrate up` |
-| Xem trạng thái migration | `docker compose run --rm migrate status` |
-| Rollback 1 migration | `docker compose run --rm migrate down` |
-| Tạo migration (local CLI) | `cd backend; goose -dir db/migrations create <name> sql` |
+| Nạp schema SQL vào Postgres (Docker) | `docker cp backend/db/init.sql quanlydieuhanhxa-postgres-1:/tmp/init.sql; docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U qldh -d qldh_xa -f /tmp/init.sql` |
 | Build frontend | `cd frontend; npm run build` |
 | Lint frontend | `cd frontend; npm run lint` |

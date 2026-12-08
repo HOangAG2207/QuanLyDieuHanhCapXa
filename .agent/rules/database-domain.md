@@ -9,11 +9,11 @@ description: Áp dụng khi thiết kế database PostgreSQL, viết migration, 
 - PostgreSQL 17 (image thường, không PostGIS).
 - Tên bảng/cột: `snake_case`, bảng số nhiều (`residents`, `households`, `feedbacks`).
 - Khoá chính: `id uuid` - giá trị **UUID v7** sinh ở tầng ứng dụng.
-- Migration bằng **goose**: `backend/db/migrations/YYYYMMDDHHMMSS_<name>.sql`, có `-- +goose Up` và `-- +goose Down`.
-- Query cho **sqlc** đặt trong `backend/db/queries/<module>.sql`, có comment `-- name: <Name> :one|:many|:exec`.
+- Schema quản lý tập trung trong 1 file SQL thuần: `backend/db/init.sql` (viết idempotent `IF NOT EXISTS` / `ON CONFLICT DO NOTHING`), không dùng `goose` hay GORM `AutoMigrate`.
+- File `backend/db/init.sql` được mount vào `/docker-entrypoint-initdb.d/init.sql` để tự chạy khi khởi tạo DB mới, hoặc nạp thủ công qua `psql`.
 - Cột chuẩn: `created_at`, `updated_at` (`timestamptz`), `created_by`, `updated_by`;
   dữ liệu nghiệp vụ quan trọng dùng xoá mềm `deleted_at`.
-- Mọi thay đổi schema đi qua migration có version, có cả up/down. Không sửa migration đã chạy.
+- Mọi thay đổi schema cập nhật trực tiếp vào `backend/db/init.sql` (kèm lệnh `ALTER TABLE` tương ứng nếu áp dụng lên DB đang chạy).
 - Đặt index cho cột tra cứu thường xuyên (số định danh, số thửa + số tờ, trạng thái...).
 - Danh mục (dân tộc, tôn giáo, quan hệ với chủ hộ, thôn/tổ dân phố...) để trong bảng danh mục, không hard-code.
 

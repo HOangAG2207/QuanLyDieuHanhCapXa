@@ -5,7 +5,7 @@
 - **Thời gian**: mọi cột thời gian dùng `timestamptz`, lưu UTC (hiển thị `Asia/Ho_Chi_Minh` ở client).
 - **Cột kiểm toán chuẩn**: `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz NOT NULL DEFAULT now()`, `created_by uuid`, `updated_by uuid`.
 - **Xoá mềm**: các bảng dữ liệu nghiệp vụ chính có `deleted_at timestamptz`; các ràng buộc `UNIQUE` trên dữ liệu xoá mềm dùng **partial unique index** (`WHERE deleted_at IS NULL`).
-- **Migration**: quản lý bằng **goose** (chạy bằng container/CLI riêng), đặt tại `backend/db/migrations/YYYYMMDDHHMMSS_<name>.sql`.
+- **Quản lý schema**: tập trung trong 1 file SQL thuần `backend/db/init.sql` (idempotent, tự chạy khi khởi tạo container PostgreSQL mới hoặc nạp thủ công qua `psql`), không dùng `goose` hay GORM `AutoMigrate`.
 
 ---
 
@@ -250,9 +250,5 @@ Index: `(status, due_at) WHERE deleted_at IS NULL`, `(assigned_user_id, status) 
 
 ---
 
-## 4. Lộ trình Migration (goose)
-Mỗi phân hệ đi kèm bộ migration riêng để dễ kiểm thử và rollback:
-1. `00001_init_auth_rbac.sql`: `departments`, `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `refresh_tokens`, `audit_logs` + seed vai trò/quyền mặc định.
-2. `00002_init_catalogs.sql`: `hamlets`, `ethnicities`, `religions`, `relationship_types`, `feedback_categories` + seed danh mục cơ bản (54 dân tộc, quan hệ chủ hộ phổ biến...).
-3. `00003_init_residents.sql`: `residents`, `households`, `household_members`, `residences`, `population_changes`.
-4. `00004_init_feedbacks.sql`: `feedbacks`, `feedback_histories`, `feedback_attachments`.
+## 4. Triển khai Schema (`backend/db/init.sql`)
+Toàn bộ 21 bảng giai đoạn 1 (8 bảng Auth/RBAC/Audit + 5 bảng Danh mục + 5 bảng Dân cư/Hộ/Cư trú + 3 bảng Phản ánh kiến nghị) cùng dữ liệu seed cơ bản được đặt trong `backend/db/init.sql`.
