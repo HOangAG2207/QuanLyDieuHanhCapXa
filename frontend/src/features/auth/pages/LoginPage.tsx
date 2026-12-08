@@ -150,8 +150,6 @@ export function LoginPage() {
                   <h1 className="text-2xl leading-tight font-bold tracking-tight text-white drop-shadow-sm sm:text-[28px] lg:text-[30px]">
                     {siteTitle}
                   </h1>
-
-                  <div className="h-0.5 w-16 rounded-full bg-gradient-to-r from-amber-300 via-amber-200/80 to-transparent pt-0.5" />
                 </div>
 
                 {/* Commune Contact Information: Clean 2-row metadata layout */}
