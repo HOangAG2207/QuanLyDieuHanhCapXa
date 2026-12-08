@@ -167,12 +167,13 @@ export function MainLayout() {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const logoutMutation = useLogout()
 
-  const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
+  const [desktopCollapsed, setDesktopCollapsed] = useState<boolean>(readInitialCollapsed)
+  const [mobileOpen, setMobileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const toggleSidebar = () => {
-    setCollapsed((prev) => {
+  const toggleDesktopSidebar = () => {
+    setDesktopCollapsed((prev) => {
       const next = !prev
       try {
         window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0')
@@ -182,6 +183,21 @@ export function MainLayout() {
       return next
     })
   }
+
+  useEffect(() => {
+    if (!mobileOpen) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [mobileOpen])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -221,17 +237,64 @@ export function MainLayout() {
     logoutMutation.mutate(undefined, {
       onSettled: () => {
         setMenuOpen(false)
+        setMobileOpen(false)
         void navigate('/login', { replace: true })
       },
     })
   }
 
+  const renderNavGroups = (options: { hidden?: boolean; onItemClick?: () => void }) => (
+    <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+      {visibleGroups.map((group) => (
+        <div key={group.id} className="space-y-1">
+          <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-white/55 uppercase">
+            {group.title}
+          </p>
+
+          <div className="flex flex-col gap-0.5">
+            {group.items.map((item) =>
+              item.disabled ? (
+                <span
+                  key={item.to}
+                  className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/40"
+                  title="Sắp có"
+                >
+                  {item.icon}
+                  <span className="truncate">{item.label}</span>
+                </span>
+              ) : (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end
+                  tabIndex={options.hidden ? -1 : undefined}
+                  onClick={options.onItemClick}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                      isActive
+                        ? 'bg-white/15 font-medium text-white shadow-xs'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'
+                    }`
+                  }
+                >
+                  {item.icon}
+                  <span className="truncate">{item.label}</span>
+                </NavLink>
+              ),
+            )}
+          </div>
+        </div>
+      ))}
+    </nav>
+  )
+
   return (
     <div className="flex h-full">
+      {/* Desktop Sidebar (>= lg): slides smoothly between w-64 and fully hidden w-0 */}
       <aside
-        aria-hidden={collapsed}
-        className={`shrink-0 overflow-hidden bg-primary-700 text-white transition-[width] duration-200 ${
-          collapsed ? 'w-0' : 'w-64'
+        aria-hidden={desktopCollapsed}
+        className={`hidden shrink-0 overflow-hidden bg-primary-700 text-white transition-[width] duration-200 lg:block ${
+          desktopCollapsed ? 'w-0' : 'w-64'
         }`}
       >
         <div className="flex h-full w-64 flex-col">
@@ -241,61 +304,94 @@ export function MainLayout() {
               <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
             </div>
           </div>
-
-          <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-            {visibleGroups.map((group) => (
-              <div key={group.id} className="space-y-1">
-                <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-white/55 uppercase">
-                  {group.title}
-                </p>
-
-                <div className="flex flex-col gap-0.5">
-                  {group.items.map((item) =>
-                    item.disabled ? (
-                      <span
-                        key={item.to}
-                        className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/40"
-                        title="Sắp có"
-                      >
-                        {item.icon}
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                    ) : (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        end
-                        tabIndex={collapsed ? -1 : undefined}
-                        className={({ isActive }) =>
-                          `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                            isActive
-                              ? 'bg-white/15 font-medium text-white shadow-xs'
-                              : 'text-white/85 hover:bg-white/10 hover:text-white'
-                          }`
-                        }
-                      >
-                        {item.icon}
-                        <span className="truncate">{item.label}</span>
-                      </NavLink>
-                    ),
-                  )}
-                </div>
-              </div>
-            ))}
-          </nav>
+          {renderNavGroups({ hidden: desktopCollapsed })}
         </div>
+      </aside>
+
+      {/* Mobile & Small Tablet Drawer (< lg) */}
+      <div
+        aria-hidden={!mobileOpen}
+        onClick={() => setMobileOpen(false)}
+        className={`fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] transition-opacity duration-200 lg:hidden ${
+          mobileOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      />
+      <aside
+        aria-label="Thanh điều hướng"
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-primary-700 text-white shadow-2xl transition-transform duration-200 lg:hidden ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+          <div className="min-w-0">
+            <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">UBND xã</p>
+            <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            tabIndex={mobileOpen ? undefined : -1}
+            aria-label="Đóng thanh điều hướng"
+            title="Đóng thanh điều hướng"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="size-4.5"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        {renderNavGroups({ hidden: !mobileOpen, onItemClick: () => setMobileOpen(false) })}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
+            {/* Mobile/Tablet Drawer Trigger (< lg) */}
             <button
               type="button"
-              onClick={toggleSidebar}
-              title={collapsed ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
-              aria-label={collapsed ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
-              aria-expanded={!collapsed}
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+              onClick={() => setMobileOpen(true)}
+              title="Mở thanh điều hướng"
+              aria-label="Mở thanh điều hướng"
+              aria-expanded={mobileOpen}
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none lg:hidden"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="size-5"
+              >
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+              </svg>
+            </button>
+
+            {/* Desktop Sidebar Collapse/Expand Toggle (>= lg) */}
+            <button
+              type="button"
+              onClick={toggleDesktopSidebar}
+              title={desktopCollapsed ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
+              aria-label={desktopCollapsed ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
+              aria-expanded={!desktopCollapsed}
+              className="hidden size-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none lg:flex"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -308,7 +404,7 @@ export function MainLayout() {
                 aria-hidden="true"
                 className="size-5"
               >
-                {collapsed ? (
+                {desktopCollapsed ? (
                   <>
                     <rect width="18" height="18" x="3" y="3" rx="2" />
                     <path d="M9 3v18" />
@@ -323,6 +419,7 @@ export function MainLayout() {
                 )}
               </svg>
             </button>
+
             <h1 className="truncate text-base font-semibold text-slate-900">
               Hệ thống quản lý điều hành cấp xã
             </h1>
