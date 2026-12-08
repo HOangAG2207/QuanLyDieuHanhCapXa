@@ -15,7 +15,10 @@ import type { Hamlet } from '../types'
 const PAGE_SIZE = 10
 
 export function HamletTab() {
-  const canWrite = useAuthStore((s) => s.hasPermission('catalogs:write'))
+  const canCreate = useAuthStore((s) => s.hasPermission('catalogs:create'))
+  const canUpdate = useAuthStore((s) => s.hasPermission('catalogs:update'))
+  const canDelete = useAuthStore((s) => s.hasPermission('catalogs:delete'))
+  const hasRowActions = canUpdate || canDelete
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
@@ -119,7 +122,7 @@ export function HamletTab() {
             }}
           />
         </div>
-        {canWrite ? <Button onClick={openCreate}>+ Thêm thôn / tổ dân phố</Button> : null}
+        {canCreate ? <Button onClick={openCreate}>+ Thêm thôn / tổ dân phố</Button> : null}
       </div>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -131,25 +134,34 @@ export function HamletTab() {
                 <th className="px-4 py-3">Tên thôn / ấp / tổ dân phố</th>
                 <th className="px-4 py-3">Trưởng thôn / Tổ trưởng</th>
                 <th className="px-4 py-3">Trạng thái</th>
-                {canWrite ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
+                {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={canWrite ? 5 : 4} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 5 : 4}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={canWrite ? 5 : 4} className="px-4 py-8 text-center text-red-600">
+                  <td
+                    colSpan={hasRowActions ? 5 : 4}
+                    className="px-4 py-8 text-center text-red-600"
+                  >
                     Không tải được danh sách thôn/tổ dân phố.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={canWrite ? 5 : 4} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 5 : 4}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Chưa có thôn / tổ dân phố nào.
                   </td>
                 </tr>
@@ -177,19 +189,23 @@ export function HamletTab() {
                         {h.is_active ? 'Hoạt động' : 'Ngừng'}
                       </span>
                     </td>
-                    {canWrite ? (
+                    {hasRowActions ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          <ActionIconButton
-                            icon="edit"
-                            label="Sửa thôn / tổ dân phố"
-                            onClick={() => openEdit(h)}
-                          />
-                          <ActionIconButton
-                            icon="delete"
-                            label="Xoá thôn / tổ dân phố"
-                            onClick={() => handleDelete(h)}
-                          />
+                          {canUpdate ? (
+                            <ActionIconButton
+                              icon="edit"
+                              label="Sửa thôn / tổ dân phố"
+                              onClick={() => openEdit(h)}
+                            />
+                          ) : null}
+                          {canDelete ? (
+                            <ActionIconButton
+                              icon="delete"
+                              label="Xoá thôn / tổ dân phố"
+                              onClick={() => handleDelete(h)}
+                            />
+                          ) : null}
                         </div>
                       </td>
                     ) : null}

@@ -50,6 +50,19 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   },
 ]
 
+const ACTION_ORDER = ['read', 'create', 'update', 'reset_password', 'delete']
+
+function sortPermissionsByAction(items: Permission[]): Permission[] {
+  return [...items].sort((a, b) => {
+    const ia = ACTION_ORDER.indexOf(a.action)
+    const ib = ACTION_ORDER.indexOf(b.action)
+    const ra = ia === -1 ? 99 : ia
+    const rb = ib === -1 ? 99 : ib
+    if (ra !== rb) return ra - rb
+    return a.code.localeCompare(b.code)
+  })
+}
+
 function groupPermissionsBySection(permissions: Permission[]): Array<{
   id: string
   title: string
@@ -76,7 +89,7 @@ function groupPermissionsBySection(permissions: Permission[]): Array<{
         return {
           resource,
           label: RESOURCE_LABELS[resource] ?? resource,
-          items: byResource.get(resource) ?? [],
+          items: sortPermissionsByAction(byResource.get(resource) ?? []),
         }
       })
     return {
@@ -92,7 +105,7 @@ function groupPermissionsBySection(permissions: Permission[]): Array<{
     const groups = leftoverResources.map((resource) => ({
       resource,
       label: RESOURCE_LABELS[resource] ?? resource,
-      items: byResource.get(resource) ?? [],
+      items: sortPermissionsByAction(byResource.get(resource) ?? []),
     }))
     sections.push({
       id: 'other',
@@ -106,7 +119,9 @@ function groupPermissionsBySection(permissions: Permission[]): Array<{
 }
 
 export function RoleTab() {
-  const canWrite = useAuthStore((s) => s.hasPermission('roles:write'))
+  const canCreate = useAuthStore((s) => s.hasPermission('roles:create'))
+  const canUpdate = useAuthStore((s) => s.hasPermission('roles:update'))
+  const canDelete = useAuthStore((s) => s.hasPermission('roles:delete'))
   const { data: roles = [], isPending: rolesPending, error: rolesError } = useRoles(true)
   const { data: permissions = [], isPending: permsPending } = usePermissions(true)
 
@@ -260,7 +275,7 @@ export function RoleTab() {
           <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">admin</code> luôn giữ toàn
           quyền hệ thống.
         </p>
-        {canWrite ? (
+        {canCreate ? (
           <Button type="button" onClick={openCreateModal}>
             + Thêm vai trò
           </Button>
@@ -313,8 +328,8 @@ export function RoleTab() {
             ) : (
               roles.map((role) => {
                 const isAdminRole = role.code === 'admin'
-                const canEditThisRole = canWrite && !isAdminRole
-                const canDeleteThisRole = canWrite && !role.is_system
+                const canEditThisRole = canUpdate && !isAdminRole
+                const canDeleteThisRole = canDelete && !role.is_system
 
                 return (
                   <tr key={role.id} className="hover:bg-slate-50/70">

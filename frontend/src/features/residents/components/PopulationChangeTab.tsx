@@ -33,7 +33,7 @@ function formatDateVN(iso: string) {
 }
 
 export function PopulationChangeTab() {
-  const canWrite = useAuthStore((s) => s.hasPermission('residents:write'))
+  const canCreate = useAuthStore((s) => s.hasPermission('residents:create'))
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -116,7 +116,7 @@ export function PopulationChangeTab() {
           </select>
         </div>
 
-        {canWrite ? (
+        {canCreate ? (
           <Button
             onClick={() => {
               setActionError(null)

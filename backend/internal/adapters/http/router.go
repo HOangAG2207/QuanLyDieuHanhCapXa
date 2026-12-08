@@ -54,27 +54,27 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		{
 			depts.GET("", middleware.RequirePermission("departments:read"), h.Departments.List)
 			depts.GET("/:id", middleware.RequirePermission("departments:read"), h.Departments.GetByID)
-			depts.POST("", middleware.RequirePermission("departments:write"), h.Departments.Create)
-			depts.PUT("/:id", middleware.RequirePermission("departments:write"), h.Departments.Update)
-			depts.DELETE("/:id", middleware.RequirePermission("departments:write"), h.Departments.Delete)
+			depts.POST("", middleware.RequirePermission("departments:create"), h.Departments.Create)
+			depts.PUT("/:id", middleware.RequirePermission("departments:update"), h.Departments.Update)
+			depts.DELETE("/:id", middleware.RequirePermission("departments:delete"), h.Departments.Delete)
 		}
 
 		users := protected.Group("/users")
 		{
 			users.GET("", middleware.RequirePermission("users:read"), h.Users.List)
 			users.GET("/:id", middleware.RequirePermission("users:read"), h.Users.GetByID)
-			users.POST("", middleware.RequirePermission("users:write"), h.Users.Create)
-			users.PUT("/:id", middleware.RequirePermission("users:write"), h.Users.Update)
-			users.PATCH("/:id/password", middleware.RequirePermission("users:write"), h.Users.ResetPassword)
-			users.DELETE("/:id", middleware.RequirePermission("users:write"), h.Users.Delete)
+			users.POST("", middleware.RequirePermission("users:create"), h.Users.Create)
+			users.PUT("/:id", middleware.RequirePermission("users:update"), h.Users.Update)
+			users.PATCH("/:id/password", middleware.RequirePermission("users:reset_password"), h.Users.ResetPassword)
+			users.DELETE("/:id", middleware.RequirePermission("users:delete"), h.Users.Delete)
 		}
 
 		roles := protected.Group("/roles")
 		{
 			roles.GET("", middleware.RequirePermission("roles:read"), h.Roles.List)
-			roles.POST("", middleware.RequirePermission("roles:write"), h.Roles.Create)
-			roles.PUT("/:id", middleware.RequirePermission("roles:write"), h.Roles.Update)
-			roles.DELETE("/:id", middleware.RequirePermission("roles:write"), h.Roles.Delete)
+			roles.POST("", middleware.RequirePermission("roles:create"), h.Roles.Create)
+			roles.PUT("/:id", middleware.RequirePermission("roles:update"), h.Roles.Update)
+			roles.DELETE("/:id", middleware.RequirePermission("roles:delete"), h.Roles.Delete)
 		}
 
 		protected.GET("/permissions", middleware.RequirePermission("roles:read"), h.Roles.ListPermissions)
@@ -82,9 +82,9 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		hamlets := protected.Group("/hamlets")
 		{
 			hamlets.GET("", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListHamlets)
-			hamlets.POST("", middleware.RequirePermission("catalogs:write"), h.Catalogs.CreateHamlet)
-			hamlets.PUT("/:id", middleware.RequirePermission("catalogs:write"), h.Catalogs.UpdateHamlet)
-			hamlets.DELETE("/:id", middleware.RequirePermission("catalogs:write"), h.Catalogs.DeleteHamlet)
+			hamlets.POST("", middleware.RequirePermission("catalogs:create"), h.Catalogs.CreateHamlet)
+			hamlets.PUT("/:id", middleware.RequirePermission("catalogs:update"), h.Catalogs.UpdateHamlet)
+			hamlets.DELETE("/:id", middleware.RequirePermission("catalogs:delete"), h.Catalogs.DeleteHamlet)
 		}
 
 		catalogs := protected.Group("/catalogs", middleware.RequirePermission("catalogs:read"))
@@ -98,34 +98,34 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		{
 			residents.GET("", middleware.RequirePermission("residents:read"), h.Residents.List)
 			residents.GET("/:id", middleware.RequirePermission("residents:read"), h.Residents.GetByID)
-			residents.POST("", middleware.RequirePermission("residents:write"), h.Residents.Create)
-			residents.PUT("/:id", middleware.RequirePermission("residents:write"), h.Residents.Update)
-			residents.DELETE("/:id", middleware.RequirePermission("residents:write"), h.Residents.Delete)
+			residents.POST("", middleware.RequirePermission("residents:create"), h.Residents.Create)
+			residents.PUT("/:id", middleware.RequirePermission("residents:update"), h.Residents.Update)
+			residents.DELETE("/:id", middleware.RequirePermission("residents:delete"), h.Residents.Delete)
 		}
 
 		households := protected.Group("/households")
 		{
 			households.GET("", middleware.RequirePermission("households:read"), h.Households.List)
 			households.GET("/:id", middleware.RequirePermission("households:read"), h.Households.GetByID)
-			households.POST("", middleware.RequirePermission("households:write"), h.Households.Create)
-			households.PUT("/:id", middleware.RequirePermission("households:write"), h.Households.Update)
-			households.DELETE("/:id", middleware.RequirePermission("households:write"), h.Households.Delete)
-			households.POST("/:id/members", middleware.RequirePermission("households:write"), h.Households.AddMember)
-			households.DELETE("/:id/members/:member_id", middleware.RequirePermission("households:write"), h.Households.RemoveMember)
+			households.POST("", middleware.RequirePermission("households:create"), h.Households.Create)
+			households.PUT("/:id", middleware.RequirePermission("households:update"), h.Households.Update)
+			households.DELETE("/:id", middleware.RequirePermission("households:delete"), h.Households.Delete)
+			households.POST("/:id/members", middleware.RequirePermission("households:update"), h.Households.AddMember)
+			households.DELETE("/:id/members/:member_id", middleware.RequirePermission("households:update"), h.Households.RemoveMember)
 		}
 
 		residences := protected.Group("/residences")
 		{
 			residences.GET("", middleware.RequirePermission("residences:read"), h.Residences.List)
-			residences.POST("", middleware.RequirePermission("residences:write"), h.Residences.Create)
-			residences.PUT("/:id", middleware.RequirePermission("residences:write"), h.Residences.Update)
-			residences.DELETE("/:id", middleware.RequirePermission("residences:write"), h.Residences.Delete)
+			residences.POST("", middleware.RequirePermission("residences:create"), h.Residences.Create)
+			residences.PUT("/:id", middleware.RequirePermission("residences:update"), h.Residences.Update)
+			residences.DELETE("/:id", middleware.RequirePermission("residences:delete"), h.Residences.Delete)
 		}
 
 		changes := protected.Group("/population-changes")
 		{
 			changes.GET("", middleware.RequirePermission("residents:read"), h.Residences.ListPopulationChanges)
-			changes.POST("", middleware.RequirePermission("residents:write"), h.Residences.CreatePopulationChange)
+			changes.POST("", middleware.RequirePermission("residents:create"), h.Residences.CreatePopulationChange)
 		}
 
 		protected.GET("/dashboard/stats", h.Dashboard.Stats)

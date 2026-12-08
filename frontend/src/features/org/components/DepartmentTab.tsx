@@ -20,7 +20,10 @@ import type { Department } from '../types'
 const PAGE_SIZE = 10
 
 export function DepartmentTab() {
-  const canWrite = useAuthStore((s) => s.hasPermission('departments:write'))
+  const canCreate = useAuthStore((s) => s.hasPermission('departments:create'))
+  const canUpdate = useAuthStore((s) => s.hasPermission('departments:update'))
+  const canDelete = useAuthStore((s) => s.hasPermission('departments:delete'))
+  const hasRowActions = canUpdate || canDelete
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
@@ -109,7 +112,7 @@ export function DepartmentTab() {
             }}
           />
         </div>
-        {canWrite ? <Button onClick={openCreate}>+ Thêm phòng ban</Button> : null}
+        {canCreate ? <Button onClick={openCreate}>+ Thêm phòng ban</Button> : null}
       </div>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -121,25 +124,34 @@ export function DepartmentTab() {
                 <th className="px-4 py-3">Tên phòng ban</th>
                 <th className="px-4 py-3">Mô tả</th>
                 <th className="px-4 py-3">Trạng thái</th>
-                {canWrite ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
+                {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={canWrite ? 5 : 4} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 5 : 4}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={canWrite ? 5 : 4} className="px-4 py-8 text-center text-red-600">
+                  <td
+                    colSpan={hasRowActions ? 5 : 4}
+                    className="px-4 py-8 text-center text-red-600"
+                  >
                     Không tải được danh sách phòng ban.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={canWrite ? 5 : 4} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 5 : 4}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Chưa có phòng ban nào.
                   </td>
                 </tr>
@@ -162,19 +174,23 @@ export function DepartmentTab() {
                         {dept.is_active ? 'Hoạt động' : 'Ngừng hoạt động'}
                       </span>
                     </td>
-                    {canWrite ? (
+                    {hasRowActions ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          <ActionIconButton
-                            icon="edit"
-                            label="Sửa phòng ban"
-                            onClick={() => openEdit(dept)}
-                          />
-                          <ActionIconButton
-                            icon="delete"
-                            label="Xoá phòng ban"
-                            onClick={() => handleDelete(dept)}
-                          />
+                          {canUpdate ? (
+                            <ActionIconButton
+                              icon="edit"
+                              label="Sửa phòng ban"
+                              onClick={() => openEdit(dept)}
+                            />
+                          ) : null}
+                          {canDelete ? (
+                            <ActionIconButton
+                              icon="delete"
+                              label="Xoá phòng ban"
+                              onClick={() => handleDelete(dept)}
+                            />
+                          ) : null}
                         </div>
                       </td>
                     ) : null}

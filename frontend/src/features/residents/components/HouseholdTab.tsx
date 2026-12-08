@@ -37,7 +37,9 @@ function formatDateVN(isoDate?: string) {
 }
 
 export function HouseholdTab() {
-  const canWrite = useAuthStore((s) => s.hasPermission('households:write'))
+  const canCreate = useAuthStore((s) => s.hasPermission('households:create'))
+  const canUpdate = useAuthStore((s) => s.hasPermission('households:update'))
+  const canDelete = useAuthStore((s) => s.hasPermission('households:delete'))
   const [search, setSearch] = useState('')
   const [hamletFilter, setHamletFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -211,7 +213,7 @@ export function HouseholdTab() {
           </select>
         </div>
 
-        {canWrite ? <Button onClick={openCreate}>+ Thêm hộ gia đình</Button> : null}
+        {canCreate ? <Button onClick={openCreate}>+ Thêm hộ gia đình</Button> : null}
       </div>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -279,19 +281,19 @@ export function HouseholdTab() {
                             setMemberHouseholdId(h.id)
                           }}
                         />
-                        {canWrite ? (
-                          <>
-                            <ActionIconButton
-                              icon="edit"
-                              label="Sửa hộ gia đình"
-                              onClick={() => openEdit(h)}
-                            />
-                            <ActionIconButton
-                              icon="delete"
-                              label="Xoá hộ gia đình"
-                              onClick={() => handleDelete(h)}
-                            />
-                          </>
+                        {canUpdate ? (
+                          <ActionIconButton
+                            icon="edit"
+                            label="Sửa hộ gia đình"
+                            onClick={() => openEdit(h)}
+                          />
+                        ) : null}
+                        {canDelete ? (
+                          <ActionIconButton
+                            icon="delete"
+                            label="Xoá hộ gia đình"
+                            onClick={() => handleDelete(h)}
+                          />
                         ) : null}
                       </div>
                     </td>
@@ -423,7 +425,7 @@ export function HouseholdTab() {
               <strong>{detail.hamlet_name}</strong> — {detail.address_detail}
             </div>
 
-            {canWrite ? (
+            {canUpdate ? (
               <form
                 onSubmit={memberForm.handleSubmit(handleAddMember)}
                 className="space-y-3 rounded-lg border border-slate-200 p-3"
@@ -491,7 +493,7 @@ export function HouseholdTab() {
                         {m.left_at ? ` • Rời hộ: ${formatDateVN(m.left_at)}` : ''}
                       </p>
                     </div>
-                    {m.is_current && canWrite ? (
+                    {m.is_current && canUpdate ? (
                       <ActionIconButton
                         icon="delete"
                         label="Cho rời hộ"

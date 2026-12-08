@@ -31,7 +31,11 @@ const PAGE_SIZE = 10
 
 export function UserTab() {
   const currentUser = useAuthStore((s) => s.user)
-  const canWrite = useAuthStore((s) => s.hasPermission('users:write'))
+  const canCreate = useAuthStore((s) => s.hasPermission('users:create'))
+  const canUpdate = useAuthStore((s) => s.hasPermission('users:update'))
+  const canResetPassword = useAuthStore((s) => s.hasPermission('users:reset_password'))
+  const canDelete = useAuthStore((s) => s.hasPermission('users:delete'))
+  const hasRowActions = canUpdate || canResetPassword || canDelete
   const canReadRoles = useAuthStore((s) => s.hasPermission('roles:read'))
 
   const [search, setSearch] = useState('')
@@ -204,7 +208,7 @@ export function UserTab() {
           </select>
         </div>
 
-        {canWrite ? <Button onClick={openCreate}>+ Thêm cán bộ</Button> : null}
+        {canCreate ? <Button onClick={openCreate}>+ Thêm cán bộ</Button> : null}
       </div>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -217,25 +221,34 @@ export function UserTab() {
                 <th className="px-4 py-3">Phòng ban / Chức vụ</th>
                 <th className="px-4 py-3">Vai trò</th>
                 <th className="px-4 py-3">Trạng thái</th>
-                {canWrite ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
+                {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={canWrite ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 6 : 5}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={canWrite ? 6 : 5} className="px-4 py-8 text-center text-red-600">
+                  <td
+                    colSpan={hasRowActions ? 6 : 5}
+                    className="px-4 py-8 text-center text-red-600"
+                  >
                     Không tải được danh sách người dùng.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={canWrite ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 6 : 5}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Chưa có người dùng nào.
                   </td>
                 </tr>
@@ -282,27 +295,31 @@ export function UserTab() {
                           {u.is_active ? 'Hoạt động' : 'Đã khoá'}
                         </span>
                       </td>
-                      {canWrite ? (
+                      {hasRowActions ? (
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            <ActionIconButton
-                              icon="edit"
-                              label="Sửa thông tin cán bộ"
-                              onClick={() => {
-                                setModalError(null)
-                                setEditing(u)
-                              }}
-                            />
-                            <ActionIconButton
-                              icon="key"
-                              label="Đặt lại mật khẩu"
-                              onClick={() => {
-                                setModalError(null)
-                                pwdForm.reset({ new_password: '' })
-                                setResettingUser(u)
-                              }}
-                            />
-                            {!isSelf ? (
+                            {canUpdate ? (
+                              <ActionIconButton
+                                icon="edit"
+                                label="Sửa thông tin cán bộ"
+                                onClick={() => {
+                                  setModalError(null)
+                                  setEditing(u)
+                                }}
+                              />
+                            ) : null}
+                            {canResetPassword ? (
+                              <ActionIconButton
+                                icon="key"
+                                label="Đặt lại mật khẩu"
+                                onClick={() => {
+                                  setModalError(null)
+                                  pwdForm.reset({ new_password: '' })
+                                  setResettingUser(u)
+                                }}
+                              />
+                            ) : null}
+                            {canDelete && !isSelf ? (
                               <ActionIconButton
                                 icon="delete"
                                 label="Xoá tài khoản"

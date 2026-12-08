@@ -40,7 +40,10 @@ function formatDateVN(isoDate: string) {
 }
 
 export function ResidentTab() {
-  const canWrite = useAuthStore((s) => s.hasPermission('residents:write'))
+  const canCreate = useAuthStore((s) => s.hasPermission('residents:create'))
+  const canUpdate = useAuthStore((s) => s.hasPermission('residents:update'))
+  const canDelete = useAuthStore((s) => s.hasPermission('residents:delete'))
+  const hasRowActions = canUpdate || canDelete
   const [search, setSearch] = useState('')
   const [genderFilter, setGenderFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -202,7 +205,7 @@ export function ResidentTab() {
           </select>
         </div>
 
-        {canWrite ? <Button onClick={openCreate}>+ Thêm nhân khẩu</Button> : null}
+        {canCreate ? <Button onClick={openCreate}>+ Thêm nhân khẩu</Button> : null}
       </div>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -215,25 +218,34 @@ export function ResidentTab() {
                 <th className="px-4 py-3">Ngày sinh / Giới tính</th>
                 <th className="px-4 py-3">Dân tộc / Tôn giáo</th>
                 <th className="px-4 py-3">Trạng thái</th>
-                {canWrite ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
+                {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={canWrite ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 6 : 5}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={canWrite ? 6 : 5} className="px-4 py-8 text-center text-red-600">
+                  <td
+                    colSpan={hasRowActions ? 6 : 5}
+                    className="px-4 py-8 text-center text-red-600"
+                  >
                     Không tải được danh sách nhân khẩu.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={canWrite ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
+                  <td
+                    colSpan={hasRowActions ? 6 : 5}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
                     Chưa có nhân khẩu nào.
                   </td>
                 </tr>
@@ -270,19 +282,23 @@ export function ResidentTab() {
                         {statusLabels[r.status]}
                       </span>
                     </td>
-                    {canWrite ? (
+                    {hasRowActions ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          <ActionIconButton
-                            icon="edit"
-                            label="Sửa nhân khẩu"
-                            onClick={() => openEdit(r)}
-                          />
-                          <ActionIconButton
-                            icon="delete"
-                            label="Xoá nhân khẩu"
-                            onClick={() => handleDelete(r)}
-                          />
+                          {canUpdate ? (
+                            <ActionIconButton
+                              icon="edit"
+                              label="Sửa nhân khẩu"
+                              onClick={() => openEdit(r)}
+                            />
+                          ) : null}
+                          {canDelete ? (
+                            <ActionIconButton
+                              icon="delete"
+                              label="Xoá nhân khẩu"
+                              onClick={() => handleDelete(r)}
+                            />
+                          ) : null}
                         </div>
                       </td>
                     ) : null}
