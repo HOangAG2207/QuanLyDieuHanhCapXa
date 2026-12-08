@@ -52,11 +52,6 @@ export function LoginPage() {
         ? 'Không thể kết nối máy chủ. Vui lòng thử lại.'
         : null
 
-  const bgImageUrl =
-    settings?.login_bg_mode === 'custom' && settings.login_bg_image
-      ? settings.login_bg_image
-      : DEFAULT_BG_URL
-
   const siteSubtitle = settings?.site_subtitle ?? 'Ủy ban nhân dân cấp xã — Cổng điều hành nội bộ'
   const siteTitle = settings?.site_title ?? 'Hệ thống quản lý điều hành cấp xã'
 
@@ -75,10 +70,10 @@ export function LoginPage() {
   return (
     <div
       className="relative flex min-h-full flex-col justify-between bg-slate-900 bg-cover bg-center bg-no-repeat p-4 sm:p-6 lg:px-10 lg:py-7"
-      style={{ backgroundImage: `url("${bgImageUrl}")` }}
+      style={{ backgroundImage: `url("${DEFAULT_BG_URL}")` }}
     >
-      {/* Balanced vignette overlay: keeps uploaded wallpaper crisp while ensuring text legibility */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-950/45 via-slate-950/20 to-slate-950/45" />
+      {/* Subtle tint over the default blue banner */}
+      <div className="pointer-events-none absolute inset-0 bg-slate-950/15" />
 
       {/* Top Bar (outside glass box): Company Logo top-left, Technical Support pill top-right */}
       <header className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
@@ -91,7 +86,7 @@ export function LoginPage() {
         </div>
 
         {hasCompanySupport ? (
-          <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-full border border-white/20 bg-slate-950/60 px-4 py-2 text-xs text-white shadow-md backdrop-blur-md">
+          <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs text-white shadow-sm backdrop-blur-md">
             {companyHotline ? (
               <span className="inline-flex items-center gap-1.5">
                 <svg
@@ -107,7 +102,7 @@ export function LoginPage() {
                 >
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
-                <span className="text-slate-300">Hỗ trợ:</span>
+                <span className="text-blue-100/85">Hỗ trợ:</span>
                 <strong className="font-semibold text-white">{companyHotline}</strong>
               </span>
             ) : null}
@@ -138,10 +133,10 @@ export function LoginPage() {
         ) : null}
       </header>
 
-      {/* Main Center Stage: Dark Frosted Glass Container for universal contrast */}
+      {/* Main Center Stage: Light Transparent Frosted Glass Container */}
       <main className="relative z-10 flex flex-1 items-center justify-center py-6 sm:py-8">
         <div className="w-full max-w-4xl">
-          <div className="rounded-2xl border border-white/20 bg-slate-950/60 p-5 shadow-2xl ring-1 ring-white/15 backdrop-blur-md sm:p-7 lg:p-8">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-md sm:p-7 lg:p-8">
             <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-8">
               {/* Left Column: Structured Agency Identity & Commune Contact Grid */}
               <section className="flex flex-col justify-center space-y-5 text-white lg:col-span-7 lg:pr-3">
@@ -376,12 +371,12 @@ export function LoginPage() {
       </main>
 
       {/* Bottom Footer outside the glass box: Version & Developer credit */}
-      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-1 rounded-xl border border-white/15 bg-slate-950/50 px-4 py-2.5 text-xs text-slate-200 backdrop-blur-md sm:flex-row">
+      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-1 border-t border-white/20 pt-3 text-xs text-blue-100/90 sm:flex-row">
         <span>
           Phiên bản <strong className="font-semibold text-white">{APP_VERSION}</strong> —{' '}
           {siteTitle}
         </span>
-        {companyName ? <span className="text-slate-300">Phát triển bởi {companyName}</span> : null}
+        {companyName ? <span className="text-blue-100/80">Phát triển bởi {companyName}</span> : null}
       </footer>
     </div>
   )
