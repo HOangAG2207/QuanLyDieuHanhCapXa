@@ -1,0 +1,176 @@
+package services
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/domain"
+)
+
+type fakeCatalogRepo struct {
+	hamlets map[uuid.UUID]domain.Hamlet
+}
+
+func newFakeCatalogRepo() *fakeCatalogRepo {
+	return &fakeCatalogRepo{hamlets: make(map[uuid.UUID]domain.Hamlet)}
+}
+
+func (r *fakeCatalogRepo) ListHamlets(_ context.Context, _ domain.HamletFilter) ([]domain.Hamlet, int64, error) {
+	out := make([]domain.Hamlet, 0, len(r.hamlets))
+	for _, h := range r.hamlets {
+		out = append(out, h)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (r *fakeCatalogRepo) FindHamletByID(_ context.Context, id uuid.UUID) (domain.Hamlet, error) {
+	h, ok := r.hamlets[id]
+	if !ok {
+		return domain.Hamlet{}, domain.ErrNotFound
+	}
+	return h, nil
+}
+
+func (r *fakeCatalogRepo) HasChildHamlets(_ context.Context, id uuid.UUID) (bool, error) {
+	for _, h := range r.hamlets {
+		if h.ParentID != nil && *h.ParentID == id {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (r *fakeCatalogRepo) CreateHamlet(_ context.Context, h domain.Hamlet, _ uuid.UUID) error {
+	r.hamlets[h.ID] = h
+	return nil
+}
+
+func (r *fakeCatalogRepo) UpdateHamlet(_ context.Context, h domain.Hamlet, _ uuid.UUID) error {
+	r.hamlets[h.ID] = h
+	return nil
+}
+
+func (r *fakeCatalogRepo) SoftDeleteHamlet(_ context.Context, id uuid.UUID, _ uuid.UUID, _ time.Time) error {
+	delete(r.hamlets, id)
+	return nil
+}
+
+func (r *fakeCatalogRepo) ListEthnicities(_ context.Context) ([]domain.CatalogItem, error) {
+	return nil, nil
+}
+func (r *fakeCatalogRepo) ListReligions(_ context.Context) ([]domain.CatalogItem, error) {
+	return nil, nil
+}
+func (r *fakeCatalogRepo) ListRelationshipTypes(_ context.Context) ([]domain.CatalogItem, error) {
+	return nil, nil
+}
+
+func TestCatalogService_HierarchyAndAreaScope(t *testing.T) {
+	repo := newFakeCatalogRepo()
+	audit := &fakeAuditRepo{}
+	svc := NewCatalogService(repo, audit)
+	actor := uuid.New()
+	adminCtx := domain.WithAreaScope(context.Background(), domain.AreaScope{FullAccess: true})
+
+	// Level 1 cannot have parent_id
+	fakeParent := uuid.New()
+	if _, err := svc.CreateHamlet(adminCtx, domain.CreateHamletInput{
+		Level:    1,
+		ParentID: &fakeParent,
+		Code:     "TINH-1",
+		Name:     "Tỉnh mẫu",
+		IsActive: true,
+	}, actor, "127.0.0.1"); !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("expected ErrInvalidInput for level 1 with parent, got %v", err)
+	}
+
+	// Create Level 1 -> Level 2 -> Level 3 -> extensible Level 4
+	prov, err := svc.CreateHamlet(adminCtx, domain.CreateHamletInput{
+		Level:    1,
+		UnitType: "province",
+		Code:     "TINH-AG",
+		Name:     "Tỉnh An Giang",
+		IsActive: true,
+	}, actor, "127.0.0.1")
+	if err != nil {
+		t.Fatalf("create level 1 failed: %v", err)
+	}
+
+	// Level 2 requires Level 1 parent
+	commune, err := svc.CreateHamlet(adminCtx, domain.CreateHamletInput{
+		Level:    2,
+		ParentID: &prov.ID,
+		UnitType: "ward",
+		Code:     "PHUONG-LX",
+		Name:     "Phường Long Xuyên",
+		IsActive: true,
+	}, actor, "127.0.0.1")
+	if err != nil {
+		t.Fatalf("create level 2 failed: %v", err)
+	}
+
+	// Level 3 cannot skip directly under Level 1
+	if _, err := svc.CreateHamlet(adminCtx, domain.CreateHamletInput{
+		Level:    3,
+		ParentID: &prov.ID,
+		Code:     "KHOM-BAD",
+		Name:     "Khóm sai cấp",
+		IsActive: true,
+	}, actor, "127.0.0.1"); !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("expected ErrInvalidInput for level 3 under level 1, got %v", err)
+	}
+
+	hamlet, err := svc.CreateHamlet(adminCtx, domain.CreateHamletInput{
+		Level:    3,
+		ParentID: &commune.ID,
+		UnitType: "hamlet",
+		Code:     "KHOM-1",
+		Name:     "Khóm 1",
+		IsActive: true,
+	}, actor, "127.0.0.1")
+	if err != nil {
+		t.Fatalf("create level 3 failed: %v", err)
+	}
+
+	// Extensible Level 4 under Level 3 must succeed
+	subUnit, err := svc.CreateHamlet(adminCtx, domain.CreateHamletInput{
+		Level:    4,
+		ParentID: &hamlet.ID,
+		Code:     "TO-1",
+		Name:     "Tổ tự quản 1",
+		IsActive: true,
+	}, actor, "127.0.0.1")
+	if err != nil {
+		t.Fatalf("create extensible level 4 failed: %v", err)
+	}
+	if subUnit.UnitType != "sub_unit" {
+		t.Fatalf("expected default unit_type sub_unit for level 4, got %q", subUnit.UnitType)
+	}
+
+	// Cannot delete parent while children exist
+	if err := svc.DeleteHamlet(adminCtx, commune.ID, actor, "127.0.0.1"); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("expected ErrConflict deleting parent with children, got %v", err)
+	}
+
+	// Scoped user cannot access or modify units outside their AreaScope
+	scopedCtx := domain.WithAreaScope(context.Background(), domain.AreaScope{
+		FullAccess: false,
+		HamletIDs:  []uuid.UUID{hamlet.ID, subUnit.ID},
+	})
+	if _, err := svc.GetHamletByID(scopedCtx, prov.ID); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden for out-of-scope GetHamletByID, got %v", err)
+	}
+	if _, err := svc.CreateHamlet(scopedCtx, domain.CreateHamletInput{
+		Level:    3,
+		ParentID: &commune.ID,
+		Code:     "KHOM-2",
+		Name:     "Khóm 2",
+		IsActive: true,
+	}, actor, "127.0.0.1"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden for out-of-scope CreateHamlet, got %v", err)
+	}
+}

@@ -34,10 +34,34 @@ func (h *CatalogHandler) ListHamlets(c *gin.Context) {
 			isActive = &b
 		}
 	}
+	var level *int
+	if raw := c.Query("level"); raw != "" {
+		if lv, err := strconv.Atoi(raw); err == nil && lv >= 1 {
+			level = &lv
+		}
+	}
+	var parentID *uuid.UUID
+	if raw := c.Query("parent_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "parent_id không hợp lệ")
+			return
+		}
+		parentID = &parsed
+	}
+	unscoped := false
+	if raw := c.Query("unscoped"); raw == "true" {
+		if claims, ok := middleware.GetAuthClaims(c); ok && (claims.HasRole("admin") || claims.HasPermission("users:create") || claims.HasPermission("users:update")) {
+			unscoped = true
+		}
+	}
 
 	items, total, err := h.svc.ListHamlets(c.Request.Context(), domain.HamletFilter{
 		Search:   c.Query("search"),
+		Level:    level,
+		ParentID: parentID,
 		IsActive: isActive,
+		Unscoped: unscoped,
 		Page:     pg.Page,
 		PageSize: pg.PageSize,
 	})
@@ -72,6 +96,9 @@ func (h *CatalogHandler) CreateHamlet(c *gin.Context) {
 	}
 
 	created, err := h.svc.CreateHamlet(c.Request.Context(), domain.CreateHamletInput{
+		ParentID:    req.ParentID,
+		Level:       req.Level,
+		UnitType:    req.UnitType,
 		Code:        req.Code,
 		Name:        req.Name,
 		LeaderName:  req.LeaderName,
@@ -102,6 +129,9 @@ func (h *CatalogHandler) UpdateHamlet(c *gin.Context) {
 
 	claims, _ := middleware.GetAuthClaims(c)
 	updated, err := h.svc.UpdateHamlet(c.Request.Context(), id, domain.UpdateHamletInput{
+		ParentID:    req.ParentID,
+		Level:       req.Level,
+		UnitType:    req.UnitType,
 		Code:        req.Code,
 		Name:        req.Name,
 		LeaderName:  req.LeaderName,
@@ -130,7 +160,7 @@ func (h *CatalogHandler) DeleteHamlet(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
-	response.OK(c, gin.H{"message": "Xoá thôn/tổ dân phố thành công"})
+	response.OK(c, gin.H{"message": "Xoá đơn vị địa bàn thành công"})
 }
 
 func (h *CatalogHandler) ListEthnicities(c *gin.Context) {

@@ -158,6 +158,7 @@ type PopulationChange struct {
 
 type PopulationChangeFilter struct {
 	Search     string
+	HamletID   *uuid.UUID
 	ChangeType string
 	Page       int
 	PageSize   int

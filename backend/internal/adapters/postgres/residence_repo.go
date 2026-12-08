@@ -27,13 +27,15 @@ func (r *residenceRepository) List(ctx context.Context, filter domain.ResidenceF
 	q := r.db.WithContext(ctx).Model(&models.ResidenceModel{}).
 		Joins("JOIN residents ON residents.id = residences.resident_id").
 		Where("residences.deleted_at IS NULL")
+	var err error
+	q, err = applyHamletScopeAndFilter(ctx, r.db, q, "residences.hamlet_id", filter.HamletID)
+	if err != nil {
+		return nil, 0, err
+	}
 
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		pattern := "%" + search + "%"
 		q = q.Where("residents.full_name ILIKE ? OR residents.personal_id ILIKE ? OR residences.address_detail ILIKE ?", pattern, pattern, pattern)
-	}
-	if filter.HamletID != nil {
-		q = q.Where("residences.hamlet_id = ?", *filter.HamletID)
 	}
 	if filter.ResidenceType != "" {
 		q = q.Where("residences.residence_type = ?", filter.ResidenceType)
@@ -140,6 +142,11 @@ func (r *residenceRepository) SoftDelete(ctx context.Context, id uuid.UUID, acto
 func (r *residenceRepository) ListPopulationChanges(ctx context.Context, filter domain.PopulationChangeFilter) ([]domain.PopulationChange, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.PopulationChangeModel{}).
 		Joins("JOIN residents ON residents.id = population_changes.resident_id")
+	var err error
+	q, err = applyHamletScopeAndFilter(ctx, r.db, q, "residents.hamlet_id", filter.HamletID)
+	if err != nil {
+		return nil, 0, err
+	}
 
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		pattern := "%" + search + "%"
@@ -177,6 +184,16 @@ func (r *residenceRepository) ListPopulationChanges(ctx context.Context, filter 
 }
 
 func (r *residenceRepository) CreatePopulationChange(ctx context.Context, ch domain.PopulationChange, actorID uuid.UUID) error {
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.FullAccess {
+		var res models.ResidentModel
+		if err := r.db.WithContext(ctx).Select("id, hamlet_id").Where("id = ? AND deleted_at IS NULL", ch.ResidentID).First(&res).Error; err != nil {
+			return mapDBError(err)
+		}
+		if !scope.AllowsPtr(res.HamletID) {
+			return domain.ErrForbidden
+		}
+	}
 	m := models.PopulationChangeModel{
 		ID:            ch.ID,
 		ResidentID:    ch.ResidentID,

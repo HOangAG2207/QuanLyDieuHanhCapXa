@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Badge } from '../../../components/ui/Badge'
 import { useAuthStore } from '../../../stores/authStore'
 import { useDashboardStats } from '../../system/api'
 import { HamletTab } from '../components/HamletTab'
@@ -10,6 +11,9 @@ import { ResidentTab } from '../components/ResidentTab'
 type TabKey = 'residents' | 'households' | 'residences' | 'changes' | 'hamlets'
 
 export function ResidentsPage() {
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = user?.roles.includes('admin') ?? false
+  const managedHamlets = user?.managed_hamlets ?? []
   const canReadResidents = useAuthStore((s) => s.hasPermission('residents:read'))
   const canReadHouseholds = useAuthStore((s) => s.hasPermission('households:read'))
   const canReadResidences = useAuthStore((s) => s.hasPermission('residences:read'))
@@ -117,7 +121,7 @@ export function ResidentsPage() {
     },
     {
       key: 'hamlets',
-      label: 'Thôn / Tổ dân phố',
+      label: 'Đơn vị địa bàn',
       visible: canReadCatalogs,
       count: stats?.total_hamlets,
       icon: (
@@ -144,12 +148,32 @@ export function ResidentsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Dân cư – Hộ gia đình – Cư trú</h2>
-        <p className="mt-0.5 text-sm text-slate-500">
-          Quản lý nhân khẩu, hộ gia đình, đăng ký thường trú/tạm trú/tạm vắng, biến động và danh
-          mục thôn/tổ dân phố.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">Dân cư – Hộ gia đình – Cư trú</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Quản lý nhân khẩu, hộ gia đình, đăng ký thường trú/tạm trú/tạm vắng, biến động và đơn vị
+            địa bàn 3 cấp.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-slate-500">Phạm vi quản lý:</span>
+          {isAdmin ? (
+            <Badge color="indigo" dot>
+              Toàn hệ thống
+            </Badge>
+          ) : managedHamlets.length > 0 ? (
+            managedHamlets.map((h) => (
+              <Badge key={h.id} color="blue">
+                {h.name}
+              </Badge>
+            ))
+          ) : (
+            <Badge color="amber" dot>
+              Chưa gán đơn vị
+            </Badge>
+          )}
+        </div>
       </div>
 
       {/* Compact KPI Summary Strip */}
@@ -249,11 +273,11 @@ export function ResidentsPage() {
 
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <div>
-              <p className="text-xs font-medium text-slate-500">Thôn / Tổ dân phố</p>
+              <p className="text-xs font-medium text-slate-500">Đơn vị địa bàn</p>
               <p className="mt-0.5 text-2xl font-bold text-slate-900">
                 {stats.total_hamlets.toLocaleString('vi-VN')}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">Đơn vị địa bàn quản lý</p>
+              <p className="mt-0.5 text-xs text-slate-500">Trong phạm vi quản lý</p>
             </div>
             <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <svg

@@ -16,9 +16,14 @@ const (
 	ResidentStatusMovedOut = "moved_out"
 )
 
-// Hamlet represents a village / hamlet / residential group (thôn / ấp / bản / tổ dân phố).
+// Hamlet represents an extensible multi-level administrative unit
+// (e.g. Level 1: Tỉnh/TP, Level 2: Xã/Phường/Đặc khu, Level 3: Khóm/Ấp/Thôn/Tổ dân phố, ...).
 type Hamlet struct {
 	ID          uuid.UUID
+	ParentID    *uuid.UUID
+	ParentName  *string
+	Level       int
+	UnitType    string
 	Code        string
 	Name        string
 	LeaderName  *string
@@ -29,16 +34,22 @@ type Hamlet struct {
 	UpdatedAt   time.Time
 }
 
-// HamletFilter filters hamlet list queries.
+// HamletFilter filters administrative unit list queries.
 type HamletFilter struct {
 	Search   string
+	Level    *int
+	ParentID *uuid.UUID
 	IsActive *bool
+	Unscoped bool // when true (only allowed for user-management callers), bypasses area scope filtering
 	Page     int
 	PageSize int
 }
 
-// CreateHamletInput holds data to create a hamlet.
+// CreateHamletInput holds data to create an administrative unit.
 type CreateHamletInput struct {
+	ParentID    *uuid.UUID
+	Level       int
+	UnitType    string
 	Code        string
 	Name        string
 	LeaderName  *string
@@ -47,8 +58,11 @@ type CreateHamletInput struct {
 	IsActive    bool
 }
 
-// UpdateHamletInput holds data to update a hamlet.
+// UpdateHamletInput holds data to update an administrative unit.
 type UpdateHamletInput struct {
+	ParentID    *uuid.UUID
+	Level       int
+	UnitType    string
 	Code        string
 	Name        string
 	LeaderName  *string
@@ -69,6 +83,8 @@ type CatalogItem struct {
 // Resident represents a citizen / resident record (nhân khẩu).
 type Resident struct {
 	ID            uuid.UUID
+	HamletID      *uuid.UUID
+	HamletName    *string
 	PersonalID    *string // 12-digit CCCD / số định danh cá nhân (optional for newborns)
 	FullName      string
 	DateOfBirth   time.Time
@@ -89,6 +105,7 @@ type Resident struct {
 // ResidentFilter filters resident list queries.
 type ResidentFilter struct {
 	Search   string
+	HamletID *uuid.UUID
 	Gender   string
 	Status   string
 	Page     int
@@ -97,6 +114,7 @@ type ResidentFilter struct {
 
 // CreateResidentInput holds data to create a resident.
 type CreateResidentInput struct {
+	HamletID    *uuid.UUID
 	PersonalID  *string
 	FullName    string
 	DateOfBirth time.Time
@@ -112,6 +130,7 @@ type CreateResidentInput struct {
 
 // UpdateResidentInput holds data to update a resident.
 type UpdateResidentInput struct {
+	HamletID    *uuid.UUID
 	PersonalID  *string
 	FullName    string
 	DateOfBirth time.Time

@@ -50,26 +50,28 @@ func ToDepartmentResponse(d domain.Department) DepartmentResponse {
 
 // CreateUserRequest is the payload for POST /api/v1/users.
 type CreateUserRequest struct {
-	Username     string      `json:"username" binding:"required,min=2,max=100"`
-	Password     string      `json:"password" binding:"required,min=8,max=200"`
-	FullName     string      `json:"full_name" binding:"required,min=2,max=200"`
-	Email        *string     `json:"email" binding:"omitempty,email,max=200"`
-	Phone        *string     `json:"phone" binding:"omitempty,max=20"`
-	Position     *string     `json:"position" binding:"omitempty,max=150"`
-	DepartmentID *uuid.UUID  `json:"department_id"`
-	IsActive     *bool       `json:"is_active"`
-	RoleIDs      []uuid.UUID `json:"role_ids"`
+	Username         string      `json:"username" binding:"required,min=2,max=100"`
+	Password         string      `json:"password" binding:"required,min=8,max=200"`
+	FullName         string      `json:"full_name" binding:"required,min=2,max=200"`
+	Email            *string     `json:"email" binding:"omitempty,email,max=200"`
+	Phone            *string     `json:"phone" binding:"omitempty,max=20"`
+	Position         *string     `json:"position" binding:"omitempty,max=150"`
+	DepartmentID     *uuid.UUID  `json:"department_id"`
+	IsActive         *bool       `json:"is_active"`
+	RoleIDs          []uuid.UUID `json:"role_ids"`
+	ManagedHamletIDs []uuid.UUID `json:"managed_hamlet_ids"`
 }
 
 // UpdateUserRequest is the payload for PUT /api/v1/users/:id.
 type UpdateUserRequest struct {
-	FullName     string      `json:"full_name" binding:"required,min=2,max=200"`
-	Email        *string     `json:"email" binding:"omitempty,email,max=200"`
-	Phone        *string     `json:"phone" binding:"omitempty,max=20"`
-	Position     *string     `json:"position" binding:"omitempty,max=150"`
-	DepartmentID *uuid.UUID  `json:"department_id"`
-	IsActive     bool        `json:"is_active"`
-	RoleIDs      []uuid.UUID `json:"role_ids"`
+	FullName         string      `json:"full_name" binding:"required,min=2,max=200"`
+	Email            *string     `json:"email" binding:"omitempty,email,max=200"`
+	Phone            *string     `json:"phone" binding:"omitempty,max=20"`
+	Position         *string     `json:"position" binding:"omitempty,max=150"`
+	DepartmentID     *uuid.UUID  `json:"department_id"`
+	IsActive         bool        `json:"is_active"`
+	RoleIDs          []uuid.UUID `json:"role_ids"`
+	ManagedHamletIDs []uuid.UUID `json:"managed_hamlet_ids"`
 }
 
 // ResetPasswordRequest is the payload for PATCH /api/v1/users/:id/password.

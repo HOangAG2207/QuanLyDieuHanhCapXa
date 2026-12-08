@@ -71,7 +71,7 @@ func (s *userService) Create(ctx context.Context, input domain.CreateUserInput, 
 		IsActive:     input.IsActive,
 	}
 
-	if err := s.repo.Create(ctx, user, input.RoleIDs, actorID); err != nil {
+	if err := s.repo.Create(ctx, user, input.RoleIDs, input.ManagedHamletIDs, actorID); err != nil {
 		return domain.UserProfile{}, err
 	}
 
@@ -118,7 +118,7 @@ func (s *userService) Update(ctx context.Context, id uuid.UUID, input domain.Upd
 		IsActive:     input.IsActive,
 	}
 
-	if err := s.repo.Update(ctx, user, input.RoleIDs, actorID); err != nil {
+	if err := s.repo.Update(ctx, user, input.RoleIDs, input.ManagedHamletIDs, actorID); err != nil {
 		return domain.UserProfile{}, err
 	}
 

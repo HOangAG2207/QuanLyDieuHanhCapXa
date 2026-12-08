@@ -13,8 +13,9 @@ import (
 
 // Handlers groups all HTTP handlers and auth dependencies injected from main.
 type Handlers struct {
-	Tokens      ports.TokenManager
-	Health      *handlers.HealthHandler
+	Tokens        ports.TokenManager
+	ScopeResolver ports.AreaScopeResolver
+	Health        *handlers.HealthHandler
 	Auth        *handlers.AuthHandler
 	Departments *handlers.DepartmentHandler
 	Users       *handlers.UserHandler
@@ -49,7 +50,7 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		authGroup.PATCH("/password", middleware.Auth(h.Tokens), h.Auth.ChangePassword)
 	}
 
-	protected := v1.Group("", middleware.Auth(h.Tokens))
+	protected := v1.Group("", middleware.Auth(h.Tokens), middleware.AreaScope(h.ScopeResolver))
 	{
 		depts := protected.Group("/departments")
 		{

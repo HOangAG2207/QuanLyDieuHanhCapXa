@@ -28,8 +28,18 @@ func NewResidentHandler(svc ports.ResidentService) *ResidentHandler {
 
 func (h *ResidentHandler) List(c *gin.Context) {
 	pg := pagination.Parse(c.Query("page"), c.Query("page_size"))
+	var hamletID *uuid.UUID
+	if raw := c.Query("hamlet_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "hamlet_id không hợp lệ")
+			return
+		}
+		hamletID = &parsed
+	}
 	items, total, err := h.svc.List(c.Request.Context(), domain.ResidentFilter{
 		Search:   c.Query("search"),
+		HamletID: hamletID,
 		Gender:   c.Query("gender"),
 		Status:   c.Query("status"),
 		Page:     pg.Page,
@@ -82,6 +92,7 @@ func (h *ResidentHandler) Create(c *gin.Context) {
 
 	claims, _ := middleware.GetAuthClaims(c)
 	created, err := h.svc.Create(c.Request.Context(), domain.CreateResidentInput{
+		HamletID:    req.HamletID,
 		PersonalID:  req.PersonalID,
 		FullName:    req.FullName,
 		DateOfBirth: dob,
@@ -122,6 +133,7 @@ func (h *ResidentHandler) Update(c *gin.Context) {
 
 	claims, _ := middleware.GetAuthClaims(c)
 	updated, err := h.svc.Update(c.Request.Context(), id, domain.UpdateResidentInput{
+		HamletID:    req.HamletID,
 		PersonalID:  req.PersonalID,
 		FullName:    req.FullName,
 		DateOfBirth: dob,

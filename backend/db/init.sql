@@ -1,8 +1,8 @@
 -- =============================================================================
 -- Hệ thống quản lý điều hành cấp xã - Schema giai đoạn 1 (PostgreSQL 17)
--- Gồm 18 bảng:
---   A. Tổ chức, Người dùng & Phân quyền (9 bảng, gồm system_settings)
---   B. Danh mục dùng chung (4 bảng)
+-- Gồm 19 bảng:
+--   A. Tổ chức, Người dùng & Phân quyền (10 bảng, gồm system_settings, user_hamlets)
+--   B. Danh mục dùng chung (4 bảng, gồm hamlets hỗ trợ cây đơn vị địa bàn đa cấp)
 --   C. Dân cư - Hộ gia đình - Cư trú (5 bảng)
 -- Script idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING), an toàn khi chạy lại.
 -- =============================================================================
@@ -136,6 +136,9 @@ CREATE TABLE IF NOT EXISTS system_settings (
 
 CREATE TABLE IF NOT EXISTS hamlets (
     id           uuid         PRIMARY KEY,
+    parent_id    uuid         REFERENCES hamlets (id),
+    level        smallint     NOT NULL DEFAULT 3 CHECK (level >= 1),
+    unit_type    varchar(50)  NOT NULL DEFAULT 'hamlet',
     code         varchar(50)  NOT NULL,
     name         varchar(200) NOT NULL,
     leader_name  varchar(200),
@@ -152,6 +155,25 @@ CREATE TABLE IF NOT EXISTS hamlets (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_hamlets_code_active
     ON hamlets (code)
     WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_hamlets_parent_id
+    ON hamlets (parent_id)
+    WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_hamlets_level
+    ON hamlets (level)
+    WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS user_hamlets (
+    user_id     uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    hamlet_id   uuid        NOT NULL REFERENCES hamlets (id) ON DELETE CASCADE,
+    assigned_at timestamptz NOT NULL DEFAULT now(),
+    assigned_by uuid        REFERENCES users (id),
+    PRIMARY KEY (user_id, hamlet_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_hamlets_hamlet_id
+    ON user_hamlets (hamlet_id);
 
 CREATE TABLE IF NOT EXISTS ethnicities (
     id        uuid         PRIMARY KEY,
@@ -181,6 +203,7 @@ CREATE TABLE IF NOT EXISTS relationship_types (
 
 CREATE TABLE IF NOT EXISTS residents (
     id            uuid         PRIMARY KEY,
+    hamlet_id     uuid         REFERENCES hamlets (id),
     personal_id   varchar(12),
     full_name     varchar(200) NOT NULL,
     date_of_birth date         NOT NULL,
@@ -206,6 +229,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_residents_personal_id_active
 
 CREATE INDEX IF NOT EXISTS idx_residents_full_name ON residents (full_name);
 CREATE INDEX IF NOT EXISTS idx_residents_status_active ON residents (status) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_residents_hamlet_id ON residents (hamlet_id) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS households (
     id               uuid         PRIMARY KEY,
@@ -316,10 +340,10 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
 
     ('019b0000-0001-7000-8000-000000000007', 'audit_logs:read',      'audit_logs',  'read',           'Xem nhật ký hoạt động hệ thống'),
 
-    ('019b0000-0001-7000-8000-000000000008', 'catalogs:read',        'catalogs',    'read',           'Xem danh mục thôn/tổ dân phố và danh mục chung'),
-    ('019b0000-0001-7000-8000-000000000026', 'catalogs:create',      'catalogs',    'create',         'Thêm mới thôn / tổ dân phố'),
-    ('019b0000-0001-7000-8000-000000000027', 'catalogs:update',      'catalogs',    'update',         'Cập nhật thôn / tổ dân phố'),
-    ('019b0000-0001-7000-8000-000000000028', 'catalogs:delete',      'catalogs',    'delete',         'Xoá thôn / tổ dân phố'),
+    ('019b0000-0001-7000-8000-000000000008', 'catalogs:read',        'catalogs',    'read',           'Xem danh mục đơn vị địa bàn và danh mục chung'),
+    ('019b0000-0001-7000-8000-000000000026', 'catalogs:create',      'catalogs',    'create',         'Thêm mới đơn vị địa bàn'),
+    ('019b0000-0001-7000-8000-000000000027', 'catalogs:update',      'catalogs',    'update',         'Cập nhật đơn vị địa bàn'),
+    ('019b0000-0001-7000-8000-000000000028', 'catalogs:delete',      'catalogs',    'delete',         'Xoá đơn vị địa bàn'),
 
     ('019b0000-0001-7000-8000-000000000010', 'residents:read',       'residents',   'read',           'Xem thông tin nhân khẩu và biến động'),
     ('019b0000-0001-7000-8000-000000000029', 'residents:create',     'residents',   'create',         'Thêm mới nhân khẩu và ghi nhận biến động'),

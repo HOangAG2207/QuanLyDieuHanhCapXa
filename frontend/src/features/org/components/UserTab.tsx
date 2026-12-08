@@ -20,6 +20,8 @@ import {
   useUpdateUser,
   useUsers,
 } from '../api'
+import { useHamlets } from '../../residents/api'
+import { buildHamletTreeList, getAreaLevelMeta } from '../../residents/areaLevels'
 import {
   createUserSchema,
   resetPasswordSchema,
@@ -65,6 +67,12 @@ export function UserTab() {
   })
   const { data: deptData } = useDepartments({ page: 1, pageSize: 100 })
   const { data: roles = [] } = useRoles(canReadRoles)
+  const { data: hamletsData } = useHamlets({
+    unscoped: true,
+    page: 1,
+    pageSize: 200,
+  })
+  const hamletTree = buildHamletTreeList(hamletsData?.data ?? [])
 
   const createMutation = useCreateUser()
   const updateMutation = useUpdateUser()
@@ -83,6 +91,7 @@ export function UserTab() {
       department_id: '',
       is_active: true,
       role_ids: [],
+      managed_hamlet_ids: [],
     },
   })
 
@@ -96,6 +105,7 @@ export function UserTab() {
       department_id: '',
       is_active: true,
       role_ids: [],
+      managed_hamlet_ids: [],
     },
   })
 
@@ -117,6 +127,7 @@ export function UserTab() {
       department_id: editing.department_id ?? '',
       is_active: editing.is_active,
       role_ids: matchedRoleIDs,
+      managed_hamlet_ids: editing.managed_hamlet_ids ?? [],
     })
   }, [editing, roles, editForm])
 
@@ -131,6 +142,7 @@ export function UserTab() {
       department_id: '',
       is_active: true,
       role_ids: [],
+      managed_hamlet_ids: [],
     })
     setCreateOpen(true)
   }
@@ -234,6 +246,7 @@ export function UserTab() {
                 <th className="px-4 py-3">Họ và tên</th>
                 <th className="px-4 py-3">Phòng ban / Chức vụ</th>
                 <th className="px-4 py-3">Vai trò</th>
+                <th className="px-4 py-3">Đơn vị quản lý</th>
                 <th className="px-4 py-3">Trạng thái</th>
                 {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
@@ -242,7 +255,7 @@ export function UserTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 6 : 5}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -251,7 +264,7 @@ export function UserTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 6 : 5}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách người dùng.
@@ -260,7 +273,7 @@ export function UserTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 6 : 5}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có người dùng nào.
@@ -290,6 +303,23 @@ export function UserTab() {
                             u.roles.map((code) => (
                               <Badge key={code} color={roleBadgeColor(code)}>
                                 {roles.find((r) => r.code === code)?.name ?? code}
+                              </Badge>
+                            ))
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1">
+                          {u.roles.includes('admin') ? (
+                            <Badge color="indigo" dot>
+                              Toàn hệ thống
+                            </Badge>
+                          ) : (u.managed_hamlets ?? []).length === 0 ? (
+                            <span className="text-xs text-slate-400">Chưa gán</span>
+                          ) : (
+                            (u.managed_hamlets ?? []).map((h) => (
+                              <Badge key={h.id} color={getAreaLevelMeta(h.level).tone}>
+                                {h.name}
                               </Badge>
                             ))
                           )}
@@ -442,6 +472,39 @@ export function UserTab() {
               </fieldset>
             ) : null}
 
+            {hamletTree.length > 0 ? (
+              <fieldset className="space-y-1.5">
+                <legend className="text-[13px] font-semibold text-slate-700">
+                  Đơn vị địa bàn quản lý (chọn nhiều)
+                </legend>
+                <p className="text-xs text-slate-500">
+                  Chọn đơn vị cấp trên sẽ tự động quản lý các đơn vị cấp dưới. Vai trò Quản trị hệ
+                  thống mặc định quản lý toàn hệ thống.
+                </p>
+                <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  {hamletTree.map(({ hamlet: h, depth }) => {
+                    const meta = getAreaLevelMeta(h.level)
+                    return (
+                      <label
+                        key={h.id}
+                        style={{ paddingLeft: `${depth * 18}px` }}
+                        className="flex cursor-pointer items-center gap-2 rounded py-0.5 text-sm text-slate-700 hover:bg-white/80"
+                      >
+                        <input
+                          type="checkbox"
+                          value={h.id}
+                          className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                          {...createForm.register('managed_hamlet_ids')}
+                        />
+                        <span className="font-medium text-slate-800">{h.name}</span>
+                        <Badge color={meta.tone}>Cấp {h.level}</Badge>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            ) : null}
+
             <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
               <input
                 type="checkbox"
@@ -471,60 +534,106 @@ export function UserTab() {
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={editForm.handleSubmit(handleUpdate)} className="space-y-4" noValidate>
-          <Input
-            label="Họ và tên *"
-            error={editForm.formState.errors.full_name?.message}
-            {...editForm.register('full_name')}
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+              Thông tin cán bộ
+            </p>
             <Input
-              label="Email"
-              type="email"
-              error={editForm.formState.errors.email?.message}
-              {...editForm.register('email')}
+              label="Họ và tên *"
+              error={editForm.formState.errors.full_name?.message}
+              {...editForm.register('full_name')}
             />
-            <Input label="Điện thoại" {...editForm.register('phone')} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Phòng ban" {...editForm.register('department_id')}>
-              <option value="">-- Chưa chọn --</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-            <Input label="Chức vụ" {...editForm.register('position')} />
-          </div>
-
-          {roles.length > 0 ? (
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium text-slate-700">Vai trò</legend>
-              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
-                {roles.map((r) => (
-                  <label key={r.id} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
-                      value={r.id}
-                      className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                      {...editForm.register('role_ids')}
-                    />
-                    {r.name}
-                  </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="Email"
+                type="email"
+                error={editForm.formState.errors.email?.message}
+                {...editForm.register('email')}
+              />
+              <Input label="Điện thoại" {...editForm.register('phone')} />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select label="Phòng ban" {...editForm.register('department_id')}>
+                <option value="">-- Chưa chọn --</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
                 ))}
-              </div>
-            </fieldset>
-          ) : null}
+              </Select>
+              <Input label="Chức vụ" {...editForm.register('position')} />
+            </div>
+          </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              disabled={editing?.id === currentUser?.id}
-              className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-              {...editForm.register('is_active')}
-            />
-            Đang hoạt động
-          </label>
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+              Phân quyền &amp; Trạng thái
+            </p>
+            {roles.length > 0 ? (
+              <fieldset className="space-y-1.5">
+                <legend className="text-[13px] font-semibold text-slate-700">Vai trò</legend>
+                <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2">
+                  {roles.map((r) => (
+                    <label
+                      key={r.id}
+                      className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
+                    >
+                      <input
+                        type="checkbox"
+                        value={r.id}
+                        className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                        {...editForm.register('role_ids')}
+                      />
+                      {r.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+
+            {hamletTree.length > 0 ? (
+              <fieldset className="space-y-1.5">
+                <legend className="text-[13px] font-semibold text-slate-700">
+                  Đơn vị địa bàn quản lý (chọn nhiều)
+                </legend>
+                <p className="text-xs text-slate-500">
+                  Chọn đơn vị cấp trên sẽ tự động quản lý các đơn vị cấp dưới. Vai trò Quản trị hệ
+                  thống mặc định quản lý toàn hệ thống.
+                </p>
+                <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  {hamletTree.map(({ hamlet: h, depth }) => {
+                    const meta = getAreaLevelMeta(h.level)
+                    return (
+                      <label
+                        key={h.id}
+                        style={{ paddingLeft: `${depth * 18}px` }}
+                        className="flex cursor-pointer items-center gap-2 rounded py-0.5 text-sm text-slate-700 hover:bg-white/80"
+                      >
+                        <input
+                          type="checkbox"
+                          value={h.id}
+                          className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                          {...editForm.register('managed_hamlet_ids')}
+                        />
+                        <span className="font-medium text-slate-800">{h.name}</span>
+                        <Badge color={meta.tone}>Cấp {h.level}</Badge>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            ) : null}
+
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+              <input
+                type="checkbox"
+                disabled={editing?.id === currentUser?.id}
+                className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                {...editForm.register('is_active')}
+              />
+              Đang hoạt động
+            </label>
+          </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
             <Button type="button" variant="secondary" onClick={() => setEditing(null)}>

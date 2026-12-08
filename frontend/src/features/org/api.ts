@@ -123,6 +123,7 @@ export function useCreateUser() {
           department_id: values.department_id || null,
           is_active: values.is_active,
           role_ids: values.role_ids,
+          managed_hamlet_ids: values.managed_hamlet_ids,
         }),
       }),
     onSuccess: () => {
@@ -145,6 +146,7 @@ export function useUpdateUser() {
           department_id: values.department_id || null,
           is_active: values.is_active,
           role_ids: values.role_ids,
+          managed_hamlet_ids: values.managed_hamlet_ids,
         }),
       }),
     onSuccess: () => {

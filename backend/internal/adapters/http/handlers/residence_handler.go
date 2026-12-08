@@ -160,8 +160,18 @@ func (h *ResidenceHandler) Delete(c *gin.Context) {
 
 func (h *ResidenceHandler) ListPopulationChanges(c *gin.Context) {
 	pg := pagination.Parse(c.Query("page"), c.Query("page_size"))
+	var hamletID *uuid.UUID
+	if raw := c.Query("hamlet_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "hamlet_id không hợp lệ")
+			return
+		}
+		hamletID = &parsed
+	}
 	items, total, err := h.svc.ListPopulationChanges(c.Request.Context(), domain.PopulationChangeFilter{
 		Search:     c.Query("search"),
+		HamletID:   hamletID,
 		ChangeType: c.Query("change_type"),
 		Page:       pg.Page,
 		PageSize:   pg.PageSize,

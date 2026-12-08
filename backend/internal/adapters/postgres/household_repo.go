@@ -25,13 +25,15 @@ func NewHouseholdRepository(db *gorm.DB) ports.HouseholdRepository {
 
 func (r *householdRepository) List(ctx context.Context, filter domain.HouseholdFilter) ([]domain.Household, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.HouseholdModel{}).Where("deleted_at IS NULL")
+	var err error
+	q, err = applyHamletScopeAndFilter(ctx, r.db, q, "hamlet_id", filter.HamletID)
+	if err != nil {
+		return nil, 0, err
+	}
 
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		pattern := "%" + search + "%"
 		q = q.Where("household_code ILIKE ? OR address_detail ILIKE ?", pattern, pattern)
-	}
-	if filter.HamletID != nil {
-		q = q.Where("hamlet_id = ?", *filter.HamletID)
 	}
 	if filter.Status != "" {
 		q = q.Where("status = ?", filter.Status)

@@ -1,17 +1,26 @@
 import { z } from 'zod'
 
-export const hamletSchema = z.object({
-  code: z.string().trim().min(1, 'Vui lòng nhập mã thôn/tổ dân phố').max(50),
-  name: z.string().trim().min(2, 'Tên thôn/tổ dân phố tối thiểu 2 ký tự').max(200),
-  leader_name: z.string().trim().max(200).optional(),
-  leader_phone: z.string().trim().max(20).optional(),
-  sort_order: z.number().int().min(0),
-  is_active: z.boolean(),
-})
+export const hamletSchema = z
+  .object({
+    parent_id: z.string().optional(),
+    level: z.number().int().min(1, 'Cấp đơn vị tối thiểu là 1'),
+    unit_type: z.string().trim().min(1, 'Vui lòng chọn loại đơn vị').max(50),
+    code: z.string().trim().min(1, 'Vui lòng nhập mã đơn vị địa bàn').max(50),
+    name: z.string().trim().min(2, 'Tên đơn vị địa bàn tối thiểu 2 ký tự').max(200),
+    leader_name: z.string().trim().max(200).optional(),
+    leader_phone: z.string().trim().max(20).optional(),
+    sort_order: z.number().int().min(0),
+    is_active: z.boolean(),
+  })
+  .refine((v) => v.level === 1 || Boolean(v.parent_id), {
+    message: 'Đơn vị từ Cấp 2 trở xuống bắt buộc chọn đơn vị cấp trên',
+    path: ['parent_id'],
+  })
 
 export type HamletFormValues = z.infer<typeof hamletSchema>
 
 export const residentSchema = z.object({
+  hamlet_id: z.string().min(1, 'Vui lòng chọn đơn vị địa bàn quản lý'),
   personal_id: z
     .string()
     .trim()

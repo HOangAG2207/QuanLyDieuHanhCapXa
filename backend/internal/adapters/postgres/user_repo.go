@@ -61,6 +61,14 @@ func (r *userRepository) List(ctx context.Context, filter domain.UserFilter) ([]
 	if err != nil {
 		return nil, 0, err
 	}
+	userIDs := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		userIDs = append(userIDs, row.ID)
+	}
+	hamletMap, err := loadManagedHamletsForUsers(ctx, r.db, userIDs)
+	if err != nil {
+		return nil, 0, err
+	}
 
 	out := make([]domain.UserProfile, 0, len(rows))
 	for _, row := range rows {
@@ -69,19 +77,22 @@ func (r *userRepository) List(ctx context.Context, filter domain.UserFilter) ([]
 			n := row.Department.Name
 			deptName = &n
 		}
+		managed := hamletMap[row.ID]
 		out = append(out, domain.UserProfile{
-			ID:             row.ID,
-			Username:       row.Username,
-			FullName:       row.FullName,
-			Email:          row.Email,
-			Phone:          row.Phone,
-			Position:       row.Position,
-			DepartmentID:   row.DepartmentID,
-			DepartmentName: deptName,
-			IsActive:       row.IsActive,
-			LastLoginAt:    row.LastLoginAt,
-			Roles:          roleMap[row.ID],
-			Permissions:    []string{},
+			ID:               row.ID,
+			Username:         row.Username,
+			FullName:         row.FullName,
+			Email:            row.Email,
+			Phone:            row.Phone,
+			Position:         row.Position,
+			DepartmentID:     row.DepartmentID,
+			DepartmentName:   deptName,
+			IsActive:         row.IsActive,
+			LastLoginAt:      row.LastLoginAt,
+			Roles:            roleMap[row.ID],
+			Permissions:      []string{},
+			ManagedHamletIDs: extractHamletIDs(managed),
+			ManagedHamlets:   managed,
 		})
 	}
 	return out, total, nil
@@ -150,28 +161,36 @@ func (r *userRepository) FindByID(ctx context.Context, id uuid.UUID) (domain.Use
 		return domain.UserProfile{}, fmt.Errorf("query user permissions: %w", err)
 	}
 
+	hamletMap, err := loadManagedHamletsForUsers(ctx, r.db, []uuid.UUID{m.ID})
+	if err != nil {
+		return domain.UserProfile{}, err
+	}
+	managed := hamletMap[m.ID]
+
 	var deptName *string
 	if m.Department != nil {
 		n := m.Department.Name
 		deptName = &n
 	}
 	return domain.UserProfile{
-		ID:             m.ID,
-		Username:       m.Username,
-		FullName:       m.FullName,
-		Email:          m.Email,
-		Phone:          m.Phone,
-		Position:       m.Position,
-		DepartmentID:   m.DepartmentID,
-		DepartmentName: deptName,
-		IsActive:       m.IsActive,
-		LastLoginAt:    m.LastLoginAt,
-		Roles:          roles,
-		Permissions:    perms,
+		ID:               m.ID,
+		Username:         m.Username,
+		FullName:         m.FullName,
+		Email:            m.Email,
+		Phone:            m.Phone,
+		Position:         m.Position,
+		DepartmentID:     m.DepartmentID,
+		DepartmentName:   deptName,
+		IsActive:         m.IsActive,
+		LastLoginAt:      m.LastLoginAt,
+		Roles:            roles,
+		Permissions:      perms,
+		ManagedHamletIDs: extractHamletIDs(managed),
+		ManagedHamlets:   managed,
 	}, nil
 }
 
-func (r *userRepository) Create(ctx context.Context, user domain.User, roleIDs []uuid.UUID, actorID uuid.UUID) error {
+func (r *userRepository) Create(ctx context.Context, user domain.User, roleIDs []uuid.UUID, hamletIDs []uuid.UUID, actorID uuid.UUID) error {
 	now := time.Now().UTC()
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		m := models.UserModel{
@@ -192,12 +211,15 @@ func (r *userRepository) Create(ctx context.Context, user domain.User, roleIDs [
 		if err := tx.Create(&m).Error; err != nil {
 			return err
 		}
-		return replaceUserRoles(tx, user.ID, roleIDs, actorID, now)
+		if err := replaceUserRoles(tx, user.ID, roleIDs, actorID, now); err != nil {
+			return err
+		}
+		return replaceUserHamlets(tx, user.ID, hamletIDs, actorID, now)
 	})
 	return mapDBError(err)
 }
 
-func (r *userRepository) Update(ctx context.Context, user domain.User, roleIDs []uuid.UUID, actorID uuid.UUID) error {
+func (r *userRepository) Update(ctx context.Context, user domain.User, roleIDs []uuid.UUID, hamletIDs []uuid.UUID, actorID uuid.UUID) error {
 	now := time.Now().UTC()
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		res := tx.Model(&models.UserModel{}).
@@ -218,9 +240,36 @@ func (r *userRepository) Update(ctx context.Context, user domain.User, roleIDs [
 		if res.RowsAffected == 0 {
 			return domain.ErrNotFound
 		}
-		return replaceUserRoles(tx, user.ID, roleIDs, actorID, now)
+		if err := replaceUserRoles(tx, user.ID, roleIDs, actorID, now); err != nil {
+			return err
+		}
+		return replaceUserHamlets(tx, user.ID, hamletIDs, actorID, now)
 	})
 	return mapDBError(err)
+}
+
+func replaceUserHamlets(tx *gorm.DB, userID uuid.UUID, hamletIDs []uuid.UUID, actorID uuid.UUID, now time.Time) error {
+	if err := tx.Where("user_id = ?", userID).Delete(&models.UserHamletModel{}).Error; err != nil {
+		return err
+	}
+	if len(hamletIDs) == 0 {
+		return nil
+	}
+	seen := make(map[uuid.UUID]struct{}, len(hamletIDs))
+	rows := make([]models.UserHamletModel, 0, len(hamletIDs))
+	for _, hid := range hamletIDs {
+		if _, dup := seen[hid]; dup {
+			continue
+		}
+		seen[hid] = struct{}{}
+		rows = append(rows, models.UserHamletModel{
+			UserID:     userID,
+			HamletID:   hid,
+			AssignedAt: now,
+			AssignedBy: &actorID,
+		})
+	}
+	return tx.Create(&rows).Error
 }
 
 func replaceUserRoles(tx *gorm.DB, userID uuid.UUID, roleIDs []uuid.UUID, actorID uuid.UUID, now time.Time) error {

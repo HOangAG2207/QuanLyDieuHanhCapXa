@@ -62,6 +62,7 @@ func run(logger *slog.Logger) error {
 	residenceRepo := postgres.NewResidenceRepository(db.Gorm)
 	dashboardRepo := postgres.NewDashboardRepository(db.Gorm)
 	settingsRepo := postgres.NewSettingsRepository(db.Gorm)
+	scopeResolver := postgres.NewAreaScopeResolver(db.Gorm)
 	hasher := password.NewHasher()
 	tokenMgr := jwt.NewManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 	captchaStore := captcha.NewStore(5 * time.Minute)
@@ -81,8 +82,9 @@ func run(logger *slog.Logger) error {
 
 	// Driving adapter (HTTP)
 	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
-		Tokens:      tokenMgr,
-		Health:      handlers.NewHealthHandler(healthSvc),
+		Tokens:        tokenMgr,
+		ScopeResolver: scopeResolver,
+		Health:        handlers.NewHealthHandler(healthSvc),
 		Auth:        handlers.NewAuthHandler(authSvc, captchaStore),
 		Departments: handlers.NewDepartmentHandler(deptSvc),
 		Users:       handlers.NewUserHandler(userSvc),

@@ -100,15 +100,16 @@ func (h *UserHandler) Create(c *gin.Context) {
 	}
 
 	created, err := h.svc.Create(c.Request.Context(), domain.CreateUserInput{
-		Username:     req.Username,
-		Password:     req.Password,
-		FullName:     req.FullName,
-		Email:        req.Email,
-		Phone:        req.Phone,
-		Position:     req.Position,
-		DepartmentID: req.DepartmentID,
-		IsActive:     isActive,
-		RoleIDs:      req.RoleIDs,
+		Username:         req.Username,
+		Password:         req.Password,
+		FullName:         req.FullName,
+		Email:            req.Email,
+		Phone:            req.Phone,
+		Position:         req.Position,
+		DepartmentID:     req.DepartmentID,
+		IsActive:         isActive,
+		RoleIDs:          req.RoleIDs,
+		ManagedHamletIDs: req.ManagedHamletIDs,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)
@@ -133,13 +134,14 @@ func (h *UserHandler) Update(c *gin.Context) {
 
 	claims, _ := middleware.GetAuthClaims(c)
 	updated, err := h.svc.Update(c.Request.Context(), id, domain.UpdateUserInput{
-		FullName:     req.FullName,
-		Email:        req.Email,
-		Phone:        req.Phone,
-		Position:     req.Position,
-		DepartmentID: req.DepartmentID,
-		IsActive:     req.IsActive,
-		RoleIDs:      req.RoleIDs,
+		FullName:         req.FullName,
+		Email:            req.Email,
+		Phone:            req.Phone,
+		Position:         req.Position,
+		DepartmentID:     req.DepartmentID,
+		IsActive:         req.IsActive,
+		RoleIDs:          req.RoleIDs,
+		ManagedHamletIDs: req.ManagedHamletIDs,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)

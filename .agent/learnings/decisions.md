@@ -98,6 +98,14 @@ Mẫu:
 - Quyết định: Giai đoạn 1 tập trung vào 2 phân hệ: **Dân cư – Hộ gia đình – Cư trú** và **Người dùng – Phòng ban – Phân quyền** (3 vai trò hệ thống: `admin`, `leader`, `officer`; 17 bảng trong `backend/db/init.sql`). Bỏ hoàn toàn phân hệ phản ánh kiến nghị và vai trò `receptionist`.
 - Trạng thái: Đã chốt (người dùng chọn).
 
+## D-020: Đơn vị địa bàn đa cấp (3 cấp hiện tại, mở rộng N cấp) & Phân quyền theo đơn vị quản lý  (2026-12-09)
+- Bối cảnh: Nâng cấp danh mục thôn/tổ dân phố phẳng sang mô hình địa bàn hành chính 3 cấp lớn và có thể mở rộng thêm cấp sau này, kèm phân quyền dữ liệu theo đơn vị quản lý.
+- Quyết định:
+  - Mở rộng bảng `hamlets` với `parent_id` (tự tham chiếu), `level smallint CHECK (level >= 1)` (mở rộng được N cấp; hiện tại dùng 3 cấp: `1` Tỉnh/TP, `2` Xã/Phường/Đặc khu, `3` Khóm/Ấp/Thôn/Tổ dân phố), `unit_type varchar(50)`.
+  - Thêm cột `residents.hamlet_id` để gắn trực tiếp đơn vị địa bàn cho nhân khẩu; tạo bảng `user_hamlets` (nhiều-nhiều) cho phép gán nhiều đơn vị quản lý cho 1 tài khoản.
+  - Middleware `AreaScope` dùng `WITH RECURSIVE` giải mã toàn bộ đơn vị được gán + đơn vị con cấp dưới; `admin` có `FullAccess`. Phạm vi chỉ áp dụng cho phân hệ **Dân cư** (Nhân khẩu, Hộ, Cư trú, Biến động, Đơn vị địa bàn) và **Dashboard thống kê**; không giới hạn phân hệ Tổ chức/Người dùng/Vai trò.
+- Trạng thái: Đã chốt (người dùng chọn).
+
 ---
 
 ## Câu hỏi mở (cần người dùng chốt)

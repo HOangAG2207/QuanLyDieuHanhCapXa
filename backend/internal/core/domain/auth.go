@@ -20,41 +20,47 @@ type User struct {
 	DepartmentName *string
 	IsActive       bool
 	LastLoginAt    *time.Time
-	Roles          []string
-	Permissions    []string
+	Roles            []string
+	Permissions      []string
+	ManagedHamletIDs []uuid.UUID
+	ManagedHamlets   []HamletSummary
 }
 
 // UserProfile is the safe, public projection of a User (never contains PasswordHash).
 type UserProfile struct {
-	ID             uuid.UUID
-	Username       string
-	FullName       string
-	Email          *string
-	Phone          *string
-	Position       *string
-	DepartmentID   *uuid.UUID
-	DepartmentName *string
-	IsActive       bool
-	LastLoginAt    *time.Time
-	Roles          []string
-	Permissions    []string
+	ID               uuid.UUID
+	Username         string
+	FullName         string
+	Email            *string
+	Phone            *string
+	Position         *string
+	DepartmentID     *uuid.UUID
+	DepartmentName   *string
+	IsActive         bool
+	LastLoginAt      *time.Time
+	Roles            []string
+	Permissions      []string
+	ManagedHamletIDs []uuid.UUID
+	ManagedHamlets   []HamletSummary
 }
 
 // ToProfile strips sensitive fields from User.
 func (u User) ToProfile() UserProfile {
 	return UserProfile{
-		ID:             u.ID,
-		Username:       u.Username,
-		FullName:       u.FullName,
-		Email:          u.Email,
-		Phone:          u.Phone,
-		Position:       u.Position,
-		DepartmentID:   u.DepartmentID,
-		DepartmentName: u.DepartmentName,
-		IsActive:       u.IsActive,
-		LastLoginAt:    u.LastLoginAt,
-		Roles:          u.Roles,
-		Permissions:    u.Permissions,
+		ID:               u.ID,
+		Username:         u.Username,
+		FullName:         u.FullName,
+		Email:            u.Email,
+		Phone:            u.Phone,
+		Position:         u.Position,
+		DepartmentID:     u.DepartmentID,
+		DepartmentName:   u.DepartmentName,
+		IsActive:         u.IsActive,
+		LastLoginAt:      u.LastLoginAt,
+		Roles:            u.Roles,
+		Permissions:      u.Permissions,
+		ManagedHamletIDs: u.ManagedHamletIDs,
+		ManagedHamlets:   u.ManagedHamlets,
 	}
 }
 
@@ -69,6 +75,11 @@ type AuthClaims struct {
 // HasPermission reports whether the principal has the required permission code.
 func (c AuthClaims) HasPermission(perm string) bool {
 	return slices.Contains(c.Permissions, perm)
+}
+
+// HasRole reports whether the principal has the given role code.
+func (c AuthClaims) HasRole(role string) bool {
+	return slices.Contains(c.Roles, role)
 }
 
 // RefreshToken represents a persisted refresh token record.

@@ -19,6 +19,7 @@ export const createUserSchema = z.object({
   department_id: z.string().optional(),
   is_active: z.boolean(),
   role_ids: z.array(z.string()),
+  managed_hamlet_ids: z.array(z.string()),
 })
 
 export type CreateUserFormValues = z.infer<typeof createUserSchema>
@@ -31,6 +32,7 @@ export const updateUserSchema = z.object({
   department_id: z.string().optional(),
   is_active: z.boolean(),
   role_ids: z.array(z.string()),
+  managed_hamlet_ids: z.array(z.string()),
 })
 
 export type UpdateUserFormValues = z.infer<typeof updateUserSchema>

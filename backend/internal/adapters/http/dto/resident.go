@@ -11,38 +11,52 @@ import (
 // ---- Hamlets & Catalogs ----
 
 type CreateHamletRequest struct {
-	Code        string  `json:"code" binding:"required,min=1,max=50"`
-	Name        string  `json:"name" binding:"required,min=2,max=200"`
-	LeaderName  *string `json:"leader_name" binding:"omitempty,max=200"`
-	LeaderPhone *string `json:"leader_phone" binding:"omitempty,max=20"`
-	SortOrder   int     `json:"sort_order"`
-	IsActive    *bool   `json:"is_active"`
+	ParentID    *uuid.UUID `json:"parent_id"`
+	Level       int        `json:"level" binding:"omitempty,min=1"`
+	UnitType    string     `json:"unit_type" binding:"omitempty,max=50"`
+	Code        string     `json:"code" binding:"required,min=1,max=50"`
+	Name        string     `json:"name" binding:"required,min=2,max=200"`
+	LeaderName  *string    `json:"leader_name" binding:"omitempty,max=200"`
+	LeaderPhone *string    `json:"leader_phone" binding:"omitempty,max=20"`
+	SortOrder   int        `json:"sort_order"`
+	IsActive    *bool      `json:"is_active"`
 }
 
 type UpdateHamletRequest struct {
-	Code        string  `json:"code" binding:"required,min=1,max=50"`
-	Name        string  `json:"name" binding:"required,min=2,max=200"`
-	LeaderName  *string `json:"leader_name" binding:"omitempty,max=200"`
-	LeaderPhone *string `json:"leader_phone" binding:"omitempty,max=20"`
-	SortOrder   int     `json:"sort_order"`
-	IsActive    bool    `json:"is_active"`
+	ParentID    *uuid.UUID `json:"parent_id"`
+	Level       int        `json:"level" binding:"omitempty,min=1"`
+	UnitType    string     `json:"unit_type" binding:"omitempty,max=50"`
+	Code        string     `json:"code" binding:"required,min=1,max=50"`
+	Name        string     `json:"name" binding:"required,min=2,max=200"`
+	LeaderName  *string    `json:"leader_name" binding:"omitempty,max=200"`
+	LeaderPhone *string    `json:"leader_phone" binding:"omitempty,max=20"`
+	SortOrder   int        `json:"sort_order"`
+	IsActive    bool       `json:"is_active"`
 }
 
 type HamletResponse struct {
-	ID          uuid.UUID `json:"id"`
-	Code        string    `json:"code"`
-	Name        string    `json:"name"`
-	LeaderName  *string   `json:"leader_name,omitempty"`
-	LeaderPhone *string   `json:"leader_phone,omitempty"`
-	SortOrder   int       `json:"sort_order"`
-	IsActive    bool      `json:"is_active"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          uuid.UUID  `json:"id"`
+	ParentID    *uuid.UUID `json:"parent_id,omitempty"`
+	ParentName  *string    `json:"parent_name,omitempty"`
+	Level       int        `json:"level"`
+	UnitType    string     `json:"unit_type"`
+	Code        string     `json:"code"`
+	Name        string     `json:"name"`
+	LeaderName  *string    `json:"leader_name,omitempty"`
+	LeaderPhone *string    `json:"leader_phone,omitempty"`
+	SortOrder   int        `json:"sort_order"`
+	IsActive    bool       `json:"is_active"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
 }
 
 func ToHamletResponse(h domain.Hamlet) HamletResponse {
 	return HamletResponse{
 		ID:          h.ID,
+		ParentID:    h.ParentID,
+		ParentName:  h.ParentName,
+		Level:       h.Level,
+		UnitType:    h.UnitType,
 		Code:        h.Code,
 		Name:        h.Name,
 		LeaderName:  h.LeaderName,
@@ -75,6 +89,7 @@ func ToCatalogItemResponse(c domain.CatalogItem) CatalogItemResponse {
 // ---- Residents ----
 
 type ResidentRequest struct {
+	HamletID    *uuid.UUID `json:"hamlet_id"`
 	PersonalID  *string    `json:"personal_id" binding:"omitempty,max=12"`
 	FullName    string     `json:"full_name" binding:"required,min=2,max=200"`
 	DateOfBirth string     `json:"date_of_birth" binding:"required"` // YYYY-MM-DD
@@ -90,6 +105,8 @@ type ResidentRequest struct {
 
 type ResidentResponse struct {
 	ID            uuid.UUID  `json:"id"`
+	HamletID      *uuid.UUID `json:"hamlet_id,omitempty"`
+	HamletName    *string    `json:"hamlet_name,omitempty"`
 	PersonalID    *string    `json:"personal_id,omitempty"`
 	FullName      string     `json:"full_name"`
 	DateOfBirth   string     `json:"date_of_birth"` // YYYY-MM-DD
@@ -110,6 +127,8 @@ type ResidentResponse struct {
 func ToResidentResponse(r domain.Resident) ResidentResponse {
 	return ResidentResponse{
 		ID:            r.ID,
+		HamletID:      r.HamletID,
+		HamletName:    r.HamletName,
 		PersonalID:    r.PersonalID,
 		FullName:      r.FullName,
 		DateOfBirth:   r.DateOfBirth.Format("2006-01-02"),

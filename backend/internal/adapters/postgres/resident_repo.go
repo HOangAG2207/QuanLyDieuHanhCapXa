@@ -25,6 +25,11 @@ func NewResidentRepository(db *gorm.DB) ports.ResidentRepository {
 
 func (r *residentRepository) List(ctx context.Context, filter domain.ResidentFilter) ([]domain.Resident, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.ResidentModel{}).Where("deleted_at IS NULL")
+	var err error
+	q, err = applyHamletScopeAndFilter(ctx, r.db, q, "hamlet_id", filter.HamletID)
+	if err != nil {
+		return nil, 0, err
+	}
 
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		pattern := "%" + search + "%"
@@ -49,7 +54,7 @@ func (r *residentRepository) List(ctx context.Context, filter domain.ResidentFil
 	}
 
 	var rows []models.ResidentModel
-	if err := q.Preload("Ethnicity").Preload("Religion").
+	if err := q.Preload("Hamlet").Preload("Ethnicity").Preload("Religion").
 		Order("created_at DESC").
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
@@ -67,6 +72,7 @@ func (r *residentRepository) List(ctx context.Context, filter domain.ResidentFil
 func (r *residentRepository) FindByID(ctx context.Context, id uuid.UUID) (domain.Resident, error) {
 	var m models.ResidentModel
 	if err := r.db.WithContext(ctx).
+		Preload("Hamlet").
 		Preload("Ethnicity").
 		Preload("Religion").
 		Where("id = ? AND deleted_at IS NULL", id).
@@ -79,6 +85,7 @@ func (r *residentRepository) FindByID(ctx context.Context, id uuid.UUID) (domain
 func (r *residentRepository) Create(ctx context.Context, res domain.Resident, actorID uuid.UUID) error {
 	m := models.ResidentModel{
 		ID:          res.ID,
+		HamletID:    res.HamletID,
 		PersonalID:  res.PersonalID,
 		FullName:    res.FullName,
 		DateOfBirth: res.DateOfBirth,
@@ -103,6 +110,7 @@ func (r *residentRepository) Update(ctx context.Context, res domain.Resident, ac
 		Model(&models.ResidentModel{}).
 		Where("id = ? AND deleted_at IS NULL", res.ID).
 		Updates(map[string]any{
+			"hamlet_id":     res.HamletID,
 			"personal_id":   res.PersonalID,
 			"full_name":     res.FullName,
 			"date_of_birth": res.DateOfBirth,
@@ -139,7 +147,11 @@ func (r *residentRepository) SoftDelete(ctx context.Context, id uuid.UUID, actor
 }
 
 func toDomainResident(m models.ResidentModel) domain.Resident {
-	var ethName, relName *string
+	var hamletName, ethName, relName *string
+	if m.Hamlet != nil {
+		n := m.Hamlet.Name
+		hamletName = &n
+	}
 	if m.Ethnicity != nil {
 		n := m.Ethnicity.Name
 		ethName = &n
@@ -150,6 +162,8 @@ func toDomainResident(m models.ResidentModel) domain.Resident {
 	}
 	return domain.Resident{
 		ID:            m.ID,
+		HamletID:      m.HamletID,
+		HamletName:    hamletName,
 		PersonalID:    m.PersonalID,
 		FullName:      m.FullName,
 		DateOfBirth:   m.DateOfBirth,

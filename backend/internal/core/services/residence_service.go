@@ -42,6 +42,9 @@ func (s *residenceService) Create(ctx context.Context, input domain.CreateReside
 	if input.EndDate != nil && input.EndDate.Before(input.StartDate) {
 		return domain.Residence{}, domain.ErrInvalidInput
 	}
+	if !domain.AreaScopeFromContext(ctx).Allows(input.HamletID) {
+		return domain.Residence{}, domain.ErrForbidden
+	}
 
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -102,6 +105,10 @@ func (s *residenceService) Update(ctx context.Context, id uuid.UUID, input domai
 	if err != nil {
 		return domain.Residence{}, err
 	}
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.Allows(existing.HamletID) || !scope.Allows(input.HamletID) {
+		return domain.Residence{}, domain.ErrForbidden
+	}
 
 	updated := existing
 	updated.HouseholdID = input.HouseholdID
@@ -137,6 +144,9 @@ func (s *residenceService) Delete(ctx context.Context, id uuid.UUID, actorID uui
 	existing, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return err
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(existing.HamletID) {
+		return domain.ErrForbidden
 	}
 	if err := s.repo.SoftDelete(ctx, id, actorID, time.Now().UTC()); err != nil {
 		return err

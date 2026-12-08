@@ -27,7 +27,14 @@ func (s *householdService) List(ctx context.Context, filter domain.HouseholdFilt
 }
 
 func (s *householdService) GetByID(ctx context.Context, id uuid.UUID) (domain.Household, error) {
-	return s.repo.FindByID(ctx, id)
+	h, err := s.repo.FindByID(ctx, id)
+	if err != nil {
+		return domain.Household{}, err
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(h.HamletID) {
+		return domain.Household{}, domain.ErrForbidden
+	}
+	return h, nil
 }
 
 func (s *householdService) Create(ctx context.Context, input domain.CreateHouseholdInput, actorID uuid.UUID, ip string) (domain.Household, error) {
@@ -39,6 +46,9 @@ func (s *householdService) Create(ctx context.Context, input domain.CreateHouseh
 	}
 	if code == "" || addr == "" || input.HamletID == uuid.Nil || !isValidHouseholdStatus(status) {
 		return domain.Household{}, domain.ErrInvalidInput
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(input.HamletID) {
+		return domain.Household{}, domain.ErrForbidden
 	}
 
 	id, err := uuid.NewV7()
@@ -91,6 +101,10 @@ func (s *householdService) Update(ctx context.Context, id uuid.UUID, input domai
 	if err != nil {
 		return domain.Household{}, err
 	}
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.Allows(existing.HamletID) || !scope.Allows(input.HamletID) {
+		return domain.Household{}, domain.ErrForbidden
+	}
 
 	updated := existing
 	updated.HouseholdCode = code
@@ -125,6 +139,9 @@ func (s *householdService) Delete(ctx context.Context, id uuid.UUID, actorID uui
 	if err != nil {
 		return err
 	}
+	if !domain.AreaScopeFromContext(ctx).Allows(existing.HamletID) {
+		return domain.ErrForbidden
+	}
 	if err := s.repo.SoftDelete(ctx, id, actorID, time.Now().UTC()); err != nil {
 		return err
 	}
@@ -143,8 +160,12 @@ func (s *householdService) AddMember(ctx context.Context, householdID uuid.UUID,
 	if householdID == uuid.Nil || input.ResidentID == uuid.Nil || input.RelationshipID == uuid.Nil || input.JoinedAt.IsZero() {
 		return domain.Household{}, domain.ErrInvalidInput
 	}
-	if _, err := s.repo.FindByID(ctx, householdID); err != nil {
+	h, err := s.repo.FindByID(ctx, householdID)
+	if err != nil {
 		return domain.Household{}, err
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(h.HamletID) {
+		return domain.Household{}, domain.ErrForbidden
 	}
 
 	id, err := uuid.NewV7()
@@ -174,6 +195,13 @@ func (s *householdService) AddMember(ctx context.Context, householdID uuid.UUID,
 }
 
 func (s *householdService) RemoveMember(ctx context.Context, householdID, memberID uuid.UUID, leftAt time.Time, actorID uuid.UUID, ip string) (domain.Household, error) {
+	h, err := s.repo.FindByID(ctx, householdID)
+	if err != nil {
+		return domain.Household{}, err
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(h.HamletID) {
+		return domain.Household{}, domain.ErrForbidden
+	}
 	if leftAt.IsZero() {
 		leftAt = time.Now().UTC()
 	}

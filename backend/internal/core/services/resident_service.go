@@ -27,7 +27,14 @@ func (s *residentService) List(ctx context.Context, filter domain.ResidentFilter
 }
 
 func (s *residentService) GetByID(ctx context.Context, id uuid.UUID) (domain.Resident, error) {
-	return s.repo.FindByID(ctx, id)
+	res, err := s.repo.FindByID(ctx, id)
+	if err != nil {
+		return domain.Resident{}, err
+	}
+	if !domain.AreaScopeFromContext(ctx).AllowsPtr(res.HamletID) {
+		return domain.Resident{}, domain.ErrForbidden
+	}
+	return res, nil
 }
 
 func (s *residentService) Create(ctx context.Context, input domain.CreateResidentInput, actorID uuid.UUID, ip string) (domain.Resident, error) {
@@ -41,6 +48,9 @@ func (s *residentService) Create(ctx context.Context, input domain.CreateResiden
 	if fullName == "" || input.DateOfBirth.IsZero() || !isValidGender(input.Gender) || !isValidResidentStatus(status) || !isValidPersonalID(personalID) {
 		return domain.Resident{}, domain.ErrInvalidInput
 	}
+	if !domain.AreaScopeFromContext(ctx).AllowsPtr(input.HamletID) {
+		return domain.Resident{}, domain.ErrForbidden
+	}
 
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -49,6 +59,7 @@ func (s *residentService) Create(ctx context.Context, input domain.CreateResiden
 	now := time.Now().UTC()
 	res := domain.Resident{
 		ID:          id,
+		HamletID:    input.HamletID,
 		PersonalID:  personalID,
 		FullName:    fullName,
 		DateOfBirth: input.DateOfBirth,
@@ -100,8 +111,13 @@ func (s *residentService) Update(ctx context.Context, id uuid.UUID, input domain
 	if err != nil {
 		return domain.Resident{}, err
 	}
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.AllowsPtr(existing.HamletID) || !scope.AllowsPtr(input.HamletID) {
+		return domain.Resident{}, domain.ErrForbidden
+	}
 
 	updated := existing
+	updated.HamletID = input.HamletID
 	updated.PersonalID = personalID
 	updated.FullName = fullName
 	updated.DateOfBirth = input.DateOfBirth
@@ -140,6 +156,9 @@ func (s *residentService) Delete(ctx context.Context, id uuid.UUID, actorID uuid
 	existing, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return err
+	}
+	if !domain.AreaScopeFromContext(ctx).AllowsPtr(existing.HamletID) {
+		return domain.ErrForbidden
 	}
 	if err := s.repo.SoftDelete(ctx, id, actorID, time.Now().UTC()); err != nil {
 		return err

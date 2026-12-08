@@ -47,20 +47,32 @@ type ChangePasswordRequest struct {
 	NewPassword     string `json:"new_password" binding:"required,min=8,max=200"`
 }
 
+// HamletSummaryResponse is a compact representation of an administrative unit assigned to a user.
+type HamletSummaryResponse struct {
+	ID       uuid.UUID  `json:"id"`
+	ParentID *uuid.UUID `json:"parent_id,omitempty"`
+	Level    int        `json:"level"`
+	UnitType string     `json:"unit_type"`
+	Code     string     `json:"code"`
+	Name     string     `json:"name"`
+}
+
 // UserProfileResponse is the JSON representation of an authenticated user.
 type UserProfileResponse struct {
-	ID             uuid.UUID  `json:"id"`
-	Username       string     `json:"username"`
-	FullName       string     `json:"full_name"`
-	Email          *string    `json:"email,omitempty"`
-	Phone          *string    `json:"phone,omitempty"`
-	Position       *string    `json:"position,omitempty"`
-	DepartmentID   *uuid.UUID `json:"department_id,omitempty"`
-	DepartmentName *string    `json:"department_name,omitempty"`
-	IsActive       bool       `json:"is_active"`
-	LastLoginAt    *time.Time `json:"last_login_at,omitempty"`
-	Roles          []string   `json:"roles"`
-	Permissions    []string   `json:"permissions"`
+	ID               uuid.UUID               `json:"id"`
+	Username         string                  `json:"username"`
+	FullName         string                  `json:"full_name"`
+	Email            *string                 `json:"email,omitempty"`
+	Phone            *string                 `json:"phone,omitempty"`
+	Position         *string                 `json:"position,omitempty"`
+	DepartmentID     *uuid.UUID              `json:"department_id,omitempty"`
+	DepartmentName   *string                 `json:"department_name,omitempty"`
+	IsActive         bool                    `json:"is_active"`
+	LastLoginAt      *time.Time              `json:"last_login_at,omitempty"`
+	Roles            []string                `json:"roles"`
+	Permissions      []string                `json:"permissions"`
+	ManagedHamletIDs []uuid.UUID             `json:"managed_hamlet_ids"`
+	ManagedHamlets   []HamletSummaryResponse `json:"managed_hamlets"`
 }
 
 // AuthTokensResponse is the JSON payload for login and refresh.
@@ -82,19 +94,36 @@ func ToUserProfileResponse(u domain.UserProfile) UserProfileResponse {
 	if perms == nil {
 		perms = []string{}
 	}
+	managedIDs := u.ManagedHamletIDs
+	if managedIDs == nil {
+		managedIDs = []uuid.UUID{}
+	}
+	managed := make([]HamletSummaryResponse, 0, len(u.ManagedHamlets))
+	for _, h := range u.ManagedHamlets {
+		managed = append(managed, HamletSummaryResponse{
+			ID:       h.ID,
+			ParentID: h.ParentID,
+			Level:    h.Level,
+			UnitType: h.UnitType,
+			Code:     h.Code,
+			Name:     h.Name,
+		})
+	}
 	return UserProfileResponse{
-		ID:             u.ID,
-		Username:       u.Username,
-		FullName:       u.FullName,
-		Email:          u.Email,
-		Phone:          u.Phone,
-		Position:       u.Position,
-		DepartmentID:   u.DepartmentID,
-		DepartmentName: u.DepartmentName,
-		IsActive:       u.IsActive,
-		LastLoginAt:    u.LastLoginAt,
-		Roles:          roles,
-		Permissions:    perms,
+		ID:               u.ID,
+		Username:         u.Username,
+		FullName:         u.FullName,
+		Email:            u.Email,
+		Phone:            u.Phone,
+		Position:         u.Position,
+		DepartmentID:     u.DepartmentID,
+		DepartmentName:   u.DepartmentName,
+		IsActive:         u.IsActive,
+		LastLoginAt:      u.LastLoginAt,
+		Roles:            roles,
+		Permissions:      perms,
+		ManagedHamletIDs: managedIDs,
+		ManagedHamlets:   managed,
 	}
 }
 

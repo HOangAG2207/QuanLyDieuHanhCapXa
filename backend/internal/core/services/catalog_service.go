@@ -27,7 +27,57 @@ func (s *catalogService) ListHamlets(ctx context.Context, filter domain.HamletFi
 }
 
 func (s *catalogService) GetHamletByID(ctx context.Context, id uuid.UUID) (domain.Hamlet, error) {
-	return s.repo.FindHamletByID(ctx, id)
+	h, err := s.repo.FindHamletByID(ctx, id)
+	if err != nil {
+		return domain.Hamlet{}, err
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(h.ID) {
+		return domain.Hamlet{}, domain.ErrForbidden
+	}
+	return h, nil
+}
+
+func defaultUnitTypeForLevel(level int) string {
+	switch level {
+	case domain.UnitLevelProvince:
+		return "province"
+	case domain.UnitLevelCommune:
+		return "commune"
+	case domain.UnitLevelHamlet:
+		return "hamlet"
+	default:
+		return "sub_unit"
+	}
+}
+
+func (s *catalogService) validateHierarchy(ctx context.Context, selfID *uuid.UUID, level int, parentID *uuid.UUID) (int, error) {
+	if level == 0 {
+		level = domain.UnitLevelHamlet
+	}
+	if level < 1 {
+		return 0, domain.ErrInvalidInput
+	}
+	if level == 1 {
+		if parentID != nil {
+			return 0, domain.ErrInvalidInput
+		}
+		return level, nil
+	}
+	// level > 1 requires a valid parent at level - 1
+	if parentID == nil || *parentID == uuid.Nil {
+		return 0, domain.ErrInvalidInput
+	}
+	if selfID != nil && *parentID == *selfID {
+		return 0, domain.ErrInvalidInput
+	}
+	parent, err := s.repo.FindHamletByID(ctx, *parentID)
+	if err != nil {
+		return 0, domain.ErrInvalidInput
+	}
+	if parent.Level != level-1 {
+		return 0, domain.ErrInvalidInput
+	}
+	return level, nil
 }
 
 func (s *catalogService) CreateHamlet(ctx context.Context, input domain.CreateHamletInput, actorID uuid.UUID, ip string) (domain.Hamlet, error) {
@@ -37,6 +87,23 @@ func (s *catalogService) CreateHamlet(ctx context.Context, input domain.CreateHa
 		return domain.Hamlet{}, domain.ErrInvalidInput
 	}
 
+	level, err := s.validateHierarchy(ctx, nil, input.Level, input.ParentID)
+	if err != nil {
+		return domain.Hamlet{}, err
+	}
+
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.FullAccess {
+		if input.ParentID == nil || !scope.Allows(*input.ParentID) {
+			return domain.Hamlet{}, domain.ErrForbidden
+		}
+	}
+
+	unitType := strings.TrimSpace(input.UnitType)
+	if unitType == "" {
+		unitType = defaultUnitTypeForLevel(level)
+	}
+
 	id, err := uuid.NewV7()
 	if err != nil {
 		return domain.Hamlet{}, fmt.Errorf("generate hamlet id: %w", err)
@@ -44,6 +111,9 @@ func (s *catalogService) CreateHamlet(ctx context.Context, input domain.CreateHa
 	now := time.Now().UTC()
 	h := domain.Hamlet{
 		ID:          id,
+		ParentID:    input.ParentID,
+		Level:       level,
+		UnitType:    unitType,
 		Code:        code,
 		Name:        name,
 		LeaderName:  trimPtr(input.LeaderName),
@@ -57,15 +127,19 @@ func (s *catalogService) CreateHamlet(ctx context.Context, input domain.CreateHa
 	if err := s.repo.CreateHamlet(ctx, h, actorID); err != nil {
 		return domain.Hamlet{}, err
 	}
+	created, err := s.repo.FindHamletByID(ctx, id)
+	if err != nil {
+		created = h
+	}
 	_ = s.audit.Write(ctx, domain.AuditEntry{
 		ActorID:      actorID,
 		Action:       "create",
 		ResourceType: "hamlet",
-		ResourceID:   &h.ID,
-		NewData:      h,
+		ResourceID:   &created.ID,
+		NewData:      created,
 		IPAddress:    ip,
 	})
-	return h, nil
+	return created, nil
 }
 
 func (s *catalogService) UpdateHamlet(ctx context.Context, id uuid.UUID, input domain.UpdateHamletInput, actorID uuid.UUID, ip string) (domain.Hamlet, error) {
@@ -80,7 +154,43 @@ func (s *catalogService) UpdateHamlet(ctx context.Context, id uuid.UUID, input d
 		return domain.Hamlet{}, err
 	}
 
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.Allows(existing.ID) {
+		return domain.Hamlet{}, domain.ErrForbidden
+	}
+
+	levelInput := input.Level
+	if levelInput == 0 {
+		levelInput = existing.Level
+	}
+	level, err := s.validateHierarchy(ctx, &id, levelInput, input.ParentID)
+	if err != nil {
+		return domain.Hamlet{}, err
+	}
+	if !scope.FullAccess && input.ParentID != nil && !scope.Allows(*input.ParentID) {
+		return domain.Hamlet{}, domain.ErrForbidden
+	}
+
+	// Prevent changing level if this unit already has child units.
+	if level != existing.Level {
+		hasChildren, err := s.repo.HasChildHamlets(ctx, id)
+		if err != nil {
+			return domain.Hamlet{}, err
+		}
+		if hasChildren {
+			return domain.Hamlet{}, domain.ErrConflict
+		}
+	}
+
+	unitType := strings.TrimSpace(input.UnitType)
+	if unitType == "" {
+		unitType = defaultUnitTypeForLevel(level)
+	}
+
 	updated := existing
+	updated.ParentID = input.ParentID
+	updated.Level = level
+	updated.UnitType = unitType
 	updated.Code = code
 	updated.Name = name
 	updated.LeaderName = trimPtr(input.LeaderName)
@@ -92,22 +202,36 @@ func (s *catalogService) UpdateHamlet(ctx context.Context, id uuid.UUID, input d
 	if err := s.repo.UpdateHamlet(ctx, updated, actorID); err != nil {
 		return domain.Hamlet{}, err
 	}
+	reloaded, err := s.repo.FindHamletByID(ctx, id)
+	if err != nil {
+		reloaded = updated
+	}
 	_ = s.audit.Write(ctx, domain.AuditEntry{
 		ActorID:      actorID,
 		Action:       "update",
 		ResourceType: "hamlet",
-		ResourceID:   &updated.ID,
+		ResourceID:   &reloaded.ID,
 		OldData:      existing,
-		NewData:      updated,
+		NewData:      reloaded,
 		IPAddress:    ip,
 	})
-	return updated, nil
+	return reloaded, nil
 }
 
 func (s *catalogService) DeleteHamlet(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
 	existing, err := s.repo.FindHamletByID(ctx, id)
 	if err != nil {
 		return err
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(existing.ID) {
+		return domain.ErrForbidden
+	}
+	hasChildren, err := s.repo.HasChildHamlets(ctx, id)
+	if err != nil {
+		return err
+	}
+	if hasChildren {
+		return domain.ErrConflict
 	}
 	if err := s.repo.SoftDeleteHamlet(ctx, id, actorID, time.Now().UTC()); err != nil {
 		return err

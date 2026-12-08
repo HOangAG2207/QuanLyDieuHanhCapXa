@@ -78,6 +78,12 @@ func (r *authRepository) hydrateUser(ctx context.Context, m models.UserModel) (d
 		return domain.User{}, fmt.Errorf("query user permissions: %w", err)
 	}
 
+	hamletMap, err := loadManagedHamletsForUsers(ctx, r.db, []uuid.UUID{m.ID})
+	if err != nil {
+		return domain.User{}, err
+	}
+	managed := hamletMap[m.ID]
+
 	var deptName *string
 	if m.Department != nil {
 		name := m.Department.Name
@@ -85,19 +91,21 @@ func (r *authRepository) hydrateUser(ctx context.Context, m models.UserModel) (d
 	}
 
 	return domain.User{
-		ID:             m.ID,
-		Username:       m.Username,
-		PasswordHash:   m.PasswordHash,
-		FullName:       m.FullName,
-		Email:          m.Email,
-		Phone:          m.Phone,
-		Position:       m.Position,
-		DepartmentID:   m.DepartmentID,
-		DepartmentName: deptName,
-		IsActive:       m.IsActive,
-		LastLoginAt:    m.LastLoginAt,
-		Roles:          roles,
-		Permissions:    perms,
+		ID:               m.ID,
+		Username:         m.Username,
+		PasswordHash:     m.PasswordHash,
+		FullName:         m.FullName,
+		Email:            m.Email,
+		Phone:            m.Phone,
+		Position:         m.Position,
+		DepartmentID:     m.DepartmentID,
+		DepartmentName:   deptName,
+		IsActive:         m.IsActive,
+		LastLoginAt:      m.LastLoginAt,
+		Roles:            roles,
+		Permissions:      perms,
+		ManagedHamletIDs: extractHamletIDs(managed),
+		ManagedHamlets:   managed,
 	}, nil
 }
 

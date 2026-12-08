@@ -24,34 +24,50 @@ func NewDashboardRepository(db *gorm.DB) ports.DashboardRepository {
 func (r *dashboardRepository) GetStats(ctx context.Context) (domain.DashboardStats, error) {
 	var stats domain.DashboardStats
 	db := r.db.WithContext(ctx)
+	scope := domain.AreaScopeFromContext(ctx)
 
-	if err := db.Table("residents").Where("deleted_at IS NULL AND status = 'active'").Count(&stats.TotalResidents).Error; err != nil {
-		return stats, fmt.Errorf("count residents: %w", err)
-	}
-	if err := db.Table("households").Where("deleted_at IS NULL AND status = 'active'").Count(&stats.TotalHouseholds).Error; err != nil {
-		return stats, fmt.Errorf("count households: %w", err)
-	}
-	if err := db.Table("hamlets").Where("deleted_at IS NULL AND is_active = true").Count(&stats.TotalHamlets).Error; err != nil {
-		return stats, fmt.Errorf("count hamlets: %w", err)
-	}
+	// Users count is system-wide (org management is not area-scoped).
 	if err := db.Table("users").Where("deleted_at IS NULL AND is_active = true").Count(&stats.TotalUsers).Error; err != nil {
 		return stats, fmt.Errorf("count users: %w", err)
 	}
-	if err := db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'permanent'").Count(&stats.PermanentResidences).Error; err != nil {
+
+	if scope.IsEmpty() {
+		return stats, nil
+	}
+
+	applyScope := func(q *gorm.DB, col string) *gorm.DB {
+		if !scope.FullAccess {
+			return q.Where(col+" IN ?", scope.HamletIDs)
+		}
+		return q
+	}
+
+	if err := applyScope(db.Table("residents").Where("deleted_at IS NULL AND status = 'active'"), "hamlet_id").Count(&stats.TotalResidents).Error; err != nil {
+		return stats, fmt.Errorf("count residents: %w", err)
+	}
+	if err := applyScope(db.Table("households").Where("deleted_at IS NULL AND status = 'active'"), "hamlet_id").Count(&stats.TotalHouseholds).Error; err != nil {
+		return stats, fmt.Errorf("count households: %w", err)
+	}
+	if err := applyScope(db.Table("hamlets").Where("deleted_at IS NULL AND is_active = true"), "id").Count(&stats.TotalHamlets).Error; err != nil {
+		return stats, fmt.Errorf("count hamlets: %w", err)
+	}
+	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'permanent'"), "hamlet_id").Count(&stats.PermanentResidences).Error; err != nil {
 		return stats, fmt.Errorf("count permanent residences: %w", err)
 	}
-	if err := db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary'").Count(&stats.TemporaryResidences).Error; err != nil {
+	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary'"), "hamlet_id").Count(&stats.TemporaryResidences).Error; err != nil {
 		return stats, fmt.Errorf("count temporary residences: %w", err)
 	}
-	if err := db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary_absence'").Count(&stats.TemporaryAbsences).Error; err != nil {
+	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary_absence'"), "hamlet_id").Count(&stats.TemporaryAbsences).Error; err != nil {
 		return stats, fmt.Errorf("count temporary absences: %w", err)
 	}
 
 	today := time.Now().UTC().Format("2006-01-02")
 	in30Days := time.Now().UTC().AddDate(0, 0, 30).Format("2006-01-02")
-	if err := db.Table("residences").
-		Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary' AND end_date IS NOT NULL AND end_date >= ? AND end_date <= ?", today, in30Days).
-		Count(&stats.ExpiringTemporaryResidences).Error; err != nil {
+	if err := applyScope(
+		db.Table("residences").
+			Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary' AND end_date IS NOT NULL AND end_date >= ? AND end_date <= ?", today, in30Days),
+		"hamlet_id",
+	).Count(&stats.ExpiringTemporaryResidences).Error; err != nil {
 		return stats, fmt.Errorf("count expiring temporary residences: %w", err)
 	}
 

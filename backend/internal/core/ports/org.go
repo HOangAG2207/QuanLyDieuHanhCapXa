@@ -36,8 +36,8 @@ type DepartmentService interface {
 type UserRepository interface {
 	List(ctx context.Context, filter domain.UserFilter) ([]domain.UserProfile, int64, error)
 	FindByID(ctx context.Context, id uuid.UUID) (domain.UserProfile, error)
-	Create(ctx context.Context, user domain.User, roleIDs []uuid.UUID, actorID uuid.UUID) error
-	Update(ctx context.Context, user domain.User, roleIDs []uuid.UUID, actorID uuid.UUID) error
+	Create(ctx context.Context, user domain.User, roleIDs []uuid.UUID, hamletIDs []uuid.UUID, actorID uuid.UUID) error
+	Update(ctx context.Context, user domain.User, roleIDs []uuid.UUID, hamletIDs []uuid.UUID, actorID uuid.UUID) error
 	UpdatePassword(ctx context.Context, id uuid.UUID, passwordHash string, actorID uuid.UUID, updatedAt time.Time) error
 	SoftDelete(ctx context.Context, id uuid.UUID, actorID uuid.UUID, deletedAt time.Time) error
 }

@@ -52,26 +52,28 @@ type UserFilter struct {
 
 // CreateUserInput holds data to create a user account.
 type CreateUserInput struct {
-	Username     string
-	Password     string
-	FullName     string
-	Email        *string
-	Phone        *string
-	Position     *string
-	DepartmentID *uuid.UUID
-	IsActive     bool
-	RoleIDs      []uuid.UUID
+	Username         string
+	Password         string
+	FullName         string
+	Email            *string
+	Phone            *string
+	Position         *string
+	DepartmentID     *uuid.UUID
+	IsActive         bool
+	RoleIDs          []uuid.UUID
+	ManagedHamletIDs []uuid.UUID
 }
 
 // UpdateUserInput holds data to update a user account.
 type UpdateUserInput struct {
-	FullName     string
-	Email        *string
-	Phone        *string
-	Position     *string
-	DepartmentID *uuid.UUID
-	IsActive     bool
-	RoleIDs      []uuid.UUID
+	FullName         string
+	Email            *string
+	Phone            *string
+	Position         *string
+	DepartmentID     *uuid.UUID
+	IsActive         bool
+	RoleIDs          []uuid.UUID
+	ManagedHamletIDs []uuid.UUID
 }
 
 // Permission represents an atomic RBAC permission.

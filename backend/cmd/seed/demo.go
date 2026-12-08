@@ -91,7 +91,35 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		}
 	}
 
-	// 3. Hamlets
+	// 3. Administrative Units (3 levels: Level 1 Province -> Level 2 Commune/Ward -> Level 3 Hamlets)
+	var provModel models.HamletModel
+	if err := db.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", "TINH-AG").First(&provModel).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		id, _ := uuid.NewV7()
+		provModel = models.HamletModel{
+			ID: id, Level: 1, UnitType: "province", Code: "TINH-AG", Name: "Tỉnh An Giang",
+			SortOrder: 1, IsActive: true, CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
+		}
+		if err := db.WithContext(ctx).Create(&provModel).Error; err != nil {
+			return fmt.Errorf("seed province: %w", err)
+		}
+	} else if err != nil {
+		return err
+	}
+
+	var communeModel models.HamletModel
+	if err := db.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", "PHUONG-LX").First(&communeModel).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		id, _ := uuid.NewV7()
+		communeModel = models.HamletModel{
+			ID: id, ParentID: &provModel.ID, Level: 2, UnitType: "ward", Code: "PHUONG-LX", Name: "Phường Long Xuyên",
+			SortOrder: 1, IsActive: true, CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
+		}
+		if err := db.WithContext(ctx).Create(&communeModel).Error; err != nil {
+			return fmt.Errorf("seed commune: %w", err)
+		}
+	} else if err != nil {
+		return err
+	}
+
 	hamletDefs := []struct {
 		code, name, leader, phone string
 		order                     int
@@ -108,7 +136,8 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			id, _ := uuid.NewV7()
 			m = models.HamletModel{
-				ID: id, Code: h.code, Name: h.name, LeaderName: strPtr(h.leader), LeaderPhone: strPtr(h.phone),
+				ID: id, ParentID: &communeModel.ID, Level: 3, UnitType: "hamlet",
+				Code: h.code, Name: h.name, LeaderName: strPtr(h.leader), LeaderPhone: strPtr(h.phone),
 				SortOrder: h.order, IsActive: true, CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
 			}
 			if err := db.WithContext(ctx).Create(&m).Error; err != nil {

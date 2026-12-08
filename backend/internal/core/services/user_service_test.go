@@ -35,7 +35,7 @@ func (r *fakeUserRepo) FindByID(_ context.Context, id uuid.UUID) (domain.UserPro
 	return u.ToProfile(), nil
 }
 
-func (r *fakeUserRepo) Create(_ context.Context, user domain.User, _ []uuid.UUID, _ uuid.UUID) error {
+func (r *fakeUserRepo) Create(_ context.Context, user domain.User, _ []uuid.UUID, _ []uuid.UUID, _ uuid.UUID) error {
 	for _, u := range r.users {
 		if u.Username == user.Username {
 			return domain.ErrConflict
@@ -45,7 +45,7 @@ func (r *fakeUserRepo) Create(_ context.Context, user domain.User, _ []uuid.UUID
 	return nil
 }
 
-func (r *fakeUserRepo) Update(_ context.Context, user domain.User, _ []uuid.UUID, _ uuid.UUID) error {
+func (r *fakeUserRepo) Update(_ context.Context, user domain.User, _ []uuid.UUID, _ []uuid.UUID, _ uuid.UUID) error {
 	existing := r.users[user.ID]
 	user.PasswordHash = existing.PasswordHash
 	r.users[user.ID] = user

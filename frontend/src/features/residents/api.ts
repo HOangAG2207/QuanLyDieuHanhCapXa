@@ -29,13 +29,23 @@ function buildQuery(params: Record<string, string | number | undefined>) {
 
 // ---- Hamlets & Reference Catalogs ----
 
-export function useHamlets(params: { search?: string; page: number; pageSize: number }) {
+export function useHamlets(params: {
+  search?: string
+  level?: number
+  parentId?: string
+  unscoped?: boolean
+  page: number
+  pageSize: number
+}) {
   return useQuery({
     queryKey: ['hamlets', params],
     queryFn: () =>
       apiRequest<PaginatedResponse<Hamlet>>(
         `/hamlets${buildQuery({
           search: params.search,
+          level: params.level,
+          parent_id: params.parentId,
+          unscoped: params.unscoped ? 'true' : undefined,
           page: params.page,
           page_size: params.pageSize,
         })}`,
@@ -50,6 +60,9 @@ export function useCreateHamlet() {
       apiRequest<{ data: Hamlet }>('/hamlets', {
         method: 'POST',
         body: JSON.stringify({
+          parent_id: values.level === 1 ? null : values.parent_id || null,
+          level: values.level,
+          unit_type: values.unit_type,
           code: values.code,
           name: values.name,
           leader_name: values.leader_name || null,
@@ -71,6 +84,9 @@ export function useUpdateHamlet() {
       apiRequest<{ data: Hamlet }>(`/hamlets/${id}`, {
         method: 'PUT',
         body: JSON.stringify({
+          parent_id: values.level === 1 ? null : values.parent_id || null,
+          level: values.level,
+          unit_type: values.unit_type,
           code: values.code,
           name: values.name,
           leader_name: values.leader_name || null,
@@ -124,6 +140,7 @@ export function useRelationshipTypes() {
 
 export function useResidents(params: {
   search?: string
+  hamletId?: string
   gender?: string
   status?: string
   page: number
@@ -135,6 +152,7 @@ export function useResidents(params: {
       apiRequest<PaginatedResponse<Resident>>(
         `/residents${buildQuery({
           search: params.search,
+          hamlet_id: params.hamletId,
           gender: params.gender,
           status: params.status,
           page: params.page,
@@ -146,6 +164,7 @@ export function useResidents(params: {
 
 function residentPayload(values: ResidentFormValues) {
   return {
+    hamlet_id: values.hamlet_id || null,
     personal_id: values.personal_id || null,
     full_name: values.full_name,
     date_of_birth: values.date_of_birth,
@@ -396,6 +415,7 @@ export function useDeleteResidence() {
 
 export function usePopulationChanges(params: {
   search?: string
+  hamletId?: string
   changeType?: string
   page: number
   pageSize: number
@@ -406,6 +426,7 @@ export function usePopulationChanges(params: {
       apiRequest<PaginatedResponse<PopulationChange>>(
         `/population-changes${buildQuery({
           search: params.search,
+          hamlet_id: params.hamletId,
           change_type: params.changeType,
           page: params.page,
           page_size: params.pageSize,

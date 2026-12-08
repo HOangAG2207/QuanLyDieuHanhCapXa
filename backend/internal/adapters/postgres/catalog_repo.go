@@ -25,9 +25,24 @@ func NewCatalogRepository(db *gorm.DB) ports.CatalogRepository {
 
 func (r *catalogRepository) ListHamlets(ctx context.Context, filter domain.HamletFilter) ([]domain.Hamlet, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.HamletModel{}).Where("deleted_at IS NULL")
+	if !filter.Unscoped {
+		scope := domain.AreaScopeFromContext(ctx)
+		if scope.IsEmpty() {
+			return []domain.Hamlet{}, 0, nil
+		}
+		if !scope.FullAccess {
+			q = q.Where("id IN ?", scope.HamletIDs)
+		}
+	}
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		pattern := "%" + search + "%"
 		q = q.Where("code ILIKE ? OR name ILIKE ? OR leader_name ILIKE ?", pattern, pattern, pattern)
+	}
+	if filter.Level != nil {
+		q = q.Where("level = ?", *filter.Level)
+	}
+	if filter.ParentID != nil {
+		q = q.Where("parent_id = ?", *filter.ParentID)
 	}
 	if filter.IsActive != nil {
 		q = q.Where("is_active = ?", *filter.IsActive)
@@ -45,7 +60,11 @@ func (r *catalogRepository) ListHamlets(ctx context.Context, filter domain.Hamle
 	}
 
 	var rows []models.HamletModel
-	if err := q.Order("sort_order ASC, code ASC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error; err != nil {
+	if err := q.Preload("Parent").
+		Order("level ASC, sort_order ASC, code ASC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&rows).Error; err != nil {
 		return nil, 0, fmt.Errorf("list hamlets: %w", err)
 	}
 
@@ -58,15 +77,29 @@ func (r *catalogRepository) ListHamlets(ctx context.Context, filter domain.Hamle
 
 func (r *catalogRepository) FindHamletByID(ctx context.Context, id uuid.UUID) (domain.Hamlet, error) {
 	var m models.HamletModel
-	if err := r.db.WithContext(ctx).Where("id = ? AND deleted_at IS NULL", id).First(&m).Error; err != nil {
+	if err := r.db.WithContext(ctx).Preload("Parent").Where("id = ? AND deleted_at IS NULL", id).First(&m).Error; err != nil {
 		return domain.Hamlet{}, mapDBError(err)
 	}
 	return toDomainHamlet(m), nil
 }
 
+func (r *catalogRepository) HasChildHamlets(ctx context.Context, id uuid.UUID) (bool, error) {
+	var count int64
+	if err := r.db.WithContext(ctx).
+		Model(&models.HamletModel{}).
+		Where("parent_id = ? AND deleted_at IS NULL", id).
+		Count(&count).Error; err != nil {
+		return false, fmt.Errorf("count child hamlets: %w", err)
+	}
+	return count > 0, nil
+}
+
 func (r *catalogRepository) CreateHamlet(ctx context.Context, h domain.Hamlet, actorID uuid.UUID) error {
 	m := models.HamletModel{
 		ID:          h.ID,
+		ParentID:    h.ParentID,
+		Level:       h.Level,
+		UnitType:    h.UnitType,
 		Code:        h.Code,
 		Name:        h.Name,
 		LeaderName:  h.LeaderName,
@@ -86,6 +119,9 @@ func (r *catalogRepository) UpdateHamlet(ctx context.Context, h domain.Hamlet, a
 		Model(&models.HamletModel{}).
 		Where("id = ? AND deleted_at IS NULL", h.ID).
 		Updates(map[string]any{
+			"parent_id":    h.ParentID,
+			"level":        h.Level,
+			"unit_type":    h.UnitType,
 			"code":         h.Code,
 			"name":         h.Name,
 			"leader_name":  h.LeaderName,
@@ -159,8 +195,17 @@ func (r *catalogRepository) ListRelationshipTypes(ctx context.Context) ([]domain
 }
 
 func toDomainHamlet(m models.HamletModel) domain.Hamlet {
+	var parentName *string
+	if m.Parent != nil {
+		n := m.Parent.Name
+		parentName = &n
+	}
 	return domain.Hamlet{
 		ID:          m.ID,
+		ParentID:    m.ParentID,
+		ParentName:  parentName,
+		Level:       m.Level,
+		UnitType:    m.UnitType,
 		Code:        m.Code,
 		Name:        m.Name,
 		LeaderName:  m.LeaderName,

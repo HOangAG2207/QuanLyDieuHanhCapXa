@@ -1,5 +1,9 @@
 export type Hamlet = {
   id: string
+  parent_id?: string
+  parent_name?: string
+  level: number
+  unit_type: string
   code: string
   name: string
   leader_name?: string
@@ -23,6 +27,8 @@ export type ResidentStatus = 'active' | 'deceased' | 'moved_out'
 
 export type Resident = {
   id: string
+  hamlet_id?: string
+  hamlet_name?: string
   personal_id?: string
   full_name: string
   date_of_birth: string // YYYY-MM-DD

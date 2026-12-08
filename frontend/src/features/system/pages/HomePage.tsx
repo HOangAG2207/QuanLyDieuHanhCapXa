@@ -1,3 +1,5 @@
+import { Badge } from '../../../components/ui/Badge'
+import { useAuthStore } from '../../../stores/authStore'
 import { useDashboardStats, useHealth } from '../api'
 
 function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
@@ -40,22 +42,46 @@ function StatCard({
 }
 
 export function HomePage() {
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = user?.roles.includes('admin') ?? false
+  const managedHamlets = user?.managed_hamlets ?? []
   const { data: health, isPending: healthPending, isError: healthError } = useHealth()
   const { data: stats } = useDashboardStats()
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Tổng quan địa bàn xã</h2>
-        <p className="mt-0.5 text-sm text-slate-500">
-          Thống kê nhanh dân cư – hộ gia đình – cư trú và trạng thái hoạt động của hệ thống.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">Tổng quan địa bàn</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Thống kê nhanh dân cư – hộ gia đình – cư trú theo phạm vi đơn vị quản lý và trạng thái
+            hệ thống.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-slate-500">Phạm vi thống kê:</span>
+          {isAdmin ? (
+            <Badge color="indigo" dot>
+              Toàn hệ thống
+            </Badge>
+          ) : managedHamlets.length > 0 ? (
+            managedHamlets.map((h) => (
+              <Badge key={h.id} color="blue">
+                {h.name}
+              </Badge>
+            ))
+          ) : (
+            <Badge color="amber" dot>
+              Chưa gán đơn vị
+            </Badge>
+          )}
+        </div>
       </div>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Nhân khẩu đang cư trú" value={stats?.total_residents} />
         <StatCard label="Hộ gia đình hoạt động" value={stats?.total_households} />
-        <StatCard label="Thôn / Tổ dân phố" value={stats?.total_hamlets} />
+        <StatCard label="Đơn vị địa bàn" value={stats?.total_hamlets} />
         <StatCard label="Cán bộ, công chức" value={stats?.total_users} />
       </section>
 

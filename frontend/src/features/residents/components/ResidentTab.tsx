@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
@@ -17,10 +17,12 @@ import {
   useCreateResident,
   useDeleteResident,
   useEthnicities,
+  useHamlets,
   useReligions,
   useResidents,
   useUpdateResident,
 } from '../api'
+import { buildHamletTreeList, formatHamletOptionLabel } from '../areaLevels'
 import { residentSchema, type ResidentFormValues } from '../schemas'
 import type { Gender, Resident, ResidentStatus } from '../types'
 
@@ -56,6 +58,7 @@ export function ResidentTab() {
   const canDelete = useAuthStore((s) => s.hasPermission('residents:delete'))
   const hasRowActions = canUpdate || canDelete
   const [search, setSearch] = useState('')
+  const [hamletFilter, setHamletFilter] = useState('')
   const [genderFilter, setGenderFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -67,11 +70,14 @@ export function ResidentTab() {
 
   const { data, isPending, isError } = useResidents({
     search,
+    hamletId: hamletFilter || undefined,
     gender: genderFilter || undefined,
     status: statusFilter || undefined,
     page,
     pageSize,
   })
+  const { data: hamletsData } = useHamlets({ page: 1, pageSize: 200 })
+  const hamletTree = useMemo(() => buildHamletTreeList(hamletsData?.data ?? []), [hamletsData])
   const { data: ethnicities = [] } = useEthnicities()
   const { data: religions = [] } = useReligions()
 
@@ -88,6 +94,7 @@ export function ResidentTab() {
   } = useForm<ResidentFormValues>({
     resolver: zodResolver(residentSchema),
     defaultValues: {
+      hamlet_id: '',
       personal_id: '',
       full_name: '',
       date_of_birth: '',
@@ -106,6 +113,7 @@ export function ResidentTab() {
     if (!modalOpen) return
     if (editing) {
       reset({
+        hamlet_id: editing.hamlet_id ?? '',
         personal_id: editing.personal_id ?? '',
         full_name: editing.full_name,
         date_of_birth: editing.date_of_birth,
@@ -120,6 +128,7 @@ export function ResidentTab() {
       })
     } else {
       reset({
+        hamlet_id: '',
         personal_id: '',
         full_name: '',
         date_of_birth: '',
@@ -178,7 +187,7 @@ export function ResidentTab() {
     })
   }
 
-  const hasActiveFilters = Boolean(search || genderFilter || statusFilter)
+  const hasActiveFilters = Boolean(search || hamletFilter || genderFilter || statusFilter)
 
   return (
     <div className="space-y-4">
@@ -209,6 +218,22 @@ export function ResidentTab() {
               }}
             />
           </div>
+          <select
+            aria-label="Lọc theo đơn vị địa bàn"
+            value={hamletFilter}
+            onChange={(e) => {
+              setHamletFilter(e.target.value)
+              setPage(1)
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
+          >
+            <option value="">Tất cả đơn vị địa bàn</option>
+            {hamletTree.map(({ hamlet: h, depth }) => (
+              <option key={h.id} value={h.id}>
+                {formatHamletOptionLabel(h, depth)}
+              </option>
+            ))}
+          </select>
           <select
             aria-label="Lọc giới tính"
             value={genderFilter}
@@ -242,6 +267,7 @@ export function ResidentTab() {
               type="button"
               onClick={() => {
                 setSearch('')
+                setHamletFilter('')
                 setGenderFilter('')
                 setStatusFilter('')
                 setPage(1)
@@ -385,6 +411,18 @@ export function ResidentTab() {
               Thông tin nhân thân
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select
+                label="Đơn vị địa bàn quản lý *"
+                error={errors.hamlet_id?.message}
+                {...register('hamlet_id')}
+              >
+                <option value="">-- Chọn đơn vị địa bàn --</option>
+                {hamletTree.map(({ hamlet: h, depth }) => (
+                  <option key={h.id} value={h.id}>
+                    {formatHamletOptionLabel(h, depth)}
+                  </option>
+                ))}
+              </Select>
               <Input
                 label="Số định danh / CCCD (12 số)"
                 placeholder="Để trống nếu chưa cấp"
@@ -392,13 +430,13 @@ export function ResidentTab() {
                 error={errors.personal_id?.message}
                 {...register('personal_id')}
               />
-              <Input
-                label="Họ và tên *"
-                placeholder="Nhập họ và tên đầy đủ"
-                error={errors.full_name?.message}
-                {...register('full_name')}
-              />
             </div>
+            <Input
+              label="Họ và tên *"
+              placeholder="Nhập họ và tên đầy đủ"
+              error={errors.full_name?.message}
+              {...register('full_name')}
+            />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Controller

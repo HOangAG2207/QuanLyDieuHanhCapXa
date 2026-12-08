@@ -9,10 +9,16 @@ import (
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/domain"
 )
 
+// AreaScopeResolver resolves the effective administrative unit scope for a user.
+type AreaScopeResolver interface {
+	ResolveUserScope(ctx context.Context, userID uuid.UUID) (domain.AreaScope, error)
+}
+
 // CatalogRepository is the driven port for hamlets and reference catalogs.
 type CatalogRepository interface {
 	ListHamlets(ctx context.Context, filter domain.HamletFilter) ([]domain.Hamlet, int64, error)
 	FindHamletByID(ctx context.Context, id uuid.UUID) (domain.Hamlet, error)
+	HasChildHamlets(ctx context.Context, id uuid.UUID) (bool, error)
 	CreateHamlet(ctx context.Context, hamlet domain.Hamlet, actorID uuid.UUID) error
 	UpdateHamlet(ctx context.Context, hamlet domain.Hamlet, actorID uuid.UUID) error
 	SoftDeleteHamlet(ctx context.Context, id uuid.UUID, actorID uuid.UUID, deletedAt time.Time) error

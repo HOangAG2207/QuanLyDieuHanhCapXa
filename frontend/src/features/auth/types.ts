@@ -1,3 +1,12 @@
+export type HamletSummary = {
+  id: string
+  parent_id?: string
+  level: number
+  unit_type: string
+  code: string
+  name: string
+}
+
 export type UserProfile = {
   id: string
   username: string
@@ -11,6 +20,8 @@ export type UserProfile = {
   last_login_at?: string
   roles: string[]
   permissions: string[]
+  managed_hamlet_ids?: string[]
+  managed_hamlets?: HamletSummary[]
 }
 
 export type AuthTokensResponse = {

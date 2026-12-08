@@ -88,6 +88,16 @@ type UserRoleModel struct {
 
 func (UserRoleModel) TableName() string { return "user_roles" }
 
+// UserHamletModel maps to the user_hamlets join table (multi-unit management scope).
+type UserHamletModel struct {
+	UserID     uuid.UUID  `gorm:"column:user_id;primaryKey"`
+	HamletID   uuid.UUID  `gorm:"column:hamlet_id;primaryKey"`
+	AssignedAt time.Time  `gorm:"column:assigned_at"`
+	AssignedBy *uuid.UUID `gorm:"column:assigned_by"`
+}
+
+func (UserHamletModel) TableName() string { return "user_hamlets" }
+
 // RefreshTokenModel maps to the refresh_tokens table.
 type RefreshTokenModel struct {
 	ID           uuid.UUID  `gorm:"type:uuid;primaryKey"`
