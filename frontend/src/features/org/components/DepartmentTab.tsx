@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
+import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -168,15 +169,9 @@ export function DepartmentTab() {
                     <td className="px-4 py-3 font-medium text-slate-900">{dept.name}</td>
                     <td className="px-4 py-3 text-slate-600">{dept.description ?? '—'}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          dept.is_active
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
+                      <Badge color={dept.is_active ? 'emerald' : 'red'} dot>
                         {dept.is_active ? 'Hoạt động' : 'Ngừng hoạt động'}
-                      </span>
+                      </Badge>
                     </td>
                     {hasRowActions ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">

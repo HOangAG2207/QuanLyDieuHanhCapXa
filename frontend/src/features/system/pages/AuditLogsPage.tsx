@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Pagination } from '../../../components/ui/Pagination'
 import { useAuditLogs } from '../api'
 
@@ -43,6 +44,18 @@ function formatDateTimeVN(iso: string) {
     minute: '2-digit',
     second: '2-digit',
   })
+}
+
+const actionColors: Record<string, BadgeColor> = {
+  create: 'emerald',
+  add_member: 'emerald',
+  update: 'blue',
+  delete: 'red',
+  remove_member: 'red',
+  login: 'sky',
+  logout: 'slate',
+  change_password: 'amber',
+  reset_password: 'amber',
 }
 
 export function AuditLogsPage() {
@@ -146,9 +159,9 @@ export function AuditLogsPage() {
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                      <Badge color={actionColors[log.action] ?? 'slate'} dot>
                         {actionLabels[log.action] ?? log.action}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {resourceLabels[log.resource_type] ?? log.resource_type}

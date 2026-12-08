@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
+import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -38,6 +39,12 @@ function formatDateVN(isoDate: string) {
   const parts = isoDate.split('-')
   if (parts.length !== 3) return isoDate
   return `${parts[2]}/${parts[1]}/${parts[0]}`
+}
+
+const statusColors: Record<ResidentStatus, BadgeColor> = {
+  active: 'emerald',
+  moved_out: 'amber',
+  deceased: 'slate',
 }
 
 export function ResidentTab() {
@@ -274,17 +281,9 @@ export function ResidentTab() {
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          r.status === 'active'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'moved_out'
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
+                      <Badge color={statusColors[r.status]} dot>
                         {statusLabels[r.status]}
-                      </span>
+                      </Badge>
                     </td>
                     {hasRowActions ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">

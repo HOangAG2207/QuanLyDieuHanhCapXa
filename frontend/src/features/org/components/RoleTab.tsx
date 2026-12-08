@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
+import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -322,15 +323,9 @@ export function RoleTab() {
                       </code>
                     </td>
                     <td className="px-4 py-3">
-                      {role.is_system ? (
-                        <span className="inline-flex rounded-full bg-primary-50 px-2.5 py-0.5 text-[13px] font-medium text-primary-700">
-                          Hệ thống
-                        </span>
-                      ) : (
-                        <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-[13px] font-medium text-emerald-700">
-                          Tuỳ biến
-                        </span>
-                      )}
+                      <Badge color={role.is_system ? 'indigo' : 'emerald'} dot>
+                        {role.is_system ? 'Hệ thống' : 'Tuỳ biến'}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">

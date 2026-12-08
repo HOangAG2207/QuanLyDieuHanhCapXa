@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
+import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -29,6 +30,13 @@ import {
 import type { OrgUser } from '../types'
 
 const PAGE_SIZE = 10
+
+function roleBadgeColor(code: string): BadgeColor {
+  if (code === 'admin') return 'red'
+  if (code === 'leader') return 'indigo'
+  if (code === 'officer') return 'sky'
+  return 'purple'
+}
 
 export function UserTab() {
   const currentUser = useAuthStore((s) => s.user)
@@ -278,26 +286,17 @@ export function UserTab() {
                             <span className="text-xs text-slate-400">Chưa gán</span>
                           ) : (
                             u.roles.map((code) => (
-                              <span
-                                key={code}
-                                className="rounded bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700"
-                              >
+                              <Badge key={code} color={roleBadgeColor(code)}>
                                 {roles.find((r) => r.code === code)?.name ?? code}
-                              </span>
+                              </Badge>
                             ))
                           )}
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            u.is_active
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-red-50 text-red-700'
-                          }`}
-                        >
+                        <Badge color={u.is_active ? 'emerald' : 'red'} dot>
                           {u.is_active ? 'Hoạt động' : 'Đã khoá'}
-                        </span>
+                        </Badge>
                       </td>
                       {hasRowActions ? (
                         <td className="px-4 py-3 text-right whitespace-nowrap">

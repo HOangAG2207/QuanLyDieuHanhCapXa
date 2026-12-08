@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -31,6 +32,15 @@ const changeLabels: Record<ChangeType, string> = {
 function formatDateVN(iso: string) {
   const parts = iso.split('-')
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso
+}
+
+const changeColors: Record<ChangeType, BadgeColor> = {
+  birth: 'emerald',
+  move_in: 'sky',
+  move_out: 'amber',
+  split_household: 'indigo',
+  merge_household: 'purple',
+  death: 'slate',
 }
 
 export function PopulationChangeTab() {
@@ -165,9 +175,9 @@ export function PopulationChangeTab() {
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                      <Badge color={changeColors[ch.change_type]} dot>
                         {changeLabels[ch.change_type]}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-700">
                       {ch.household_code ? <p>Hộ: {ch.household_code}</p> : null}

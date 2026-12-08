@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
+import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -272,15 +273,9 @@ export function HouseholdTab() {
                     <td className="px-4 py-3 text-slate-700">{h.head_resident_name ?? '—'}</td>
                     <td className="px-4 py-3 font-medium text-slate-800">{h.member_count}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          h.status === 'active'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
+                      <Badge color={h.status === 'active' ? 'emerald' : 'red'} dot>
                         {h.status === 'active' ? 'Đang hoạt động' : 'Đã giải thể'}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">

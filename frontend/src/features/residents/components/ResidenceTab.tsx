@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
+import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -39,6 +40,18 @@ function formatDateVN(iso?: string) {
   if (!iso) return '—'
   const parts = iso.split('-')
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso
+}
+
+const typeColors: Record<ResidenceType, BadgeColor> = {
+  permanent: 'indigo',
+  temporary: 'sky',
+  temporary_absence: 'purple',
+}
+
+const statusColors: Record<ResidenceStatus, BadgeColor> = {
+  active: 'emerald',
+  expired: 'amber',
+  cancelled: 'red',
 }
 
 export function ResidenceTab() {
@@ -257,9 +270,9 @@ export function ResidenceTab() {
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700">
+                      <Badge color={typeColors[r.residence_type]}>
                         {typeLabels[r.residence_type]}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-slate-900">{r.hamlet_name}</p>
@@ -270,17 +283,9 @@ export function ResidenceTab() {
                       {r.end_date ? <p>Đến: {formatDateVN(r.end_date)}</p> : null}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          r.status === 'active'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'expired'
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
+                      <Badge color={statusColors[r.status]} dot>
                         {statusLabels[r.status]}
-                      </span>
+                      </Badge>
                     </td>
                     {hasRowActions ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
