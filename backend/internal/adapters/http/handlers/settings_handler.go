@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -107,7 +109,7 @@ func (h *SettingsHandler) UploadLoginBackground(c *gin.Context) {
 
 	filename := fmt.Sprintf("login-bg-%s%s", id.String(), ext)
 	dst := filepath.Join(h.imageDir, filename)
-	if err := c.SaveUploadedFile(file, dst); err != nil {
+	if err := saveFileDirect(file, dst); err != nil {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể lưu tệp ảnh lên máy chủ")
 		return
 	}
@@ -140,4 +142,24 @@ func (h *SettingsHandler) ServeImage(c *gin.Context) {
 
 	c.Header("Cache-Control", "public, max-age=86400")
 	c.File(fullPath)
+}
+
+// saveFileDirect writes an uploaded multipart file without calling os.Chmod on
+// the parent directory (Gin v1.12's SaveUploadedFile calls os.Chmod on dir,
+// which fails with EPERM on Docker bind mounts owned by root).
+func saveFileDirect(file *multipart.FileHeader, dst string) error {
+	src, err := file.Open()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = src.Close() }()
+
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = out.Close() }()
+
+	_, err = io.Copy(out, src)
+	return err
 }

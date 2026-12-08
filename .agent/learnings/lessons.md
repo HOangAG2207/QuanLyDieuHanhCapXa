@@ -44,3 +44,9 @@ Mẫu:
 
 ## L-005: create-vite v9 mặc định dùng oxlint (không phải ESLint)  (2026-12-08)
 - `npm run lint` = `oxlint`, cấu hình ở `frontend/.oxlintrc.json`. TS 7 - đã thêm `"strict": true` tường minh.
+
+## L-006: `c.SaveUploadedFile` của Gin v1.12.0 lỗi EPERM trên Docker bind mount  (2026-12-09)
+- Vấn đề: `POST /api/v1/settings/login-background` trả 500 dù container user `app` ghi được vào `/app/storage/image`.
+- Nguyên nhân: Gin v1.12.0 gọi `os.Chmod(dir, 0750)` bên trong `c.SaveUploadedFile`; thư mục bind mount từ Windows thuộc quyền `root`, user `app` (UID 1000) không được `chmod` nên thất bại.
+- Cách xử lý: ghi file trực tiếp bằng `file.Open()` + `os.Create(dst)` + `io.Copy` thay vì `c.SaveUploadedFile`.
+- Áp dụng cho: mọi endpoint upload file lưu vào Docker bind mount.

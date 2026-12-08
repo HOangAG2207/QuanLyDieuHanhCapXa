@@ -63,16 +63,17 @@ export function LoginPage() {
       className="relative flex min-h-full items-center justify-center bg-slate-900 bg-cover bg-center px-4 py-10"
       style={{ backgroundImage: `url("${bgImageUrl}")` }}
     >
-      {/* Subtle dark overlay so info text and login card stay legible */}
-      <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]" />
+      {/* Subtle dark overlay for contrast */}
+      <div className="absolute inset-0 bg-slate-950/45" />
 
-      <div className="relative z-10 w-full max-w-5xl space-y-8">
+      {/* Frosted glass container wrapping both form & system info */}
+      <div className="relative z-10 w-full max-w-4xl rounded-3xl border border-white/25 bg-white/15 p-6 shadow-2xl backdrop-blur-xl sm:p-8 lg:p-10">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           {/* Left: Login Form Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-white/20 bg-white/95 p-8 shadow-2xl backdrop-blur-md">
-              <div className="mb-6">
-                <h2 className="text-xl font-bold text-slate-900">Đăng nhập hệ thống</h2>
+          <div className="lg:col-span-6">
+            <div className="rounded-2xl border border-white/40 bg-white/90 p-7 shadow-lg backdrop-blur-md">
+              <div className="mb-5">
+                <h2 className="text-lg font-bold text-slate-900">Đăng nhập hệ thống</h2>
                 <p className="mt-1 text-sm text-slate-500">
                   Nhập tài khoản cán bộ, công chức để tiếp tục
                 </p>
@@ -114,20 +115,20 @@ export function LoginPage() {
           </div>
 
           {/* Right: System Information */}
-          <div className="space-y-4 text-white lg:col-span-7 lg:pl-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-medium tracking-wide text-blue-100 backdrop-blur-sm">
+          <div className="space-y-3 text-white lg:col-span-6 lg:pl-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-medium text-blue-50 backdrop-blur-sm">
               <span className="size-2 rounded-full bg-emerald-400" />
               {siteSubtitle}
             </div>
 
-            <h1 className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-5xl">
+            <h1 className="text-xl leading-snug font-bold tracking-tight sm:text-2xl">
               {siteTitle}
             </h1>
           </div>
         </div>
 
-        {/* Footer note spanning under both form and info */}
-        <p className="border-t border-white/15 pt-4 text-center text-xs text-slate-200/85">
+        {/* Footer note spanning under both form and info inside glass container */}
+        <p className="mt-6 border-t border-white/20 pt-4 text-center text-xs text-white/85">
           Hệ thống chỉ dành cho cán bộ, công chức được cấp tài khoản. Mọi thao tác đều được ghi nhận
           nhật ký kiểm toán.
         </p>
