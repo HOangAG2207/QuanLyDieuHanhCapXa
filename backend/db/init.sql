@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Hệ thống quản lý điều hành cấp xã - Schema giai đoạn 1 (PostgreSQL 17)
--- Gồm 17 bảng:
---   A. Tổ chức, Người dùng & Phân quyền (8 bảng)
+-- Gồm 18 bảng:
+--   A. Tổ chức, Người dùng & Phân quyền (9 bảng, gồm system_settings)
 --   B. Danh mục dùng chung (4 bảng)
 --   C. Dân cư - Hộ gia đình - Cư trú (5 bảng)
 -- Script idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING), an toàn khi chạy lại.
@@ -122,6 +122,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_id ON audit_logs (actor_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_resource ON audit_logs (resource_type, resource_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS system_settings (
+    key        varchar(100) PRIMARY KEY,
+    value      text         NOT NULL,
+    updated_at timestamptz  NOT NULL DEFAULT now(),
+    updated_by uuid         REFERENCES users (id)
+);
 
 -- -----------------------------------------------------------------------------
 -- B. DANH MỤC DÙNG CHUNG
@@ -364,5 +371,14 @@ INSERT INTO religions (id, code, name) VALUES
     ('019b0000-0004-7000-8000-000000000006', 'hoahao',       'Phật giáo Hoà Hảo'),
     ('019b0000-0004-7000-8000-000000000007', 'islam',        'Hồi giáo')
 ON CONFLICT (code) DO NOTHING;
+
+-- Default system branding & login background settings
+INSERT INTO system_settings (key, value) VALUES
+    ('site_title',       'Hệ thống quản lý điều hành cấp xã'),
+    ('site_subtitle',    'Ủy ban nhân dân cấp xã — Cổng điều hành nội bộ'),
+    ('site_description', 'Hỗ trợ quản lý dân cư, hộ gia đình, đăng ký cư trú theo Luật Cư trú 2020 và quản lý tổ chức bộ máy, phân quyền cán bộ cấp xã.'),
+    ('login_bg_mode',    'fixed'),
+    ('login_bg_image',   '/api/v1/storage/image/default-login-bg.svg')
+ON CONFLICT (key) DO NOTHING;
 
 COMMIT;

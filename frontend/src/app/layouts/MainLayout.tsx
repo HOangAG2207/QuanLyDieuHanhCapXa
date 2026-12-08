@@ -7,6 +7,7 @@ type NavItem = {
   to: string
   label: string
   permission?: string
+  role?: string
   disabled?: boolean
 }
 
@@ -15,6 +16,7 @@ const navItems: NavItem[] = [
   { to: '/residents', label: 'Dân cư - Hộ gia đình', permission: 'residents:read' },
   { to: '/users', label: 'Người dùng - Phân quyền', permission: 'users:read' },
   { to: '/audit-logs', label: 'Nhật ký hệ thống', permission: 'audit_logs:read' },
+  { to: '/settings', label: 'Cấu hình giao diện', role: 'admin' },
 ]
 
 export function MainLayout() {
@@ -24,7 +26,9 @@ export function MainLayout() {
   const logoutMutation = useLogout()
 
   const visibleNavItems = navItems.filter(
-    (item) => !item.permission || hasPermission(item.permission),
+    (item) =>
+      (!item.permission || hasPermission(item.permission)) &&
+      (!item.role || (user?.roles.includes(item.role) ?? false)),
   )
 
   const handleLogout = () => {

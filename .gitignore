@@ -14,6 +14,10 @@ backend/tmp/
 node_modules/
 frontend/dist/
 
+# Uploaded media (keep default assets)
+storage/image/*
+!storage/image/default-login-bg.svg
+
 # Editors / OS
 .vscode/*
 !.vscode/extensions.json

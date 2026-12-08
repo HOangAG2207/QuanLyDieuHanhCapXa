@@ -25,3 +25,13 @@ export type AuditLogItem = {
   ip_address?: string
   created_at: string
 }
+
+export type LoginBgMode = 'fixed' | 'custom'
+
+export type BrandingSettings = {
+  site_title: string
+  site_subtitle: string
+  site_description: string
+  login_bg_mode: LoginBgMode
+  login_bg_image: string
+}

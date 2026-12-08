@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2547"/>
+      <stop offset="50%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="25%" cy="30%" r="55%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="80%" cy="75%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#glow1)"/>
+  <rect width="1920" height="1080" fill="url(#glow2)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="1.5">
+    <circle cx="320" cy="240" r="360"/>
+    <circle cx="320" cy="240" r="520"/>
+    <circle cx="1640" cy="860" r="420"/>
+    <circle cx="1640" cy="860" r="620"/>
+  </g>
+  <path d="M0 860 Q480 740 960 820 T1920 770 L1920 1080 L0 1080 Z" fill="#0f172a" fill-opacity="0.35"/>
+  <path d="M0 940 Q520 850 1080 920 T1920 880 L1920 1080 L0 1080 Z" fill="#020617" fill-opacity="0.45"/>
+</svg>

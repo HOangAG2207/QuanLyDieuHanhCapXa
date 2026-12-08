@@ -16,6 +16,7 @@ type Config struct {
 	JWTSecret       string
 	JWTAccessTTL    time.Duration
 	JWTRefreshTTL   time.Duration
+	StorageDir      string
 	ShutdownTimeout time.Duration
 }
 
@@ -37,6 +38,7 @@ func Load() (Config, error) {
 		JWTSecret:       os.Getenv("JWT_SECRET"),
 		JWTAccessTTL:    accessTTL,
 		JWTRefreshTTL:   refreshTTL,
+		StorageDir:      getEnv("STORAGE_DIR", "../storage"),
 		ShutdownTimeout: 10 * time.Second,
 	}
 	if cfg.DatabaseURL == "" {

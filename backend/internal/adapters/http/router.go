@@ -24,6 +24,7 @@ type Handlers struct {
 	Households  *handlers.HouseholdHandler
 	Residences  *handlers.ResidenceHandler
 	Dashboard   *handlers.DashboardHandler
+	Settings    *handlers.SettingsHandler
 }
 
 // NewRouter builds the Gin engine and registers routes.
@@ -33,6 +34,8 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 
 	v1 := r.Group("/api/v1")
 	v1.GET("/health", h.Health.Check)
+	v1.GET("/settings/public", h.Settings.Public)
+	v1.GET("/storage/image/:filename", h.Settings.ServeImage)
 
 	authGroup := v1.Group("/auth")
 	{
@@ -121,6 +124,12 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 
 		protected.GET("/dashboard/stats", h.Dashboard.Stats)
 		protected.GET("/audit-logs", middleware.RequirePermission("audit_logs:read"), h.Dashboard.ListAuditLogs)
+
+		adminSettings := protected.Group("/settings", middleware.RequireRole("admin"))
+		{
+			adminSettings.PUT("/branding", h.Settings.UpdateBranding)
+			adminSettings.POST("/login-background", h.Settings.UploadLoginBackground)
+		}
 	}
 
 	return r

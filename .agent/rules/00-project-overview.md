@@ -38,6 +38,7 @@ QuanLyDieuHanhXa/
 ├── .agent/            # rules, workflows, skills, learnings cho AI agent
 ├── backend/           # Go + Gin - module github.com/HOangAG2207/QuanLyDieuHanhCapXa
 ├── frontend/          # React + Vite + TS + Tailwind v4 (nginx khi chạy docker)
+├── storage/image/     # ảnh tải lên (mount vào backend /app/storage, có ảnh nền mặc định)
 ├── docker/            # docker-compose.yml, backend.Dockerfile, frontend.Dockerfile, nginx.conf
 ├── docs/              # tài liệu nghiệp vụ, kiến trúc
 ├── .env.example

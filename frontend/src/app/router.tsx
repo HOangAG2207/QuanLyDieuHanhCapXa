@@ -5,6 +5,7 @@ import { OrgManagementPage } from '../features/org/pages/OrgManagementPage'
 import { ResidentsPage } from '../features/residents/pages/ResidentsPage'
 import { AuditLogsPage } from '../features/system/pages/AuditLogsPage'
 import { HomePage } from '../features/system/pages/HomePage'
+import { SettingsPage } from '../features/system/pages/SettingsPage'
 import { MainLayout } from './layouts/MainLayout'
 import { NotFoundPage } from './NotFoundPage'
 import { ProtectedRoute } from './ProtectedRoute'
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
           { path: 'residents', element: <ResidentsPage /> },
           { path: 'users', element: <OrgManagementPage /> },
           { path: 'audit-logs', element: <AuditLogsPage /> },
+          { path: 'settings', element: <SettingsPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },

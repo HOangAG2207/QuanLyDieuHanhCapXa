@@ -60,6 +60,7 @@ func run(logger *slog.Logger) error {
 	householdRepo := postgres.NewHouseholdRepository(db.Gorm)
 	residenceRepo := postgres.NewResidenceRepository(db.Gorm)
 	dashboardRepo := postgres.NewDashboardRepository(db.Gorm)
+	settingsRepo := postgres.NewSettingsRepository(db.Gorm)
 	hasher := password.NewHasher()
 	tokenMgr := jwt.NewManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 
@@ -74,6 +75,7 @@ func run(logger *slog.Logger) error {
 	householdSvc := services.NewHouseholdService(householdRepo, auditRepo)
 	residenceSvc := services.NewResidenceService(residenceRepo, auditRepo)
 	dashboardSvc := services.NewDashboardService(dashboardRepo)
+	settingsSvc := services.NewSettingsService(settingsRepo, auditRepo)
 
 	// Driving adapter (HTTP)
 	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
@@ -88,6 +90,7 @@ func run(logger *slog.Logger) error {
 		Households:  handlers.NewHouseholdHandler(householdSvc),
 		Residences:  handlers.NewResidenceHandler(residenceSvc),
 		Dashboard:   handlers.NewDashboardHandler(dashboardSvc),
+		Settings:    handlers.NewSettingsHandler(settingsSvc, cfg.StorageDir),
 	})
 
 	srv := &http.Server{

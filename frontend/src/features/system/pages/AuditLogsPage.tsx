@@ -13,6 +13,7 @@ const resourceLabels: Record<string, string> = {
   household: 'Hộ gia đình',
   residence: 'Cư trú',
   population_change: 'Biến động dân cư',
+  system_settings: 'Cấu hình hệ thống',
 }
 
 const actionLabels: Record<string, string> = {
@@ -24,6 +25,8 @@ const actionLabels: Record<string, string> = {
   reset_password: 'Đặt lại mật khẩu',
   change_password: 'Đổi mật khẩu',
   update_profile: 'Cập nhật hồ sơ cá nhân',
+  update_branding: 'Cập nhật giao diện đăng nhập',
+  upload_login_bg: 'Tải ảnh nền đăng nhập',
   add_member: 'Thêm thành viên hộ',
   remove_member: 'Rời hộ',
 }

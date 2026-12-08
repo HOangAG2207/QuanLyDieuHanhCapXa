@@ -1,7 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/apiClient'
 import type { PaginatedResponse } from '../org/types'
-import type { AuditLogItem, DashboardStats, HealthStatus } from './types'
+import type {
+  AuditLogItem,
+  BrandingSettings,
+  DashboardStats,
+  HealthStatus,
+  LoginBgMode,
+} from './types'
 
 export function useHealth() {
   return useQuery({
@@ -33,5 +39,55 @@ export function useAuditLogs(params: {
   return useQuery({
     queryKey: ['system', 'audit-logs', params],
     queryFn: () => apiRequest<PaginatedResponse<AuditLogItem>>(`/audit-logs?${qs.toString()}`),
+  })
+}
+
+export function usePublicSettings() {
+  return useQuery({
+    queryKey: ['system', 'public-settings'],
+    queryFn: async () =>
+      (await apiRequest<{ data: BrandingSettings }>('/settings/public', { skipAuthRefresh: true }))
+        .data,
+    staleTime: 60_000,
+  })
+}
+
+export function useUpdateBranding() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (values: {
+      site_title: string
+      site_subtitle: string
+      site_description: string
+      login_bg_mode: LoginBgMode
+    }) =>
+      (
+        await apiRequest<{ data: BrandingSettings }>('/settings/branding', {
+          method: 'PUT',
+          body: JSON.stringify(values),
+        })
+      ).data,
+    onSuccess: (data) => {
+      qc.setQueryData(['system', 'public-settings'], data)
+    },
+  })
+}
+
+export function useUploadLoginBackground() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData()
+      formData.append('file', file)
+      return (
+        await apiRequest<{ data: BrandingSettings }>('/settings/login-background', {
+          method: 'POST',
+          body: formData,
+        })
+      ).data
+    },
+    onSuccess: (data) => {
+      qc.setQueryData(['system', 'public-settings'], data)
+    },
   })
 }
