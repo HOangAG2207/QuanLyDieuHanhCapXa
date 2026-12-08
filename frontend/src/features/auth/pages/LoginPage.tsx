@@ -12,7 +12,7 @@ import { loginSchema, type LoginFormValues } from '../schemas'
 type LocationState = { from?: { pathname?: string } } | null
 
 const DEFAULT_BG_URL = '/api/v1/storage/image/default-login-bg.svg'
-const DEFAULT_LOGO_URL = '/api/v1/storage/image/default-company-logo.svg'
+const DEFAULT_LOGO_URL = '/api/v1/storage/company/aggdxcenter-logo.png'
 const APP_VERSION = 'v1.0.0'
 
 export function LoginPage() {
@@ -64,7 +64,7 @@ export function LoginPage() {
   const communePhone = settings?.commune_phone ?? ''
   const communeEmail = settings?.commune_email ?? ''
 
-  const companyName = settings?.company_name ?? 'Đơn vị phát triển phần mềm'
+  const companyName = settings?.company_name ?? 'Trung tâm Chuyển đổi số An Giang'
   const companyHotline = settings?.company_hotline ?? ''
   const companyWebsite = settings?.company_website ?? ''
   const companyLogo = settings?.company_logo || DEFAULT_LOGO_URL
@@ -115,23 +115,26 @@ export function LoginPage() {
                 </div>
               </div>
 
-              {/* Bottom: Software company info + logo */}
-              <div className="flex items-center gap-4 rounded-xl border border-white/20 bg-black/20 p-3.5 backdrop-blur-xs">
+              {/* Bottom: Software company info + horizontal logo on clean light surface */}
+              <div className="space-y-2.5 rounded-xl border border-white/50 bg-white/95 px-4 py-3.5 shadow-md">
+                <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                  Đơn vị phát triển & hỗ trợ kỹ thuật
+                </p>
                 <img
                   src={companyLogo}
                   alt={companyName}
-                  className="size-13 shrink-0 rounded-xl border border-white/25 bg-white/90 object-contain p-1.5 shadow-sm"
+                  className="h-10 w-auto max-w-full object-contain sm:h-11"
                 />
-                <div className="min-w-0 space-y-0.5 text-sm">
-                  <p className="text-[11px] font-semibold tracking-wider text-blue-200 uppercase">
-                    Đơn vị phát triển phần mềm
-                  </p>
-                  <p className="truncate font-semibold text-white">{companyName}</p>
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-white/80">
-                    {companyHotline ? <span>Hỗ trợ: {companyHotline}</span> : null}
+                {companyHotline || companyWebsite ? (
+                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 border-t border-slate-200/80 pt-2 text-xs text-slate-600">
+                    {companyHotline ? (
+                      <span>
+                        Hotline: <strong className="text-slate-800">{companyHotline}</strong>
+                      </span>
+                    ) : null}
                     {companyWebsite ? <span>{companyWebsite}</span> : null}
                   </div>
-                </div>
+                ) : null}
               </div>
             </div>
 

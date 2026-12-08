@@ -30,17 +30,19 @@ var allowedImageExt = map[string]bool{
 }
 
 // SettingsHandler serves public branding settings, admin branding updates,
-// background image uploads, and static image serving from storage/image.
+// background image & company logo uploads, and static file serving from storage/.
 type SettingsHandler struct {
-	svc      ports.SettingsService
-	imageDir string
+	svc        ports.SettingsService
+	imageDir   string
+	companyDir string
 }
 
 // NewSettingsHandler creates a SettingsHandler.
 func NewSettingsHandler(svc ports.SettingsService, storageDir string) *SettingsHandler {
 	return &SettingsHandler{
-		svc:      svc,
-		imageDir: filepath.Join(storageDir, "image"),
+		svc:        svc,
+		imageDir:   filepath.Join(storageDir, "image"),
+		companyDir: filepath.Join(storageDir, "company"),
 	}
 }
 
@@ -150,8 +152,8 @@ func (h *SettingsHandler) UploadCompanyLogo(c *gin.Context) {
 		return
 	}
 
-	if err := os.MkdirAll(h.imageDir, 0o755); err != nil {
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể tạo thư mục lưu ảnh")
+	if err := os.MkdirAll(h.companyDir, 0o755); err != nil {
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể tạo thư mục lưu logo")
 		return
 	}
 
@@ -162,13 +164,13 @@ func (h *SettingsHandler) UploadCompanyLogo(c *gin.Context) {
 	}
 
 	filename := fmt.Sprintf("company-logo-%s%s", id.String(), ext)
-	dst := filepath.Join(h.imageDir, filename)
+	dst := filepath.Join(h.companyDir, filename)
 	if err := saveFileDirect(file, dst); err != nil {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể lưu tệp logo lên máy chủ")
 		return
 	}
 
-	logoURL := "/api/v1/storage/image/" + filename
+	logoURL := "/api/v1/storage/company/" + filename
 	claims, _ := middleware.GetAuthClaims(c)
 	updated, err := h.svc.SetCompanyLogo(c.Request.Context(), logoURL, claims.UserID, c.ClientIP())
 	if err != nil {
@@ -181,13 +183,22 @@ func (h *SettingsHandler) UploadCompanyLogo(c *gin.Context) {
 
 // ServeImage handles GET /api/v1/storage/image/:filename (public).
 func (h *SettingsHandler) ServeImage(c *gin.Context) {
+	serveStaticFile(c, h.imageDir)
+}
+
+// ServeCompanyAsset handles GET /api/v1/storage/company/:filename (public).
+func (h *SettingsHandler) ServeCompanyAsset(c *gin.Context) {
+	serveStaticFile(c, h.companyDir)
+}
+
+func serveStaticFile(c *gin.Context, dir string) {
 	cleanName := filepath.Base(c.Param("filename"))
 	if cleanName == "." || cleanName == "/" || cleanName == "" || strings.Contains(cleanName, "..") {
 		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Tên tệp không hợp lệ")
 		return
 	}
 
-	fullPath := filepath.Join(h.imageDir, cleanName)
+	fullPath := filepath.Join(dir, cleanName)
 	info, err := os.Stat(fullPath)
 	if err != nil || info.IsDir() {
 		response.Error(c, http.StatusNotFound, "NOT_FOUND", "Không tìm thấy tệp ảnh")

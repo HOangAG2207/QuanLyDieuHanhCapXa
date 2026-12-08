@@ -78,7 +78,7 @@
   - Tạo `storage/image/default-login-bg.svg` (cùng cấp `frontend/`), mount `../storage:/app/storage` vào container `backend`, tăng `client_max_body_size 10m` trong `docker/nginx.conf`.
   - Thêm bảng `system_settings` vào `backend/db/init.sql` (nạp vào PostgreSQL đang chạy, tổng 18 bảng).
   - Backend: `GET /api/v1/settings/public`, `GET /api/v1/storage/image/:filename`, và API chỉ dành cho vai trò `admin` (`middleware.RequireRole("admin")`): `PUT /api/v1/settings/branding`, `POST /api/v1/settings/login-background` (JPG/PNG/WebP <= 5MB).
-  - Frontend: `LoginPage.tsx` khung kính trong suốt hơi mờ (`bg-white/10 backdrop-blur-md`; trái trên: dòng đơn vị + tiêu đề `text-2xl sm:text-3xl` + thông tin xã thoáng không viền bao; trái dưới: thông tin công ty phát triển phần mềm kèm logo; phải: form đăng nhập; ngoài khung bên dưới: thông tin phiên bản `v1.0.0`); trang `SettingsPage.tsx` (`/settings`) cho `admin` sửa toàn bộ thông tin, tải ảnh nền và tải logo công ty (`POST /api/v1/settings/company-logo`, lưu trong `storage/image/`).
+  - Frontend: `LoginPage.tsx` khung kính trong suốt hơi mờ (`bg-white/10 backdrop-blur-md`; trái trên: dòng đơn vị + tiêu đề `text-2xl sm:text-3xl` + thông tin xã thoáng không viền bao; trái dưới: khối nền sáng gọn cho logo ngang `storage/company/aggdxcenter-logo.png` — Trung tâm Chuyển đổi số An Giang kèm hotline/website; phải: form đăng nhập; ngoài khung bên dưới: thông tin phiên bản `v1.0.0`); trang `SettingsPage.tsx` (`/settings`) cho `admin` sửa toàn bộ thông tin, tải ảnh nền (`storage/image/`) và tải logo công ty (`POST /api/v1/settings/company-logo`, lưu trong `storage/company/`).
 
 ## Đang làm
 - (trống)

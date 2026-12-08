@@ -53,7 +53,7 @@ func (s *settingsService) GetBranding(ctx context.Context) (domain.BrandingSetti
 		CommuneAddress:  fallbackStr(raw[domain.SettingKeyCommuneAddress], "Trụ sở UBND xã"),
 		CommunePhone:    fallbackStr(raw[domain.SettingKeyCommunePhone], "0297 000 0000"),
 		CommuneEmail:    fallbackStr(raw[domain.SettingKeyCommuneEmail], "ubnd@xa.gov.vn"),
-		CompanyName:     fallbackStr(raw[domain.SettingKeyCompanyName], "Đơn vị phát triển phần mềm"),
+		CompanyName:     fallbackStr(raw[domain.SettingKeyCompanyName], "Trung tâm Chuyển đổi số An Giang"),
 		CompanyHotline:  fallbackStr(raw[domain.SettingKeyCompanyHotline], "1900 0000"),
 		CompanyWebsite:  fallbackStr(raw[domain.SettingKeyCompanyWebsite], "https://example.vn"),
 		CompanyLogo:     fallbackStr(raw[domain.SettingKeyCompanyLogo], domain.DefaultCompanyLogo),

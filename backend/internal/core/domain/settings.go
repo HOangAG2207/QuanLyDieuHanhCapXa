@@ -5,7 +5,7 @@ const (
 	LoginBgModeCustom = "custom"
 
 	DefaultLoginBgImage = "/api/v1/storage/image/default-login-bg.svg"
-	DefaultCompanyLogo  = "/api/v1/storage/image/default-company-logo.svg"
+	DefaultCompanyLogo  = "/api/v1/storage/company/aggdxcenter-logo.png"
 
 	SettingKeySiteTitle       = "site_title"
 	SettingKeySiteSubtitle    = "site_subtitle"

@@ -17,7 +17,8 @@ frontend/dist/
 # Uploaded media (keep default assets)
 storage/image/*
 !storage/image/default-login-bg.svg
-!storage/image/default-company-logo.svg
+storage/company/*
+!storage/company/aggdxcenter-logo.png
 
 # Editors / OS
 .vscode/*

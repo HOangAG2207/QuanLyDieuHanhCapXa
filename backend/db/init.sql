@@ -383,10 +383,10 @@ INSERT INTO system_settings (key, value) VALUES
     ('commune_address',  'Trụ sở UBND xã (cập nhật trong Cấu hình giao diện)'),
     ('commune_phone',    '0297 000 0000'),
     ('commune_email',    'ubnd@xa.gov.vn'),
-    ('company_name',     'Đơn vị phát triển phần mềm'),
+    ('company_name',     'Trung tâm Chuyển đổi số An Giang'),
     ('company_hotline',  '1900 0000'),
     ('company_website',  'https://example.vn'),
-    ('company_logo',     '/api/v1/storage/image/default-company-logo.svg')
+    ('company_logo',     '/api/v1/storage/company/aggdxcenter-logo.png')
 ON CONFLICT (key) DO NOTHING;
 
 COMMIT;

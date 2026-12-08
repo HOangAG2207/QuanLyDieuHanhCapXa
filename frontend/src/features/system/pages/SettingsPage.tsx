@@ -14,7 +14,7 @@ import {
 } from '../api'
 
 const DEFAULT_BG_URL = '/api/v1/storage/image/default-login-bg.svg'
-const DEFAULT_LOGO_URL = '/api/v1/storage/image/default-company-logo.svg'
+const DEFAULT_LOGO_URL = '/api/v1/storage/company/aggdxcenter-logo.png'
 
 const brandingSchema = z.object({
   site_title: z.string().trim().min(2, 'Tiêu đề tối thiểu 2 ký tự').max(200),
@@ -126,7 +126,7 @@ export function SettingsPage() {
     setMsg(null)
     uploadLogoMutation.mutate(file, {
       onSuccess: () => {
-        setMsg({ type: 'ok', text: 'Tải logo công ty lên storage/image thành công.' })
+        setMsg({ type: 'ok', text: 'Tải logo công ty lên storage/company thành công.' })
         e.target.value = ''
       },
       onError: (err) => {
@@ -211,15 +211,17 @@ export function SettingsPage() {
       <section className="rounded-lg border border-slate-200 bg-white p-6">
         <h3 className="mb-3 text-base font-semibold text-slate-900">Logo công ty phát triển phần mềm</h3>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <img
-              src={previewLogo}
-              alt="Logo công ty"
-              className="size-16 rounded-xl border border-slate-200 bg-slate-50 object-contain p-1.5"
-            />
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+              <img
+                src={previewLogo}
+                alt="Logo công ty"
+                className="h-11 w-auto max-w-[280px] object-contain"
+              />
+            </div>
             <div className="text-xs text-slate-500">
               <p>Hiển thị ở góc dưới bên trái khung kính trên trang đăng nhập.</p>
-              <p className="mt-0.5">Hỗ trợ PNG, JPG, WebP, SVG (tối đa 5MB).</p>
+              <p className="mt-0.5">Lưu tại <code>storage/company/</code>. Hỗ trợ PNG, JPG, WebP, SVG (tối đa 5MB).</p>
             </div>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">
