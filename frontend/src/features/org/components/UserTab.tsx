@@ -8,6 +8,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import {
   useCreateUser,
   useDeleteUser,
@@ -45,7 +46,6 @@ export function UserTab() {
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<OrgUser | null>(null)
   const [resettingUser, setResettingUser] = useState<OrgUser | null>(null)
-  const [modalError, setModalError] = useState<string | null>(null)
 
   const { data, isPending, isError } = useUsers({
     search,
@@ -111,7 +111,6 @@ export function UserTab() {
   }, [editing, roles, editForm])
 
   const openCreate = () => {
-    setModalError(null)
     createForm.reset({
       username: '',
       password: '',
@@ -127,39 +126,43 @@ export function UserTab() {
   }
 
   const handleCreate = (values: CreateUserFormValues) => {
-    setModalError(null)
     createMutation.mutate(values, {
-      onSuccess: () => setCreateOpen(false),
+      onSuccess: () => {
+        toast.success(`Đã tạo tài khoản "${values.username}".`)
+        setCreateOpen(false)
+      },
       onError: (err) =>
-        setModalError(err instanceof ApiError ? err.message : 'Tạo tài khoản thất bại'),
+        toast.error(err instanceof ApiError ? err.message : 'Tạo tài khoản thất bại'),
     })
   }
 
   const handleUpdate = (values: UpdateUserFormValues) => {
     if (!editing) return
-    setModalError(null)
     updateMutation.mutate(
       { id: editing.id, values },
       {
-        onSuccess: () => setEditing(null),
+        onSuccess: () => {
+          toast.success(`Đã cập nhật tài khoản "${editing.username}".`)
+          setEditing(null)
+        },
         onError: (err) =>
-          setModalError(err instanceof ApiError ? err.message : 'Cập nhật tài khoản thất bại'),
+          toast.error(err instanceof ApiError ? err.message : 'Cập nhật tài khoản thất bại'),
       },
     )
   }
 
   const handleResetPassword = (values: ResetPasswordFormValues) => {
     if (!resettingUser) return
-    setModalError(null)
     resetPwdMutation.mutate(
       { id: resettingUser.id, values },
       {
         onSuccess: () => {
+          toast.success(`Đã đặt lại mật khẩu cho "${resettingUser.username}".`)
           setResettingUser(null)
           pwdForm.reset({ new_password: '' })
         },
         onError: (err) =>
-          setModalError(err instanceof ApiError ? err.message : 'Đặt lại mật khẩu thất bại'),
+          toast.error(err instanceof ApiError ? err.message : 'Đặt lại mật khẩu thất bại'),
       },
     )
   }
@@ -169,8 +172,9 @@ export function UserTab() {
       return
     }
     deleteMutation.mutate(user.id, {
+      onSuccess: () => toast.success(`Đã xoá tài khoản "${user.username}".`),
       onError: (err) =>
-        window.alert(err instanceof ApiError ? err.message : 'Xoá người dùng thất bại'),
+        toast.error(err instanceof ApiError ? err.message : 'Xoá người dùng thất bại'),
     })
   }
 
@@ -302,10 +306,7 @@ export function UserTab() {
                               <ActionIconButton
                                 icon="edit"
                                 label="Sửa thông tin cán bộ"
-                                onClick={() => {
-                                  setModalError(null)
-                                  setEditing(u)
-                                }}
+                                onClick={() => setEditing(u)}
                               />
                             ) : null}
                             {canResetPassword ? (
@@ -313,7 +314,6 @@ export function UserTab() {
                                 icon="key"
                                 label="Đặt lại mật khẩu"
                                 onClick={() => {
-                                  setModalError(null)
                                   pwdForm.reset({ new_password: '' })
                                   setResettingUser(u)
                                 }}
@@ -349,11 +349,6 @@ export function UserTab() {
 
       {/* Create user modal */}
       <Modal open={createOpen} title="Thêm tài khoản cán bộ" onClose={() => setCreateOpen(false)}>
-        {modalError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {modalError}
-          </div>
-        ) : null}
         <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-3.5" noValidate>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Input
@@ -450,11 +445,6 @@ export function UserTab() {
         title={editing ? `Cập nhật: ${editing.username}` : 'Cập nhật cán bộ'}
         onClose={() => setEditing(null)}
       >
-        {modalError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {modalError}
-          </div>
-        ) : null}
         <form onSubmit={editForm.handleSubmit(handleUpdate)} className="space-y-3.5" noValidate>
           <Input
             label="Họ và tên *"
@@ -537,11 +527,6 @@ export function UserTab() {
         title={resettingUser ? `Đặt lại mật khẩu: ${resettingUser.username}` : 'Đặt lại mật khẩu'}
         onClose={() => setResettingUser(null)}
       >
-        {modalError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {modalError}
-          </div>
-        ) : null}
         <form onSubmit={pwdForm.handleSubmit(handleResetPassword)} className="space-y-4" noValidate>
           <Input
             label="Mật khẩu mới *"

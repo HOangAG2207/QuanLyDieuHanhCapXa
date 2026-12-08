@@ -5,6 +5,7 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import { usePublicSettings } from '../../system/api'
 import { useCaptcha, useLogin } from '../api'
 import { loginSchema, type LoginFormValues } from '../schemas'
@@ -51,6 +52,7 @@ export function LoginPage() {
   const onSubmit = (values: LoginFormValues) => {
     if (!captcha?.captcha_id) {
       void refetchCaptcha()
+      toast.error('Đang tải mã kiểm tra, vui lòng thử lại.')
       return
     }
     loginMutation.mutate(
@@ -59,20 +61,18 @@ export function LoginPage() {
         onSuccess: () => {
           void navigate(from, { replace: true })
         },
-        onError: () => {
+        onError: (err) => {
           setValue('captcha_code', '')
           void refetchCaptcha()
+          toast.error(
+            err instanceof ApiError
+              ? err.message
+              : 'Không thể kết nối máy chủ. Vui lòng thử lại.',
+          )
         },
       },
     )
   }
-
-  const serverError =
-    loginMutation.error instanceof ApiError
-      ? loginMutation.error.message
-      : loginMutation.error
-        ? 'Không thể kết nối máy chủ. Vui lòng thử lại.'
-        : null
 
   const siteSubtitle = settings?.site_subtitle ?? 'Ủy ban nhân dân cấp xã — Cổng điều hành nội bộ'
   const siteTitle = settings?.site_title ?? 'Hệ thống quản lý điều hành cấp xã'
@@ -300,30 +300,6 @@ export function LoginPage() {
                       </p>
                     </div>
                   </div>
-
-                  {serverError ? (
-                    <div
-                      role="alert"
-                      className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mt-0.5 size-4 shrink-0"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="12" x2="12" y1="8" y2="12" />
-                        <line x1="12" x2="12.01" y1="16" y2="16" />
-                      </svg>
-                      <span>{serverError}</span>
-                    </div>
-                  ) : null}
 
                   <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                     <Input

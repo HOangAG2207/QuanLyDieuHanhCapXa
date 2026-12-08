@@ -8,6 +8,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import {
   useAddHouseholdMember,
   useCreateHousehold,
@@ -47,7 +48,6 @@ export function HouseholdTab() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Household | null>(null)
   const [memberHouseholdId, setMemberHouseholdId] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isPending, isError } = useHouseholds({
     search,
@@ -111,44 +111,47 @@ export function HouseholdTab() {
   }, [modalOpen, editing, form])
 
   const openCreate = () => {
-    setActionError(null)
     setEditing(null)
     setModalOpen(true)
   }
 
   const openEdit = (h: Household) => {
-    setActionError(null)
     setEditing(h)
     setModalOpen(true)
   }
 
   const onSubmit = (values: HouseholdFormValues) => {
-    setActionError(null)
     if (editing) {
       updateMutation.mutate(
         { id: editing.id, values },
         {
-          onSuccess: () => setModalOpen(false),
+          onSuccess: () => {
+            toast.success(`Đã cập nhật hộ "${values.household_code}".`)
+            setModalOpen(false)
+          },
           onError: (err) =>
-            setActionError(err instanceof ApiError ? err.message : 'Cập nhật hộ thất bại'),
+            toast.error(err instanceof ApiError ? err.message : 'Cập nhật hộ thất bại'),
         },
       )
     } else {
       createMutation.mutate(values, {
-        onSuccess: () => setModalOpen(false),
+        onSuccess: () => {
+          toast.success(`Đã thêm hộ gia đình "${values.household_code}".`)
+          setModalOpen(false)
+        },
         onError: (err) =>
-          setActionError(err instanceof ApiError ? err.message : 'Thêm hộ gia đình thất bại'),
+          toast.error(err instanceof ApiError ? err.message : 'Thêm hộ gia đình thất bại'),
       })
     }
   }
 
   const handleAddMember = (values: AddMemberFormValues) => {
     if (!memberHouseholdId) return
-    setActionError(null)
     addMemberMutation.mutate(
       { householdId: memberHouseholdId, values },
       {
         onSuccess: () => {
+          toast.success('Đã thêm thành viên vào hộ.')
           memberForm.reset({
             resident_id: '',
             relationship_id: '',
@@ -156,7 +159,7 @@ export function HouseholdTab() {
           })
         },
         onError: (err) =>
-          setActionError(
+          toast.error(
             err instanceof ApiError
               ? err.message
               : 'Không thể thêm thành viên (nhân khẩu có thể đã thuộc hộ khác)',
@@ -168,13 +171,21 @@ export function HouseholdTab() {
   const handleRemoveMember = (memberId: string, name: string) => {
     if (!memberHouseholdId) return
     if (!window.confirm(`Xác nhận cho "${name}" rời hộ gia đình này?`)) return
-    removeMemberMutation.mutate({ householdId: memberHouseholdId, memberId })
+    removeMemberMutation.mutate(
+      { householdId: memberHouseholdId, memberId },
+      {
+        onSuccess: () => toast.success(`Đã ghi nhận "${name}" rời hộ.`),
+        onError: (err) =>
+          toast.error(err instanceof ApiError ? err.message : 'Cập nhật rời hộ thất bại'),
+      },
+    )
   }
 
   const handleDelete = (h: Household) => {
     if (!window.confirm(`Bạn có chắc muốn xoá hộ "${h.household_code}"?`)) return
     deleteMutation.mutate(h.id, {
-      onError: (err) => window.alert(err instanceof ApiError ? err.message : 'Xoá hộ thất bại'),
+      onSuccess: () => toast.success(`Đã xoá hộ "${h.household_code}".`),
+      onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Xoá hộ thất bại'),
     })
   }
 
@@ -276,10 +287,7 @@ export function HouseholdTab() {
                         <ActionIconButton
                           icon="members"
                           label="Quản lý thành viên hộ"
-                          onClick={() => {
-                            setActionError(null)
-                            setMemberHouseholdId(h.id)
-                          }}
+                          onClick={() => setMemberHouseholdId(h.id)}
                         />
                         {canUpdate ? (
                           <ActionIconButton
@@ -319,11 +327,6 @@ export function HouseholdTab() {
         title={editing ? 'Cập nhật hộ gia đình' : 'Thêm hộ gia đình mới'}
         onClose={() => setModalOpen(false)}
       >
-        {actionError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </div>
-        ) : null}
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Input
@@ -411,12 +414,6 @@ export function HouseholdTab() {
         title={detail ? `Thành viên hộ ${detail.household_code}` : 'Thành viên hộ gia đình'}
         onClose={() => setMemberHouseholdId(null)}
       >
-        {actionError ? (
-          <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </div>
-        ) : null}
-
         {detailPending ? (
           <p className="py-4 text-center text-sm text-slate-500">Đang tải danh sách thành viên...</p>
         ) : detail ? (

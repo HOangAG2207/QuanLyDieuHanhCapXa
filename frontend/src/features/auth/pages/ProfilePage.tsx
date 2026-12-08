@@ -1,18 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import { useUpdateProfile } from '../api'
 import { updateProfileSchema, type UpdateProfileFormValues } from '../schemas'
 
 export function ProfilePage() {
   const user = useAuthStore((s) => s.user)
   const updateProfileMutation = useUpdateProfile()
-
-  const [profileMsg, setProfileMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   const profileForm = useForm<UpdateProfileFormValues>({
     resolver: zodResolver(updateProfileSchema),
@@ -35,14 +34,10 @@ export function ProfilePage() {
   }, [user, profileForm])
 
   const onSaveProfile = (values: UpdateProfileFormValues) => {
-    setProfileMsg(null)
     updateProfileMutation.mutate(values, {
-      onSuccess: () => setProfileMsg({ type: 'ok', text: 'Cập nhật thông tin cá nhân thành công.' }),
+      onSuccess: () => toast.success('Cập nhật thông tin cá nhân thành công.'),
       onError: (err) =>
-        setProfileMsg({
-          type: 'err',
-          text: err instanceof ApiError ? err.message : 'Cập nhật thông tin thất bại.',
-        }),
+        toast.error(err instanceof ApiError ? err.message : 'Cập nhật thông tin thất bại.'),
     })
   }
 
@@ -72,19 +67,6 @@ export function ProfilePage() {
             <p className="font-medium text-slate-800">{user?.roles.join(', ') || '—'}</p>
           </div>
         </div>
-
-        {profileMsg ? (
-          <div
-            role="alert"
-            className={`mb-4 rounded-md border px-3.5 py-2.5 text-sm ${
-              profileMsg.type === 'ok'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-red-200 bg-red-50 text-red-700'
-            }`}
-          >
-            {profileMsg.text}
-          </div>
-        ) : null}
 
         <form onSubmit={profileForm.handleSubmit(onSaveProfile)} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

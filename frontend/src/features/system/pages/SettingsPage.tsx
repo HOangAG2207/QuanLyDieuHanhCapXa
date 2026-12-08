@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import { usePublicSettings, useUpdateBranding } from '../api'
 
 const brandingSchema = z.object({
@@ -28,8 +29,6 @@ export function SettingsPage() {
 
   const { data: settings, isPending } = usePublicSettings()
   const updateMutation = useUpdateBranding()
-
-  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   const form = useForm<BrandingFormValues>({
     resolver: zodResolver(brandingSchema),
@@ -70,7 +69,6 @@ export function SettingsPage() {
   }
 
   const onSaveBranding = (values: BrandingFormValues) => {
-    setMsg(null)
     updateMutation.mutate(
       {
         ...values,
@@ -78,12 +76,9 @@ export function SettingsPage() {
         site_description: settings?.site_description ?? '',
       },
       {
-        onSuccess: () => setMsg({ type: 'ok', text: 'Lưu cấu hình giao diện thành công.' }),
+        onSuccess: () => toast.success('Lưu cấu hình giao diện thành công.'),
         onError: (err) =>
-          setMsg({
-            type: 'err',
-            text: err instanceof ApiError ? err.message : 'Lưu cấu hình thất bại.',
-          }),
+          toast.error(err instanceof ApiError ? err.message : 'Lưu cấu hình thất bại.'),
       },
     )
   }
@@ -96,19 +91,6 @@ export function SettingsPage() {
           Tuỳ chỉnh tiêu đề, thông tin xã/phường và thông tin hỗ trợ hiển thị trên trang đăng nhập.
         </p>
       </div>
-
-      {msg ? (
-        <div
-          role="alert"
-          className={`rounded-md border px-4 py-3 text-sm ${
-            msg.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
-          {msg.text}
-        </div>
-      ) : null}
 
       {/* Text Form */}
       <section className="rounded-lg border border-slate-200 bg-white p-6">

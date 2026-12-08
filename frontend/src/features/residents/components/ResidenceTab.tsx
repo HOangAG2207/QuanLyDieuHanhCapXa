@@ -8,6 +8,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import {
   useCreateResidence,
   useDeleteResidence,
@@ -52,7 +53,6 @@ export function ResidenceTab() {
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Residence | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isPending, isError } = useResidences({
     search,
@@ -114,21 +114,26 @@ export function ResidenceTab() {
   }, [modalOpen, editing, form])
 
   const onSubmit = (values: ResidenceFormValues) => {
-    setActionError(null)
     if (editing) {
       updateMutation.mutate(
         { id: editing.id, values },
         {
-          onSuccess: () => setModalOpen(false),
+          onSuccess: () => {
+            toast.success('Đã cập nhật thông tin cư trú.')
+            setModalOpen(false)
+          },
           onError: (err) =>
-            setActionError(err instanceof ApiError ? err.message : 'Cập nhật cư trú thất bại'),
+            toast.error(err instanceof ApiError ? err.message : 'Cập nhật cư trú thất bại'),
         },
       )
     } else {
       createMutation.mutate(values, {
-        onSuccess: () => setModalOpen(false),
+        onSuccess: () => {
+          toast.success('Đã đăng ký cư trú thành công.')
+          setModalOpen(false)
+        },
         onError: (err) =>
-          setActionError(err instanceof ApiError ? err.message : 'Đăng ký cư trú thất bại'),
+          toast.error(err instanceof ApiError ? err.message : 'Đăng ký cư trú thất bại'),
       })
     }
   }
@@ -136,7 +141,8 @@ export function ResidenceTab() {
   const handleDelete = (item: Residence) => {
     if (!window.confirm(`Xoá thông tin cư trú của "${item.resident_name}"?`)) return
     deleteMutation.mutate(item.id, {
-      onError: (err) => window.alert(err instanceof ApiError ? err.message : 'Xoá thất bại'),
+      onSuccess: () => toast.success(`Đã xoá đăng ký cư trú của "${item.resident_name}".`),
+      onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Xoá thất bại'),
     })
   }
 
@@ -191,7 +197,6 @@ export function ResidenceTab() {
         {canCreate ? (
           <Button
             onClick={() => {
-              setActionError(null)
               setEditing(null)
               setModalOpen(true)
             }}
@@ -285,7 +290,6 @@ export function ResidenceTab() {
                               icon="edit"
                               label="Sửa đăng ký cư trú"
                               onClick={() => {
-                                setActionError(null)
                                 setEditing(r)
                                 setModalOpen(true)
                               }}
@@ -322,11 +326,6 @@ export function ResidenceTab() {
         title={editing ? 'Cập nhật đăng ký cư trú' : 'Đăng ký cư trú mới'}
         onClose={() => setModalOpen(false)}
       >
-        {actionError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </div>
-        ) : null}
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="space-y-1">
             <label htmlFor="res-person" className="block text-sm font-medium text-slate-700">

@@ -8,6 +8,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import {
   useCreateResident,
   useDeleteResident,
@@ -51,7 +52,6 @@ export function ResidentTab() {
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Resident | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isPending, isError } = useResidents({
     search,
@@ -123,33 +123,36 @@ export function ResidentTab() {
   }, [modalOpen, editing, reset])
 
   const openCreate = () => {
-    setActionError(null)
     setEditing(null)
     setModalOpen(true)
   }
 
   const openEdit = (r: Resident) => {
-    setActionError(null)
     setEditing(r)
     setModalOpen(true)
   }
 
   const onSubmit = (values: ResidentFormValues) => {
-    setActionError(null)
     if (editing) {
       updateMutation.mutate(
         { id: editing.id, values },
         {
-          onSuccess: () => setModalOpen(false),
+          onSuccess: () => {
+            toast.success(`Đã cập nhật nhân khẩu "${values.full_name}".`)
+            setModalOpen(false)
+          },
           onError: (err) =>
-            setActionError(err instanceof ApiError ? err.message : 'Cập nhật nhân khẩu thất bại'),
+            toast.error(err instanceof ApiError ? err.message : 'Cập nhật nhân khẩu thất bại'),
         },
       )
     } else {
       createMutation.mutate(values, {
-        onSuccess: () => setModalOpen(false),
+        onSuccess: () => {
+          toast.success(`Đã thêm nhân khẩu "${values.full_name}".`)
+          setModalOpen(false)
+        },
         onError: (err) =>
-          setActionError(err instanceof ApiError ? err.message : 'Thêm nhân khẩu thất bại'),
+          toast.error(err instanceof ApiError ? err.message : 'Thêm nhân khẩu thất bại'),
       })
     }
   }
@@ -157,7 +160,8 @@ export function ResidentTab() {
   const handleDelete = (r: Resident) => {
     if (!window.confirm(`Bạn có chắc muốn xoá nhân khẩu "${r.full_name}"?`)) return
     deleteMutation.mutate(r.id, {
-      onError: (err) => window.alert(err instanceof ApiError ? err.message : 'Xoá thất bại'),
+      onSuccess: () => toast.success(`Đã xoá nhân khẩu "${r.full_name}".`),
+      onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Xoá thất bại'),
     })
   }
 
@@ -324,11 +328,6 @@ export function ResidentTab() {
         title={editing ? 'Cập nhật thông tin nhân khẩu' : 'Thêm nhân khẩu mới'}
         onClose={() => setModalOpen(false)}
       >
-        {actionError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </div>
-        ) : null}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Input

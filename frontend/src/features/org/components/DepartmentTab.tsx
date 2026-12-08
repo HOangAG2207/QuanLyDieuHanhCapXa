@@ -8,6 +8,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import {
   useCreateDepartment,
   useDeleteDepartment,
@@ -28,7 +29,6 @@ export function DepartmentTab() {
   const [page, setPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Department | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isPending, isError } = useDepartments({ search, page, pageSize: PAGE_SIZE })
   const createMutation = useCreateDepartment()
@@ -60,33 +60,36 @@ export function DepartmentTab() {
   }, [modalOpen, editing, reset])
 
   const openCreate = () => {
-    setActionError(null)
     setEditing(null)
     setModalOpen(true)
   }
 
   const openEdit = (dept: Department) => {
-    setActionError(null)
     setEditing(dept)
     setModalOpen(true)
   }
 
   const onSubmit = (values: DepartmentFormValues) => {
-    setActionError(null)
     if (editing) {
       updateMutation.mutate(
         { id: editing.id, values },
         {
-          onSuccess: () => setModalOpen(false),
+          onSuccess: () => {
+            toast.success(`Đã cập nhật phòng ban "${values.name}".`)
+            setModalOpen(false)
+          },
           onError: (err) =>
-            setActionError(err instanceof ApiError ? err.message : 'Cập nhật phòng ban thất bại'),
+            toast.error(err instanceof ApiError ? err.message : 'Cập nhật phòng ban thất bại'),
         },
       )
     } else {
       createMutation.mutate(values, {
-        onSuccess: () => setModalOpen(false),
+        onSuccess: () => {
+          toast.success(`Đã thêm phòng ban "${values.name}".`)
+          setModalOpen(false)
+        },
         onError: (err) =>
-          setActionError(err instanceof ApiError ? err.message : 'Thêm phòng ban thất bại'),
+          toast.error(err instanceof ApiError ? err.message : 'Thêm phòng ban thất bại'),
       })
     }
   }
@@ -94,8 +97,9 @@ export function DepartmentTab() {
   const handleDelete = (dept: Department) => {
     if (!window.confirm(`Bạn có chắc muốn xoá phòng ban "${dept.name}"?`)) return
     deleteMutation.mutate(dept.id, {
+      onSuccess: () => toast.success(`Đã xoá phòng ban "${dept.name}".`),
       onError: (err) =>
-        window.alert(err instanceof ApiError ? err.message : 'Xoá phòng ban thất bại'),
+        toast.error(err instanceof ApiError ? err.message : 'Xoá phòng ban thất bại'),
     })
   }
 
@@ -216,12 +220,6 @@ export function DepartmentTab() {
         title={editing ? 'Cập nhật phòng ban' : 'Thêm phòng ban mới'}
         onClose={() => setModalOpen(false)}
       >
-        {actionError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </div>
-        ) : null}
-
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <Input
             label="Mã phòng ban *"

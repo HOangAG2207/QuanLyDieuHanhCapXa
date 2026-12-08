@@ -8,6 +8,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import { useCreateHamlet, useDeleteHamlet, useHamlets, useUpdateHamlet } from '../api'
 import { hamletSchema, type HamletFormValues } from '../schemas'
 import type { Hamlet } from '../types'
@@ -23,7 +24,6 @@ export function HamletTab() {
   const [page, setPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Hamlet | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isPending, isError } = useHamlets({ search, page, pageSize: PAGE_SIZE })
   const createMutation = useCreateHamlet()
@@ -71,33 +71,36 @@ export function HamletTab() {
   }, [modalOpen, editing, reset])
 
   const openCreate = () => {
-    setActionError(null)
     setEditing(null)
     setModalOpen(true)
   }
 
   const openEdit = (h: Hamlet) => {
-    setActionError(null)
     setEditing(h)
     setModalOpen(true)
   }
 
   const onSubmit = (values: HamletFormValues) => {
-    setActionError(null)
     if (editing) {
       updateMutation.mutate(
         { id: editing.id, values },
         {
-          onSuccess: () => setModalOpen(false),
+          onSuccess: () => {
+            toast.success(`Đã cập nhật "${values.name}".`)
+            setModalOpen(false)
+          },
           onError: (err) =>
-            setActionError(err instanceof ApiError ? err.message : 'Cập nhật thất bại'),
+            toast.error(err instanceof ApiError ? err.message : 'Cập nhật thất bại'),
         },
       )
     } else {
       createMutation.mutate(values, {
-        onSuccess: () => setModalOpen(false),
+        onSuccess: () => {
+          toast.success(`Đã thêm "${values.name}".`)
+          setModalOpen(false)
+        },
         onError: (err) =>
-          setActionError(err instanceof ApiError ? err.message : 'Thêm mới thất bại'),
+          toast.error(err instanceof ApiError ? err.message : 'Thêm mới thất bại'),
       })
     }
   }
@@ -105,7 +108,8 @@ export function HamletTab() {
   const handleDelete = (h: Hamlet) => {
     if (!window.confirm(`Bạn có chắc muốn xoá "${h.name}"?`)) return
     deleteMutation.mutate(h.id, {
-      onError: (err) => window.alert(err instanceof ApiError ? err.message : 'Xoá thất bại'),
+      onSuccess: () => toast.success(`Đã xoá "${h.name}".`),
+      onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Xoá thất bại'),
     })
   }
 
@@ -231,11 +235,6 @@ export function HamletTab() {
         title={editing ? 'Cập nhật thôn / tổ dân phố' : 'Thêm thôn / tổ dân phố'}
         onClose={() => setModalOpen(false)}
       >
-        {actionError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </div>
-        ) : null}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Input

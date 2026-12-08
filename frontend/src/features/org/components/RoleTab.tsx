@@ -7,6 +7,7 @@ import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import {
   useCreateRole,
   useDeleteRole,
@@ -132,8 +133,6 @@ export function RoleTab() {
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null)
   const [selectedRole, setSelectedRole] = useState<Role | null>(null)
   const [selectedPermIds, setSelectedPermIds] = useState<string[]>([])
-  const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-  const [modalError, setModalError] = useState<string | null>(null)
 
   const createForm = useForm<CreateRoleFormValues>({
     resolver: zodResolver(createRoleSchema),
@@ -148,7 +147,6 @@ export function RoleTab() {
   const permissionSections = groupPermissionsBySection(permissions)
 
   const openCreateModal = () => {
-    setModalError(null)
     setSelectedRole(null)
     setSelectedPermIds([])
     createForm.reset({ code: '', name: '', description: '' })
@@ -156,7 +154,6 @@ export function RoleTab() {
   }
 
   const openRoleModal = (role: Role, mode: 'edit' | 'view') => {
-    setModalError(null)
     setSelectedRole(role)
     setSelectedPermIds(role.permissions.map((p) => p.id))
     updateForm.reset({
@@ -169,7 +166,6 @@ export function RoleTab() {
   const closeModal = () => {
     setModalMode(null)
     setSelectedRole(null)
-    setModalError(null)
   }
 
   const togglePermission = (permId: string) => {
@@ -200,7 +196,6 @@ export function RoleTab() {
   }
 
   const handleCreateSubmit = (values: CreateRoleFormValues) => {
-    setModalError(null)
     createMutation.mutate(
       {
         code: values.code,
@@ -210,11 +205,11 @@ export function RoleTab() {
       },
       {
         onSuccess: () => {
-          setBannerMsg({ type: 'ok', text: `Đã tạo vai trò "${values.name}" thành công.` })
+          toast.success(`Đã tạo vai trò "${values.name}" thành công.`)
           closeModal()
         },
         onError: (err) => {
-          setModalError(err instanceof ApiError ? err.message : 'Tạo vai trò thất bại.')
+          toast.error(err instanceof ApiError ? err.message : 'Tạo vai trò thất bại.')
         },
       },
     )
@@ -222,7 +217,6 @@ export function RoleTab() {
 
   const handleUpdateSubmit = (values: UpdateRoleFormValues) => {
     if (!selectedRole) return
-    setModalError(null)
     updateMutation.mutate(
       {
         id: selectedRole.id,
@@ -234,14 +228,14 @@ export function RoleTab() {
       },
       {
         onSuccess: () => {
-          setBannerMsg({
-            type: 'ok',
-            text: `Đã cập nhật phân quyền vai trò "${values.name}". Người dùng thuộc vai trò này sẽ áp dụng quyền mới ở phiên đăng nhập/làm mới tiếp theo.`,
-          })
+          toast.success(
+            `Đã cập nhật phân quyền vai trò "${values.name}". Người dùng thuộc vai trò này sẽ áp dụng quyền mới khi đăng nhập/làm mới phiên.`,
+            5000,
+          )
           closeModal()
         },
         onError: (err) => {
-          setModalError(err instanceof ApiError ? err.message : 'Cập nhật phân quyền thất bại.')
+          toast.error(err instanceof ApiError ? err.message : 'Cập nhật phân quyền thất bại.')
         },
       },
     )
@@ -251,16 +245,12 @@ export function RoleTab() {
     if (!window.confirm(`Bạn có chắc chắn muốn xoá vai trò "${role.name}" (${role.code})?`)) {
       return
     }
-    setBannerMsg(null)
     deleteMutation.mutate(role.id, {
       onSuccess: () => {
-        setBannerMsg({ type: 'ok', text: `Đã xoá vai trò "${role.name}".` })
+        toast.success(`Đã xoá vai trò "${role.name}".`)
       },
       onError: (err) => {
-        setBannerMsg({
-          type: 'err',
-          text: err instanceof ApiError ? err.message : 'Xoá vai trò thất bại.',
-        })
+        toast.error(err instanceof ApiError ? err.message : 'Xoá vai trò thất bại.')
       },
     })
   }
@@ -281,19 +271,6 @@ export function RoleTab() {
           </Button>
         ) : null}
       </div>
-
-      {bannerMsg ? (
-        <div
-          role="alert"
-          className={`rounded-md border px-4 py-3 text-sm ${
-            bannerMsg.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
-          {bannerMsg.text}
-        </div>
-      ) : null}
 
       {rolesError ? (
         <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -409,15 +386,6 @@ export function RoleTab() {
         }
         maxWidthClass="max-w-3xl"
       >
-        {modalError ? (
-          <div
-            role="alert"
-            className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
-            {modalError}
-          </div>
-        ) : null}
-
         {selectedRole?.code === 'admin' ? (
           <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             Vai trò <strong>Quản trị hệ thống (admin)</strong> được bảo vệ để tránh mất quyền quản

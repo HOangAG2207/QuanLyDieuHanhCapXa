@@ -7,6 +7,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
+import { toast } from '../../../stores/toastStore'
 import {
   useCreatePopulationChange,
   useHouseholds,
@@ -38,7 +39,6 @@ export function PopulationChangeTab() {
   const [typeFilter, setTypeFilter] = useState('')
   const [page, setPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isPending, isError } = usePopulationChanges({
     search,
@@ -63,9 +63,9 @@ export function PopulationChangeTab() {
   })
 
   const onSubmit = (values: PopulationChangeFormValues) => {
-    setActionError(null)
     createMutation.mutate(values, {
       onSuccess: () => {
+        toast.success('Đã ghi nhận biến động nhân khẩu thành công.')
         setModalOpen(false)
         form.reset({
           resident_id: '',
@@ -77,7 +77,7 @@ export function PopulationChangeTab() {
         })
       },
       onError: (err) =>
-        setActionError(err instanceof ApiError ? err.message : 'Ghi nhận biến động thất bại'),
+        toast.error(err instanceof ApiError ? err.message : 'Ghi nhận biến động thất bại'),
     })
   }
 
@@ -117,14 +117,7 @@ export function PopulationChangeTab() {
         </div>
 
         {canCreate ? (
-          <Button
-            onClick={() => {
-              setActionError(null)
-              setModalOpen(true)
-            }}
-          >
-            + Ghi nhận biến động
-          </Button>
+          <Button onClick={() => setModalOpen(true)}>+ Ghi nhận biến động</Button>
         ) : null}
       </div>
 
@@ -199,11 +192,6 @@ export function PopulationChangeTab() {
       </div>
 
       <Modal open={modalOpen} title="Ghi nhận biến động nhân khẩu" onClose={() => setModalOpen(false)}>
-        {actionError ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </div>
-        ) : null}
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="space-y-1">
             <label htmlFor="ch-res" className="block text-sm font-medium text-slate-700">
