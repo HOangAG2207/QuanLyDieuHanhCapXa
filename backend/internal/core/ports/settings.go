@@ -20,4 +20,5 @@ type SettingsService interface {
 	GetBranding(ctx context.Context) (domain.BrandingSettings, error)
 	UpdateBranding(ctx context.Context, input domain.UpdateBrandingInput, actorID uuid.UUID, ip string) (domain.BrandingSettings, error)
 	SetLoginBackground(ctx context.Context, imageURL string, actorID uuid.UUID, ip string) (domain.BrandingSettings, error)
+	SetCompanyLogo(ctx context.Context, logoURL string, actorID uuid.UUID, ip string) (domain.BrandingSettings, error)
 }

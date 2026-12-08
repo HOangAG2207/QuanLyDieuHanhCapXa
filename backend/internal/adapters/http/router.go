@@ -129,6 +129,7 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		{
 			adminSettings.PUT("/branding", h.Settings.UpdateBranding)
 			adminSettings.POST("/login-background", h.Settings.UploadLoginBackground)
+			adminSettings.POST("/company-logo", h.Settings.UploadCompanyLogo)
 		}
 	}
 

@@ -60,6 +60,13 @@ export function useUpdateBranding() {
       site_subtitle: string
       site_description: string
       login_bg_mode: LoginBgMode
+      commune_name: string
+      commune_address: string
+      commune_phone: string
+      commune_email: string
+      company_name: string
+      company_hotline: string
+      company_website: string
     }) =>
       (
         await apiRequest<{ data: BrandingSettings }>('/settings/branding', {
@@ -81,6 +88,25 @@ export function useUploadLoginBackground() {
       formData.append('file', file)
       return (
         await apiRequest<{ data: BrandingSettings }>('/settings/login-background', {
+          method: 'POST',
+          body: formData,
+        })
+      ).data
+    },
+    onSuccess: (data) => {
+      qc.setQueryData(['system', 'public-settings'], data)
+    },
+  })
+}
+
+export function useUploadCompanyLogo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData()
+      formData.append('file', file)
+      return (
+        await apiRequest<{ data: BrandingSettings }>('/settings/company-logo', {
           method: 'POST',
           body: formData,
         })

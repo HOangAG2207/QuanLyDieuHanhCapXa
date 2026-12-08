@@ -69,6 +69,13 @@ func (h *SettingsHandler) UpdateBranding(c *gin.Context) {
 		SiteSubtitle:    req.SiteSubtitle,
 		SiteDescription: req.SiteDescription,
 		LoginBgMode:     req.LoginBgMode,
+		CommuneName:     req.CommuneName,
+		CommuneAddress:  req.CommuneAddress,
+		CommunePhone:    req.CommunePhone,
+		CommuneEmail:    req.CommuneEmail,
+		CompanyName:     req.CompanyName,
+		CompanyHotline:  req.CompanyHotline,
+		CompanyWebsite:  req.CompanyWebsite,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)
@@ -117,6 +124,53 @@ func (h *SettingsHandler) UploadLoginBackground(c *gin.Context) {
 	imageURL := "/api/v1/storage/image/" + filename
 	claims, _ := middleware.GetAuthClaims(c)
 	updated, err := h.svc.SetLoginBackground(c.Request.Context(), imageURL, claims.UserID, c.ClientIP())
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, dto.ToBrandingSettingsResponse(updated))
+}
+
+// UploadCompanyLogo handles POST /api/v1/settings/company-logo (admin only).
+func (h *SettingsHandler) UploadCompanyLogo(c *gin.Context) {
+	file, err := c.FormFile("file")
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Vui lòng chọn tệp logo tải lên")
+		return
+	}
+	if file.Size <= 0 || file.Size > maxBgFileSize {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dung lượng logo không vượt quá 5MB")
+		return
+	}
+
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if !allowedImageExt[ext] && ext != ".svg" {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Chỉ hỗ trợ định dạng PNG, JPG, WebP hoặc SVG")
+		return
+	}
+
+	if err := os.MkdirAll(h.imageDir, 0o755); err != nil {
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể tạo thư mục lưu ảnh")
+		return
+	}
+
+	id, err := uuid.NewV7()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể tạo mã tệp logo")
+		return
+	}
+
+	filename := fmt.Sprintf("company-logo-%s%s", id.String(), ext)
+	dst := filepath.Join(h.imageDir, filename)
+	if err := saveFileDirect(file, dst); err != nil {
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Không thể lưu tệp logo lên máy chủ")
+		return
+	}
+
+	logoURL := "/api/v1/storage/image/" + filename
+	claims, _ := middleware.GetAuthClaims(c)
+	updated, err := h.svc.SetCompanyLogo(c.Request.Context(), logoURL, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)
 		response.Error(c, status, code, msg)

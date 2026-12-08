@@ -27,6 +27,7 @@ const actionLabels: Record<string, string> = {
   update_profile: 'Cập nhật hồ sơ cá nhân',
   update_branding: 'Cập nhật giao diện đăng nhập',
   upload_login_bg: 'Tải ảnh nền đăng nhập',
+  upload_company_logo: 'Tải logo công ty',
   add_member: 'Thêm thành viên hộ',
   remove_member: 'Rời hộ',
 }

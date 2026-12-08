@@ -378,7 +378,15 @@ INSERT INTO system_settings (key, value) VALUES
     ('site_subtitle',    'Ủy ban nhân dân cấp xã — Cổng điều hành nội bộ'),
     ('site_description', 'Hỗ trợ quản lý dân cư, hộ gia đình, đăng ký cư trú theo Luật Cư trú 2020 và quản lý tổ chức bộ máy, phân quyền cán bộ cấp xã.'),
     ('login_bg_mode',    'fixed'),
-    ('login_bg_image',   '/api/v1/storage/image/default-login-bg.svg')
+    ('login_bg_image',   '/api/v1/storage/image/default-login-bg.svg'),
+    ('commune_name',     'UBND cấp xã'),
+    ('commune_address',  'Trụ sở UBND xã (cập nhật trong Cấu hình giao diện)'),
+    ('commune_phone',    '0297 000 0000'),
+    ('commune_email',    'ubnd@xa.gov.vn'),
+    ('company_name',     'Đơn vị phát triển phần mềm'),
+    ('company_hotline',  '1900 0000'),
+    ('company_website',  'https://example.vn'),
+    ('company_logo',     '/api/v1/storage/image/default-company-logo.svg')
 ON CONFLICT (key) DO NOTHING;
 
 COMMIT;

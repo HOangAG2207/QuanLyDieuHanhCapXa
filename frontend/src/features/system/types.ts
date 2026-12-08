@@ -34,4 +34,12 @@ export type BrandingSettings = {
   site_description: string
   login_bg_mode: LoginBgMode
   login_bg_image: string
+  commune_name: string
+  commune_address: string
+  commune_phone: string
+  commune_email: string
+  company_name: string
+  company_hotline: string
+  company_website: string
+  company_logo: string
 }

@@ -78,7 +78,7 @@
   - Tạo `storage/image/default-login-bg.svg` (cùng cấp `frontend/`), mount `../storage:/app/storage` vào container `backend`, tăng `client_max_body_size 10m` trong `docker/nginx.conf`.
   - Thêm bảng `system_settings` vào `backend/db/init.sql` (nạp vào PostgreSQL đang chạy, tổng 18 bảng).
   - Backend: `GET /api/v1/settings/public`, `GET /api/v1/storage/image/:filename`, và API chỉ dành cho vai trò `admin` (`middleware.RequireRole("admin")`): `PUT /api/v1/settings/branding`, `POST /api/v1/settings/login-background` (JPG/PNG/WebP <= 5MB).
-  - Frontend: `LoginPage.tsx` khung kính trong suốt hơi mờ gọn sát (`bg-white/10 backdrop-blur-md`, trái: form đăng nhập; phải: dòng đơn vị + tiêu đề cỡ vừa `text-2xl sm:text-3xl`; ngoài khung bên dưới: gạch chân + thông tin phiên bản `v1.0.0`) trên nền ảnh rõ nét (`fixed` hoặc `custom` từ DB); trang `SettingsPage.tsx` (`/settings`) cho `admin` đổi thông tin & tải ảnh nền mới (sửa lỗi upload trên Docker bind mount - xem L-006).
+  - Frontend: `LoginPage.tsx` bố cục trên cùng ngoài khung kính (dòng đơn vị + tiêu đề `text-2xl sm:text-3xl`), giữa là khung kính trong suốt hơi mờ (`bg-white/10 backdrop-blur-md`, trái trên: thông tin xã/phường; trái dưới: thông tin công ty phát triển phần mềm kèm logo; phải: form đăng nhập), dưới cùng ngoài khung là thông tin phiên bản `v1.0.0`; trang `SettingsPage.tsx` (`/settings`) cho `admin` sửa toàn bộ thông tin, tải ảnh nền và tải logo công ty (`POST /api/v1/settings/company-logo`, lưu trong `storage/image/`).
 
 ## Đang làm
 - (trống)
