@@ -62,6 +62,6 @@ Module giai đoạn 1: `auth`, `user`, `department`, `role` (+ permission), `res
 
 ## Công cụ & lệnh
 - Sinh code: `sqlc generate` (chạy trong thư mục `backend/`).
-- Migration: `goose -dir db/migrations postgres "$DATABASE_URL" up`.
+- Migration: chạy bằng container/CLI riêng (không tự động migrate trong `cmd/api`): `goose -dir db/migrations postgres "$DATABASE_URL" up`.
 - Test: `go test ./...` - service test bằng mock/fake của ports, table-driven.
 - Chất lượng: `gofmt`, `go vet`.

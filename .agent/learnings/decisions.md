@@ -82,7 +82,12 @@ Mẫu:
   Dev: Vite proxy `/api` → `http://localhost:8080` (đổi bằng `VITE_API_PROXY_TARGET`).
 - Trạng thái: Đã chốt.
 
+## D-017: Cách chạy migration goose  (2026-12-08)
+- Quyết định: Chạy `goose` bằng container/CLI riêng, tách biệt khỏi ứng dụng backend (không nhúng auto-migrate vào `cmd/api`).
+- Lý do: Kiểm soát rõ thời điểm thay đổi schema, an toàn khi triển khai hoặc rollback.
+- Trạng thái: Đã chốt (người dùng chọn).
+
 ---
 
 ## Câu hỏi mở (cần người dùng chốt)
-- [ ] Cách chạy migration goose: container/CLI riêng hay nhúng vào backend lúc khởi động?
+- [ ] Xác nhận thiết kế CSDL & nghiệp vụ trong `docs/01-domain-requirements.md` và `docs/02-database-design.md` trước khi viết migration đầu tiên.
