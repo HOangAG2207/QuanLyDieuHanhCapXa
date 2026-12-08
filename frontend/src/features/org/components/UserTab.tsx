@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
@@ -34,6 +34,64 @@ import type { OrgUser } from '../types'
 
 const PAGE_SIZE = 10
 
+type UserModalTab = 'info' | 'roles' | 'areas'
+
+function ModalTabBar({
+  activeTab,
+  onChange,
+  hasInfoError,
+  rolesCount,
+  areasCount,
+}: {
+  activeTab: UserModalTab
+  onChange: (tab: UserModalTab) => void
+  hasInfoError: boolean
+  rolesCount: number
+  areasCount: number
+}) {
+  const tabs: { key: UserModalTab; label: string; count?: number; dotError?: boolean }[] = [
+    { key: 'info', label: 'Thông tin cán bộ', dotError: hasInfoError },
+    { key: 'roles', label: 'Vai trò', count: rolesCount },
+    { key: 'areas', label: 'Đơn vị quản lý', count: areasCount },
+  ]
+  return (
+    <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+      {tabs.map((t) => {
+        const active = activeTab === t.key
+        return (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => onChange(t.key)}
+            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+              active
+                ? 'bg-primary-600 text-white shadow-2xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <span>{t.label}</span>
+            {t.dotError ? (
+              <span
+                className={`size-2 rounded-full ${active ? 'bg-amber-300' : 'bg-red-500'}`}
+                title="Có lỗi nhập liệu"
+              />
+            ) : null}
+            {t.count !== undefined ? (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                  active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {t.count}
+              </span>
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function roleBadgeColor(code: string): BadgeColor {
   if (code === 'admin') return 'red'
   if (code === 'leader') return 'indigo'
@@ -58,6 +116,9 @@ export function UserTab() {
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<OrgUser | null>(null)
   const [resettingUser, setResettingUser] = useState<OrgUser | null>(null)
+  const [createTab, setCreateTab] = useState<UserModalTab>('info')
+  const [editTab, setEditTab] = useState<UserModalTab>('info')
+  const [areaSearch, setAreaSearch] = useState('')
 
   const { data, isPending, isError } = useUsers({
     search,
@@ -114,6 +175,13 @@ export function UserTab() {
     defaultValues: { new_password: '' },
   })
 
+  const createSelectedRoles = useWatch({ control: createForm.control, name: 'role_ids' }) ?? []
+  const createSelectedAreas =
+    useWatch({ control: createForm.control, name: 'managed_hamlet_ids' }) ?? []
+  const editSelectedRoles = useWatch({ control: editForm.control, name: 'role_ids' }) ?? []
+  const editSelectedAreas =
+    useWatch({ control: editForm.control, name: 'managed_hamlet_ids' }) ?? []
+
   useEffect(() => {
     if (!editing) return
     const matchedRoleIDs = roles
@@ -132,6 +200,8 @@ export function UserTab() {
   }, [editing, roles, editForm])
 
   const openCreate = () => {
+    setCreateTab('info')
+    setAreaSearch('')
     createForm.reset({
       username: '',
       password: '',
@@ -145,6 +215,12 @@ export function UserTab() {
       managed_hamlet_ids: [],
     })
     setCreateOpen(true)
+  }
+
+  const openEdit = (u: OrgUser) => {
+    setEditTab('info')
+    setAreaSearch('')
+    setEditing(u)
   }
 
   const handleCreate = (values: CreateUserFormValues) => {
@@ -337,7 +413,7 @@ export function UserTab() {
                               <ActionIconButton
                                 icon="edit"
                                 label="Sửa thông tin cán bộ"
-                                onClick={() => setEditing(u)}
+                                onClick={() => openEdit(u)}
                               />
                             ) : null}
                             {canResetPassword ? (
@@ -389,11 +465,32 @@ export function UserTab() {
         onClose={() => setCreateOpen(false)}
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4" noValidate>
-          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Thông tin tài khoản &amp; Cán bộ
-            </p>
+        <form
+          onSubmit={createForm.handleSubmit(handleCreate, () => setCreateTab('info'))}
+          className="space-y-4"
+          noValidate
+        >
+          <ModalTabBar
+            activeTab={createTab}
+            onChange={setCreateTab}
+            hasInfoError={Boolean(
+              createForm.formState.errors.username ||
+                createForm.formState.errors.password ||
+                createForm.formState.errors.full_name ||
+                createForm.formState.errors.email,
+            )}
+            rolesCount={createSelectedRoles.length}
+            areasCount={createSelectedAreas.length}
+          />
+
+          {/* Tab 1: Thông tin cán bộ */}
+          <div
+            className={
+              createTab === 'info'
+                ? 'space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                : 'hidden'
+            }
+          >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 label="Tên đăng nhập *"
@@ -444,68 +541,7 @@ export function UserTab() {
                 {...createForm.register('position')}
               />
             </div>
-          </div>
-
-          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Phân quyền &amp; Trạng thái
-            </p>
-            {roles.length > 0 ? (
-              <fieldset className="space-y-1.5">
-                <legend className="text-[13px] font-semibold text-slate-700">Vai trò</legend>
-                <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2">
-                  {roles.map((r) => (
-                    <label
-                      key={r.id}
-                      className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
-                    >
-                      <input
-                        type="checkbox"
-                        value={r.id}
-                        className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                        {...createForm.register('role_ids')}
-                      />
-                      {r.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ) : null}
-
-            {hamletTree.length > 0 ? (
-              <fieldset className="space-y-1.5">
-                <legend className="text-[13px] font-semibold text-slate-700">
-                  Đơn vị địa bàn quản lý (chọn nhiều)
-                </legend>
-                <p className="text-xs text-slate-500">
-                  Chọn đơn vị cấp trên sẽ tự động quản lý các đơn vị cấp dưới. Vai trò Quản trị hệ
-                  thống mặc định quản lý toàn hệ thống.
-                </p>
-                <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                  {hamletTree.map(({ hamlet: h, depth }) => {
-                    const meta = getAreaLevelMeta(h.level)
-                    return (
-                      <label
-                        key={h.id}
-                        style={{ paddingLeft: `${depth * 18}px` }}
-                        className="flex cursor-pointer items-center gap-2 rounded py-0.5 text-sm text-slate-700 hover:bg-white/80"
-                      >
-                        <input
-                          type="checkbox"
-                          value={h.id}
-                          className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                          {...createForm.register('managed_hamlet_ids')}
-                        />
-                        <span className="font-medium text-slate-800">{h.name}</span>
-                        <Badge color={meta.tone}>Cấp {h.level}</Badge>
-                      </label>
-                    )
-                  })}
-                </div>
-              </fieldset>
-            ) : null}
-
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+            <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm font-medium text-slate-700">
               <input
                 type="checkbox"
                 className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
@@ -513,6 +549,98 @@ export function UserTab() {
               />
               Kích hoạt tài khoản
             </label>
+          </div>
+
+          {/* Tab 2: Vai trò */}
+          <div
+            className={
+              createTab === 'roles'
+                ? 'space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                : 'hidden'
+            }
+          >
+            <p className="text-xs text-slate-500">
+              Chọn một hoặc nhiều vai trò để cấp quyền chức năng cho tài khoản.
+            </p>
+            {roles.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-500">Chưa có vai trò nào.</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {roles.map((r) => (
+                  <label
+                    key={r.id}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 transition-colors hover:border-primary-300 hover:bg-primary-50/30"
+                  >
+                    <input
+                      type="checkbox"
+                      value={r.id}
+                      className="mt-0.5 size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                      {...createForm.register('role_ids')}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-800">{r.name}</p>
+                      {r.description ? (
+                        <p className="mt-0.5 text-xs text-slate-500">{r.description}</p>
+                      ) : null}
+                    </div>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Tab 3: Đơn vị quản lý */}
+          <div
+            className={
+              createTab === 'areas'
+                ? 'space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                : 'hidden'
+            }
+          >
+            <p className="text-xs text-slate-500">
+              Chọn một hoặc nhiều đơn vị địa bàn quản lý. Chọn đơn vị cấp trên sẽ tự động quản lý
+              toàn bộ đơn vị cấp dưới. Tài khoản vai trò Quản trị hệ thống mặc định quản lý toàn hệ
+              thống.
+            </p>
+            <Input
+              placeholder="Tìm nhanh theo tên hoặc mã đơn vị..."
+              value={areaSearch}
+              onChange={(e) => setAreaSearch(e.target.value)}
+            />
+            {hamletTree.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-500">
+                Chưa có đơn vị địa bàn nào.
+              </p>
+            ) : (
+              <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                {hamletTree.map(({ hamlet: h, depth }) => {
+                  const meta = getAreaLevelMeta(h.level)
+                  const q = areaSearch.trim().toLowerCase()
+                  const matches =
+                    !q || h.name.toLowerCase().includes(q) || h.code.toLowerCase().includes(q)
+                  return (
+                    <label
+                      key={h.id}
+                      style={{ paddingLeft: `${depth * 18}px` }}
+                      className={
+                        matches
+                          ? 'flex cursor-pointer items-center gap-2 rounded py-1 text-sm text-slate-700 hover:bg-white/80'
+                          : 'hidden'
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        value={h.id}
+                        className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                        {...createForm.register('managed_hamlet_ids')}
+                      />
+                      <span className="font-medium text-slate-800">{h.name}</span>
+                      <Badge color={meta.tone}>Cấp {h.level}</Badge>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
@@ -533,11 +661,29 @@ export function UserTab() {
         onClose={() => setEditing(null)}
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={editForm.handleSubmit(handleUpdate)} className="space-y-4" noValidate>
-          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Thông tin cán bộ
-            </p>
+        <form
+          onSubmit={editForm.handleSubmit(handleUpdate, () => setEditTab('info'))}
+          className="space-y-4"
+          noValidate
+        >
+          <ModalTabBar
+            activeTab={editTab}
+            onChange={setEditTab}
+            hasInfoError={Boolean(
+              editForm.formState.errors.full_name || editForm.formState.errors.email,
+            )}
+            rolesCount={editSelectedRoles.length}
+            areasCount={editSelectedAreas.length}
+          />
+
+          {/* Tab 1: Thông tin cán bộ */}
+          <div
+            className={
+              editTab === 'info'
+                ? 'space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                : 'hidden'
+            }
+          >
             <Input
               label="Họ và tên *"
               error={editForm.formState.errors.full_name?.message}
@@ -563,68 +709,7 @@ export function UserTab() {
               </Select>
               <Input label="Chức vụ" {...editForm.register('position')} />
             </div>
-          </div>
-
-          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Phân quyền &amp; Trạng thái
-            </p>
-            {roles.length > 0 ? (
-              <fieldset className="space-y-1.5">
-                <legend className="text-[13px] font-semibold text-slate-700">Vai trò</legend>
-                <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2">
-                  {roles.map((r) => (
-                    <label
-                      key={r.id}
-                      className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
-                    >
-                      <input
-                        type="checkbox"
-                        value={r.id}
-                        className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                        {...editForm.register('role_ids')}
-                      />
-                      {r.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ) : null}
-
-            {hamletTree.length > 0 ? (
-              <fieldset className="space-y-1.5">
-                <legend className="text-[13px] font-semibold text-slate-700">
-                  Đơn vị địa bàn quản lý (chọn nhiều)
-                </legend>
-                <p className="text-xs text-slate-500">
-                  Chọn đơn vị cấp trên sẽ tự động quản lý các đơn vị cấp dưới. Vai trò Quản trị hệ
-                  thống mặc định quản lý toàn hệ thống.
-                </p>
-                <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                  {hamletTree.map(({ hamlet: h, depth }) => {
-                    const meta = getAreaLevelMeta(h.level)
-                    return (
-                      <label
-                        key={h.id}
-                        style={{ paddingLeft: `${depth * 18}px` }}
-                        className="flex cursor-pointer items-center gap-2 rounded py-0.5 text-sm text-slate-700 hover:bg-white/80"
-                      >
-                        <input
-                          type="checkbox"
-                          value={h.id}
-                          className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                          {...editForm.register('managed_hamlet_ids')}
-                        />
-                        <span className="font-medium text-slate-800">{h.name}</span>
-                        <Badge color={meta.tone}>Cấp {h.level}</Badge>
-                      </label>
-                    )
-                  })}
-                </div>
-              </fieldset>
-            ) : null}
-
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+            <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm font-medium text-slate-700">
               <input
                 type="checkbox"
                 disabled={editing?.id === currentUser?.id}
@@ -633,6 +718,98 @@ export function UserTab() {
               />
               Đang hoạt động
             </label>
+          </div>
+
+          {/* Tab 2: Vai trò */}
+          <div
+            className={
+              editTab === 'roles'
+                ? 'space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                : 'hidden'
+            }
+          >
+            <p className="text-xs text-slate-500">
+              Chọn một hoặc nhiều vai trò để cấp quyền chức năng cho tài khoản.
+            </p>
+            {roles.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-500">Chưa có vai trò nào.</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {roles.map((r) => (
+                  <label
+                    key={r.id}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 transition-colors hover:border-primary-300 hover:bg-primary-50/30"
+                  >
+                    <input
+                      type="checkbox"
+                      value={r.id}
+                      className="mt-0.5 size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                      {...editForm.register('role_ids')}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-800">{r.name}</p>
+                      {r.description ? (
+                        <p className="mt-0.5 text-xs text-slate-500">{r.description}</p>
+                      ) : null}
+                    </div>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Tab 3: Đơn vị quản lý */}
+          <div
+            className={
+              editTab === 'areas'
+                ? 'space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                : 'hidden'
+            }
+          >
+            <p className="text-xs text-slate-500">
+              Chọn một hoặc nhiều đơn vị địa bàn quản lý. Chọn đơn vị cấp trên sẽ tự động quản lý
+              toàn bộ đơn vị cấp dưới. Tài khoản vai trò Quản trị hệ thống mặc định quản lý toàn hệ
+              thống.
+            </p>
+            <Input
+              placeholder="Tìm nhanh theo tên hoặc mã đơn vị..."
+              value={areaSearch}
+              onChange={(e) => setAreaSearch(e.target.value)}
+            />
+            {hamletTree.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-500">
+                Chưa có đơn vị địa bàn nào.
+              </p>
+            ) : (
+              <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                {hamletTree.map(({ hamlet: h, depth }) => {
+                  const meta = getAreaLevelMeta(h.level)
+                  const q = areaSearch.trim().toLowerCase()
+                  const matches =
+                    !q || h.name.toLowerCase().includes(q) || h.code.toLowerCase().includes(q)
+                  return (
+                    <label
+                      key={h.id}
+                      style={{ paddingLeft: `${depth * 18}px` }}
+                      className={
+                        matches
+                          ? 'flex cursor-pointer items-center gap-2 rounded py-1 text-sm text-slate-700 hover:bg-white/80'
+                          : 'hidden'
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        value={h.id}
+                        className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                        {...editForm.register('managed_hamlet_ids')}
+                      />
+                      <span className="font-medium text-slate-800">{h.name}</span>
+                      <Badge color={meta.tone}>Cấp {h.level}</Badge>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
