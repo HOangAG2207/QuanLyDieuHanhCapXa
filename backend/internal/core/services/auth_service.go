@@ -208,6 +208,71 @@ func (s *authService) Me(ctx context.Context, userID uuid.UUID) (domain.UserProf
 	return user.ToProfile(), nil
 }
 
+func (s *authService) UpdateProfile(ctx context.Context, userID uuid.UUID, input domain.UpdateProfileInput, meta domain.ClientMeta) (domain.UserProfile, error) {
+	fullName := strings.TrimSpace(input.FullName)
+	if len(fullName) < 2 {
+		return domain.UserProfile{}, domain.ErrInvalidInput
+	}
+
+	user, err := s.repo.FindUserByID(ctx, userID)
+	if err != nil {
+		return domain.UserProfile{}, err
+	}
+	if !user.IsActive {
+		return domain.UserProfile{}, domain.ErrAccountDisabled
+	}
+
+	cleaned := domain.UpdateProfileInput{
+		FullName: fullName,
+		Email:    trimPtr(input.Email),
+		Phone:    trimPtr(input.Phone),
+		Position: trimPtr(input.Position),
+	}
+	if err := s.repo.UpdateProfile(ctx, userID, cleaned, s.now()); err != nil {
+		return domain.UserProfile{}, err
+	}
+
+	updated, err := s.repo.FindUserByID(ctx, userID)
+	if err != nil {
+		return domain.UserProfile{}, err
+	}
+	_ = s.repo.WriteAuthAuditLog(ctx, userID, "update_profile", meta.IPAddress)
+	return updated.ToProfile(), nil
+}
+
+func (s *authService) ChangePassword(ctx context.Context, userID uuid.UUID, currentPassword, newPassword string, meta domain.ClientMeta) error {
+	if currentPassword == "" || len(newPassword) < 8 {
+		return domain.ErrInvalidInput
+	}
+	if currentPassword == newPassword {
+		return domain.ErrInvalidInput
+	}
+
+	user, err := s.repo.FindUserByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !user.IsActive {
+		return domain.ErrAccountDisabled
+	}
+	if !s.hasher.Verify(user.PasswordHash, currentPassword) {
+		return domain.ErrInvalidCredentials
+	}
+
+	newHash, err := s.hasher.Hash(newPassword)
+	if err != nil {
+		return fmt.Errorf("hash new password: %w", err)
+	}
+
+	now := s.now()
+	if err := s.repo.UpdatePassword(ctx, userID, newHash, now); err != nil {
+		return err
+	}
+	_ = s.repo.RevokeAllUserRefreshTokens(ctx, userID, now)
+	_ = s.repo.WriteAuthAuditLog(ctx, userID, "change_password", meta.IPAddress)
+	return nil
+}
+
 func nonEmptyPtr(s string) *string {
 	s = strings.TrimSpace(s)
 	if s == "" {

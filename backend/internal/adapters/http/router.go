@@ -40,6 +40,8 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		authGroup.POST("/refresh", h.Auth.Refresh)
 		authGroup.POST("/logout", h.Auth.Logout)
 		authGroup.GET("/me", middleware.Auth(h.Tokens), h.Auth.Me)
+		authGroup.PUT("/me", middleware.Auth(h.Tokens), h.Auth.UpdateMe)
+		authGroup.PATCH("/password", middleware.Auth(h.Tokens), h.Auth.ChangePassword)
 	}
 
 	protected := v1.Group("", middleware.Auth(h.Tokens))

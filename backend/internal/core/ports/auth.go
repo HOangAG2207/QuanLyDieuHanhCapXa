@@ -14,6 +14,8 @@ type AuthRepository interface {
 	FindUserByUsername(ctx context.Context, username string) (domain.User, error)
 	FindUserByID(ctx context.Context, id uuid.UUID) (domain.User, error)
 	UpdateLastLogin(ctx context.Context, userID uuid.UUID, at time.Time) error
+	UpdateProfile(ctx context.Context, userID uuid.UUID, input domain.UpdateProfileInput, at time.Time) error
+	UpdatePassword(ctx context.Context, userID uuid.UUID, passwordHash string, at time.Time) error
 
 	CreateRefreshToken(ctx context.Context, token domain.RefreshToken) error
 	FindRefreshTokenByHash(ctx context.Context, tokenHash string) (domain.RefreshToken, error)
@@ -46,4 +48,6 @@ type AuthService interface {
 	Refresh(ctx context.Context, rawRefreshToken string, meta domain.ClientMeta) (domain.AuthTokens, error)
 	Logout(ctx context.Context, rawRefreshToken string, meta domain.ClientMeta) error
 	Me(ctx context.Context, userID uuid.UUID) (domain.UserProfile, error)
+	UpdateProfile(ctx context.Context, userID uuid.UUID, input domain.UpdateProfileInput, meta domain.ClientMeta) (domain.UserProfile, error)
+	ChangePassword(ctx context.Context, userID uuid.UUID, currentPassword, newPassword string, meta domain.ClientMeta) error
 }

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { LoginPage } from '../features/auth/pages/LoginPage'
+import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { OrgManagementPage } from '../features/org/pages/OrgManagementPage'
 import { ResidentsPage } from '../features/residents/pages/ResidentsPage'
 import { AuditLogsPage } from '../features/system/pages/AuditLogsPage'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
           { path: 'residents', element: <ResidentsPage /> },
           { path: 'users', element: <OrgManagementPage /> },
           { path: 'audit-logs', element: <AuditLogsPage /> },
+          { path: 'profile', element: <ProfilePage /> },
         ],
       },
     ],

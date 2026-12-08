@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/apiClient'
 import { useAuthStore } from '../../stores/authStore'
-import type { LoginFormValues } from './schemas'
+import type {
+  ChangePasswordFormValues,
+  LoginFormValues,
+  UpdateProfileFormValues,
+} from './schemas'
 import type { AuthTokensResponse, UserProfile } from './types'
 
 export function useLogin() {
@@ -55,5 +59,42 @@ export function useMe(enabled: boolean) {
       return profile
     },
     retry: false,
+  })
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient()
+  const setUser = useAuthStore((s) => s.setUser)
+
+  return useMutation({
+    mutationFn: async (values: UpdateProfileFormValues) =>
+      (
+        await apiRequest<{ data: UserProfile }>('/auth/me', {
+          method: 'PUT',
+          body: JSON.stringify({
+            full_name: values.full_name,
+            email: values.email || null,
+            phone: values.phone || null,
+            position: values.position || null,
+          }),
+        })
+      ).data,
+    onSuccess: (profile) => {
+      setUser(profile)
+      void qc.invalidateQueries({ queryKey: ['auth', 'me'] })
+    },
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (values: ChangePasswordFormValues) =>
+      apiRequest<{ data: { message: string } }>('/auth/password', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          current_password: values.current_password,
+          new_password: values.new_password,
+        }),
+      }),
   })
 }

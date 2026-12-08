@@ -68,7 +68,12 @@
 - **2026-12-08** - Hoàn thành **Dashboard thống kê tổng quan & Nhật ký hệ thống (`audit_logs`)**:
   - Backend: `domain/dashboard.go`, `ports/dashboard.go`, `services/dashboard_service.go`, `adapters/postgres/dashboard_repo.go`, `adapters/http/{dto/dashboard.go, handlers/dashboard_handler.go}` (`GET /api/v1/dashboard/stats`, `GET /api/v1/audit-logs` quyền `audit_logs:read`).
   - Frontend: thẻ KPI tổng quan trên `HomePage.tsx` (nhân khẩu, hộ, thôn, cán bộ, thường trú/tạm trú/tạm vắng, cảnh báo tạm trú sắp hết hạn 30 ngày) và trang `AuditLogsPage.tsx` (`/audit-logs`, lọc theo đối tượng/hành động, phân trang).
-  - Kiểm chứng `go test ./...`, `npm run lint` (0 lỗi/0 cảnh báo), `npm run build`, rebuild Docker và push lên GitHub `origin/main`.
+  - Kiểm chứng `go test ./...`, `npm run lint` (0 lỗi/0 cảnh báo), `npm run build`, rebuild Docker và push lên GitHub `origin/main` (commit `fa3e635`).
+- **2026-12-08** - Bổ sung **Xem & đổi thông tin cá nhân + Đổi mật khẩu** và **Seed dữ liệu ảo (`-demo`)**:
+  - Backend: `PUT /api/v1/auth/me` (tự cập nhật `full_name`, `email`, `phone`, `position`) và `PATCH /api/v1/auth/password` (kiểm tra mật khẩu cũ, đổi mật khẩu mới, thu hồi refresh token, ghi `audit_logs`) + unit tests.
+  - Seed dữ liệu ảo: `backend/cmd/seed/demo.go` (`go run ./cmd/seed -demo`, idempotent): 3 phòng ban, 2 tài khoản mẫu (`lanhdao`/`congchuc`, MK `Demo@1234`), 4 thôn/tổ dân phố, 12 nhân khẩu giả, 4 hộ gia đình + 10 thành viên, 8 đăng ký cư trú (gồm 2 tạm trú sắp hết hạn trong 15 ngày tới và 1 tạm vắng), 4 biến động.
+  - Frontend: trang `ProfilePage.tsx` (`/profile`), gắn link vào tên cán bộ trên header `MainLayout.tsx`.
+  - Đã chạy seed demo trên PostgreSQL 17, `go test ./...` + `oxlint` (0 lỗi/0 cảnh báo) + `npm run build` pass, rebuild Docker và push lên GitHub.
 
 ## Đang làm
 - (trống)

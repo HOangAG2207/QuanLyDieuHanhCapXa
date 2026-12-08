@@ -108,6 +108,45 @@ func (r *authRepository) UpdateLastLogin(ctx context.Context, userID uuid.UUID, 
 		Updates(map[string]any{"last_login_at": at, "updated_at": at}).Error
 }
 
+func (r *authRepository) UpdateProfile(ctx context.Context, userID uuid.UUID, input domain.UpdateProfileInput, at time.Time) error {
+	res := r.db.WithContext(ctx).
+		Model(&models.UserModel{}).
+		Where("id = ? AND deleted_at IS NULL", userID).
+		Updates(map[string]any{
+			"full_name":  input.FullName,
+			"email":      input.Email,
+			"phone":      input.Phone,
+			"position":   input.Position,
+			"updated_at": at,
+			"updated_by": userID,
+		})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *authRepository) UpdatePassword(ctx context.Context, userID uuid.UUID, passwordHash string, at time.Time) error {
+	res := r.db.WithContext(ctx).
+		Model(&models.UserModel{}).
+		Where("id = ? AND deleted_at IS NULL", userID).
+		Updates(map[string]any{
+			"password_hash": passwordHash,
+			"updated_at":    at,
+			"updated_by":    userID,
+		})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
 func (r *authRepository) CreateRefreshToken(ctx context.Context, token domain.RefreshToken) error {
 	m := toRefreshTokenModel(token)
 	if err := r.db.WithContext(ctx).Create(&m).Error; err != nil {

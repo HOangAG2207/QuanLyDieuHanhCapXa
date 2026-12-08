@@ -51,6 +51,31 @@ func (r *fakeAuthRepo) UpdateLastLogin(_ context.Context, _ uuid.UUID, _ time.Ti
 	return nil
 }
 
+func (r *fakeAuthRepo) UpdateProfile(_ context.Context, userID uuid.UUID, input domain.UpdateProfileInput, _ time.Time) error {
+	u, ok := r.usersByID[userID]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	u.FullName = input.FullName
+	u.Email = input.Email
+	u.Phone = input.Phone
+	u.Position = input.Position
+	r.usersByID[userID] = u
+	r.users[u.Username] = u
+	return nil
+}
+
+func (r *fakeAuthRepo) UpdatePassword(_ context.Context, userID uuid.UUID, passwordHash string, _ time.Time) error {
+	u, ok := r.usersByID[userID]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	u.PasswordHash = passwordHash
+	r.usersByID[userID] = u
+	r.users[u.Username] = u
+	return nil
+}
+
 func (r *fakeAuthRepo) CreateRefreshToken(_ context.Context, token domain.RefreshToken) error {
 	r.tokensByHash[token.TokenHash] = token
 	return nil
@@ -216,5 +241,41 @@ func TestAuthService_RefreshRotationAndReuseDetection(t *testing.T) {
 	_, err = svc.Refresh(context.Background(), refreshRes.RefreshToken, domain.ClientMeta{})
 	if !errors.Is(err, domain.ErrInvalidToken) {
 		t.Fatalf("expected rotated token to be revoked after reuse detection, got %v", err)
+	}
+}
+
+func TestAuthService_UpdateProfileAndChangePassword(t *testing.T) {
+	repo := newFakeAuthRepo()
+	userID := uuid.New()
+	repo.addUser(domain.User{
+		ID:           userID,
+		Username:     "admin",
+		PasswordHash: "hashed:OldPass@123",
+		FullName:     "Admin Cũ",
+		IsActive:     true,
+	})
+	svc := NewAuthService(repo, fakeHasher{}, &fakeTokenManager{})
+
+	// Update profile
+	phone := "0901234567"
+	updated, err := svc.UpdateProfile(context.Background(), userID, domain.UpdateProfileInput{
+		FullName: "Nguyễn Quản Trị",
+		Phone:    &phone,
+	}, domain.ClientMeta{IPAddress: "127.0.0.1"})
+	if err != nil || updated.FullName != "Nguyễn Quản Trị" {
+		t.Fatalf("UpdateProfile failed: %v", err)
+	}
+
+	// Wrong current password
+	if err := svc.ChangePassword(context.Background(), userID, "WrongPass", "NewPass@123", domain.ClientMeta{}); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Fatalf("expected ErrInvalidCredentials, got %v", err)
+	}
+
+	// Valid password change revokes refresh tokens
+	if err := svc.ChangePassword(context.Background(), userID, "OldPass@123", "NewPass@123", domain.ClientMeta{}); err != nil {
+		t.Fatalf("ChangePassword failed: %v", err)
+	}
+	if repo.revokedAllUser != userID {
+		t.Fatalf("expected refresh tokens revoked after password change")
 	}
 }

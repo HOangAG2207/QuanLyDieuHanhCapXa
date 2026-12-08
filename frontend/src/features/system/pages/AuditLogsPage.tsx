@@ -22,6 +22,8 @@ const actionLabels: Record<string, string> = {
   update: 'Cập nhật',
   delete: 'Xoá',
   reset_password: 'Đặt lại mật khẩu',
+  change_password: 'Đổi mật khẩu',
+  update_profile: 'Cập nhật hồ sơ cá nhân',
   add_member: 'Thêm thành viên hộ',
   remove_member: 'Rời hộ',
 }

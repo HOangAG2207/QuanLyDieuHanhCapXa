@@ -25,6 +25,20 @@ type LogoutRequest struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
+// UpdateProfileRequest is the payload for PUT /api/v1/auth/me.
+type UpdateProfileRequest struct {
+	FullName string  `json:"full_name" binding:"required,min=2,max=200"`
+	Email    *string `json:"email" binding:"omitempty,email,max=200"`
+	Phone    *string `json:"phone" binding:"omitempty,max=20"`
+	Position *string `json:"position" binding:"omitempty,max=150"`
+}
+
+// ChangePasswordRequest is the payload for PATCH /api/v1/auth/password.
+type ChangePasswordRequest struct {
+	CurrentPassword string `json:"current_password" binding:"required,min=1,max=200"`
+	NewPassword     string `json:"new_password" binding:"required,min=8,max=200"`
+}
+
 // UserProfileResponse is the JSON representation of an authenticated user.
 type UserProfileResponse struct {
 	ID             uuid.UUID  `json:"id"`

@@ -87,6 +87,56 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	response.OK(c, dto.ToUserProfileResponse(profile))
 }
 
+// UpdateMe handles PUT /api/v1/auth/me.
+func (h *AuthHandler) UpdateMe(c *gin.Context) {
+	claims, ok := middleware.GetAuthClaims(c)
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Chưa xác thực")
+		return
+	}
+
+	var req dto.UpdateProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Thông tin cá nhân không hợp lệ")
+		return
+	}
+
+	profile, err := h.svc.UpdateProfile(c.Request.Context(), claims.UserID, domain.UpdateProfileInput{
+		FullName: req.FullName,
+		Email:    req.Email,
+		Phone:    req.Phone,
+		Position: req.Position,
+	}, clientMeta(c))
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, dto.ToUserProfileResponse(profile))
+}
+
+// ChangePassword handles PATCH /api/v1/auth/password.
+func (h *AuthHandler) ChangePassword(c *gin.Context) {
+	claims, ok := middleware.GetAuthClaims(c)
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Chưa xác thực")
+		return
+	}
+
+	var req dto.ChangePasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Vui lòng nhập mật khẩu hiện tại và mật khẩu mới (tối thiểu 8 ký tự)")
+		return
+	}
+
+	if err := h.svc.ChangePassword(c.Request.Context(), claims.UserID, req.CurrentPassword, req.NewPassword, clientMeta(c)); err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, gin.H{"message": "Đổi mật khẩu thành công"})
+}
+
 func clientMeta(c *gin.Context) domain.ClientMeta {
 	return domain.ClientMeta{
 		IPAddress: c.ClientIP(),

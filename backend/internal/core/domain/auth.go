@@ -104,3 +104,11 @@ type ClientMeta struct {
 	IPAddress string
 	UserAgent string
 }
+
+// UpdateProfileInput holds fields a logged-in user can update on their own profile.
+type UpdateProfileInput struct {
+	FullName string
+	Email    *string
+	Phone    *string
+	Position *string
+}

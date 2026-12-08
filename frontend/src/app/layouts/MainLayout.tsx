@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { useLogout } from '../../features/auth/api'
 import { useAuthStore } from '../../stores/authStore'
@@ -76,12 +76,16 @@ export function MainLayout() {
 
           <div className="flex items-center gap-3">
             {user ? (
-              <div className="text-right">
+              <Link
+                to="/profile"
+                title="Xem và cập nhật thông tin cá nhân"
+                className="rounded-md px-2.5 py-1 text-right transition-colors hover:bg-slate-100"
+              >
                 <p className="text-sm font-medium text-slate-800">{user.full_name}</p>
                 <p className="text-xs text-slate-500">
                   {user.department_name ?? user.roles.join(', ')}
                 </p>
-              </div>
+              </Link>
             ) : null}
             <Button
               variant="secondary"
