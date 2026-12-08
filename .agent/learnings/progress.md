@@ -72,7 +72,7 @@
 - **2026-12-08** - Bổ sung **Xem & đổi thông tin cá nhân + Đổi mật khẩu** và **Seed dữ liệu ảo (`-demo`)**:
   - Backend: `PUT /api/v1/auth/me` (tự cập nhật `full_name`, `email`, `phone`, `position`) và `PATCH /api/v1/auth/password` (kiểm tra mật khẩu cũ, đổi mật khẩu mới, thu hồi refresh token, ghi `audit_logs`) + unit tests.
   - Seed dữ liệu ảo: `backend/cmd/seed/demo.go` (`go run ./cmd/seed -demo`, idempotent): 3 phòng ban, 2 tài khoản mẫu (`lanhdao`/`congchuc`, MK `Demo@1234`), 4 thôn/tổ dân phố, 12 nhân khẩu giả, 4 hộ gia đình + 10 thành viên, 8 đăng ký cư trú (gồm 2 tạm trú sắp hết hạn trong 15 ngày tới và 1 tạm vắng), 4 biến động.
-  - Frontend: trang `ProfilePage.tsx` (`/profile`), gắn link vào tên cán bộ trên header `MainLayout.tsx`.
+  - Frontend: trang `ProfilePage.tsx` (`/profile`); gom cụm thông tin cán bộ & nút Đăng xuất trên header `MainLayout.tsx` thành **dropdown menu** (avatar viết tắt, tên, đơn vị/vai trò, link Thông tin cá nhân & Đổi mật khẩu, nút Đăng xuất).
   - Đã chạy seed demo trên PostgreSQL 17, `go test ./...` + `oxlint` (0 lỗi/0 cảnh báo) + `npm run build` pass, rebuild Docker và push lên GitHub (commit `16bd14f`).
 - **2026-12-09** - Code lại giao diện đăng nhập 2 cột + quản lý ảnh nền trong DB & `storage/image/`:
   - Tạo `storage/image/default-login-bg.svg` (cùng cấp `frontend/`), mount `../storage:/app/storage` vào container `backend`, tăng `client_max_body_size 10m` trong `docker/nginx.conf`.
