@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useLogout } from '../../features/auth/api'
 import { useAuthStore } from '../../stores/authStore'
@@ -6,17 +6,144 @@ import { useAuthStore } from '../../stores/authStore'
 type NavItem = {
   to: string
   label: string
+  icon: ReactNode
   permission?: string
   role?: string
   disabled?: boolean
 }
 
-const navItems: NavItem[] = [
-  { to: '/', label: 'Tổng quan' },
-  { to: '/residents', label: 'Dân cư - Hộ gia đình', permission: 'residents:read' },
-  { to: '/users', label: 'Người dùng - Phân quyền', permission: 'users:read' },
-  { to: '/audit-logs', label: 'Nhật ký hệ thống', permission: 'audit_logs:read' },
-  { to: '/settings', label: 'Cấu hình giao diện', role: 'admin' },
+type NavGroup = {
+  id: string
+  title: string
+  items: NavItem[]
+}
+
+const SIDEBAR_STORAGE_KEY = 'qlxa_sidebar_collapsed'
+
+const navGroups: NavGroup[] = [
+  {
+    id: 'general',
+    title: 'Chung',
+    items: [
+      {
+        to: '/',
+        label: 'Tổng quan',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <rect width="7" height="9" x="3" y="3" rx="1" />
+            <rect width="7" height="5" x="14" y="3" rx="1" />
+            <rect width="7" height="9" x="14" y="12" rx="1" />
+            <rect width="7" height="5" x="3" y="16" rx="1" />
+          </svg>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'population',
+    title: 'Quản lý dân cư',
+    items: [
+      {
+        to: '/residents',
+        label: 'Dân cư - Hộ gia đình',
+        permission: 'residents:read',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'admin',
+    title: 'Quản trị hệ thống',
+    items: [
+      {
+        to: '/users',
+        label: 'Người dùng - Phân quyền',
+        permission: 'users:read',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        ),
+      },
+      {
+        to: '/audit-logs',
+        label: 'Nhật ký hệ thống',
+        permission: 'audit_logs:read',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+            <path d="M8 13h8" />
+            <path d="M8 17h5" />
+          </svg>
+        ),
+      },
+      {
+        to: '/settings',
+        label: 'Cấu hình giao diện',
+        role: 'admin',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        ),
+      },
+    ],
+  },
 ]
 
 function getInitials(name: string): string {
@@ -26,14 +153,35 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
 
+function readInitialCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export function MainLayout() {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const logoutMutation = useLogout()
 
+  const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
   const [menuOpen, setMenuOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+
+  const toggleSidebar = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0')
+      } catch {
+        // Ignore storage quota / private mode errors
+      }
+      return next
+    })
+  }
 
   useEffect(() => {
     if (!menuOpen) return
@@ -58,11 +206,16 @@ export function MainLayout() {
     }
   }, [menuOpen])
 
-  const visibleNavItems = navItems.filter(
-    (item) =>
-      (!item.permission || hasPermission(item.permission)) &&
-      (!item.role || (user?.roles.includes(item.role) ?? false)),
-  )
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          (!item.permission || hasPermission(item.permission)) &&
+          (!item.role || (user?.roles.includes(item.role) ?? false)),
+      ),
+    }))
+    .filter((group) => group.items.length > 0)
 
   const handleLogout = () => {
     logoutMutation.mutate(undefined, {
@@ -75,36 +228,108 @@ export function MainLayout() {
 
   return (
     <div className="flex h-full">
-      <aside className="w-64 shrink-0 bg-primary-700 text-white">
-        <div className="border-b border-white/10 px-5 py-4">
-          <p className="text-xs tracking-wide text-white/70 uppercase">UBND xã</p>
-          <p className="font-semibold">Quản lý điều hành</p>
-        </div>
-        <nav className="flex flex-col gap-1 p-3">
-          {visibleNavItems.map((item) =>
-            item.disabled ? (
-              <span
-                key={item.to}
-                className="cursor-not-allowed rounded-md px-3 py-2 text-sm text-white/40"
-                title="Sắp có"
-              >
-                {item.label}
-              </span>
-            ) : (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm transition-colors ${
-                    isActive ? 'bg-white/15 font-medium' : 'hover:bg-white/10'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ),
+      <aside
+        className={`flex shrink-0 flex-col bg-primary-700 text-white transition-[width] duration-200 ${
+          collapsed ? 'w-16' : 'w-64'
+        }`}
+      >
+        <div
+          className={`flex h-14 items-center border-b border-white/10 ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-4'
+          }`}
+        >
+          {collapsed ? null : (
+            <div className="min-w-0">
+              <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">UBND xã</p>
+              <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
+            </div>
           )}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+            aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+            aria-expanded={!collapsed}
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="size-4.5"
+            >
+              {collapsed ? (
+                <>
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M9 3v18" />
+                  <path d="m14 9 3 3-3 3" />
+                </>
+              ) : (
+                <>
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M9 3v18" />
+                  <path d="m16 15-3-3 3-3" />
+                </>
+              )}
+            </svg>
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-4 overflow-y-auto p-2.5">
+          {visibleGroups.map((group, groupIdx) => (
+            <div key={group.id} className="space-y-1">
+              {collapsed ? (
+                groupIdx > 0 ? (
+                  <div className="mx-2 my-2 border-t border-white/15" />
+                ) : null
+              ) : (
+                <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-white/55 uppercase">
+                  {group.title}
+                </p>
+              )}
+
+              <div className="flex flex-col gap-0.5">
+                {group.items.map((item) =>
+                  item.disabled ? (
+                    <span
+                      key={item.to}
+                      className={`flex cursor-not-allowed items-center rounded-lg py-2 text-sm text-white/40 ${
+                        collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                      }`}
+                      title={collapsed ? `${item.label} (Sắp có)` : 'Sắp có'}
+                    >
+                      {item.icon}
+                      {collapsed ? null : <span className="truncate">{item.label}</span>}
+                    </span>
+                  ) : (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end
+                      title={collapsed ? item.label : undefined}
+                      className={({ isActive }) =>
+                        `flex items-center rounded-lg py-2 text-sm transition-colors ${
+                          collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                        } ${
+                          isActive
+                            ? 'bg-white/15 font-medium text-white shadow-xs'
+                            : 'text-white/85 hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      {item.icon}
+                      {collapsed ? null : <span className="truncate">{item.label}</span>}
+                    </NavLink>
+                  ),
+                )}
+              </div>
+            </div>
+          ))}
         </nav>
       </aside>
 

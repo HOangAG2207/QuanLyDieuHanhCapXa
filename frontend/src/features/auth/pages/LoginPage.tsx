@@ -11,8 +11,8 @@ import { loginSchema, type LoginFormValues } from '../schemas'
 
 type LocationState = { from?: { pathname?: string } } | null
 
-const DEFAULT_BG_URL = '/api/v1/storage/image/default-login-bg.svg'
-const DEFAULT_LOGO_URL = '/api/v1/storage/company/aggdxcenter-logo.png'
+const DEFAULT_BG_URL = '/default-login-bg.svg'
+const DEFAULT_LOGO_URL = '/aggdxcenter-logo.png'
 const APP_VERSION = 'v1.0.0'
 
 export function LoginPage() {
@@ -62,7 +62,6 @@ export function LoginPage() {
   const companyName = settings?.company_name ?? 'Trung tâm Chuyển đổi số An Giang'
   const companyHotline = settings?.company_hotline ?? ''
   const companyWebsite = settings?.company_website ?? ''
-  const companyLogo = settings?.company_logo || DEFAULT_LOGO_URL
 
   const hasCommuneInfo = Boolean(communeAddress || communePhone || communeEmail)
   const hasCompanySupport = Boolean(companyHotline || companyWebsite)
@@ -79,7 +78,7 @@ export function LoginPage() {
       <header className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center rounded-xl border border-white/60 bg-white/95 px-3.5 py-2 shadow-lg backdrop-blur-md">
           <img
-            src={companyLogo}
+            src={DEFAULT_LOGO_URL}
             alt={companyName}
             className="h-8 w-auto max-w-[260px] object-contain object-left sm:h-9 sm:max-w-[320px]"
           />

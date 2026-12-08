@@ -1,14 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
-import { usePublicSettings, useUpdateBranding, useUploadCompanyLogo } from '../api'
-
-const DEFAULT_LOGO_URL = '/api/v1/storage/company/aggdxcenter-logo.png'
+import { usePublicSettings, useUpdateBranding } from '../api'
 
 const brandingSchema = z.object({
   site_title: z.string().trim().min(2, 'Tiêu đề tối thiểu 2 ký tự').max(200),
@@ -30,7 +28,6 @@ export function SettingsPage() {
 
   const { data: settings, isPending } = usePublicSettings()
   const updateMutation = useUpdateBranding()
-  const uploadLogoMutation = useUploadCompanyLogo()
 
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
@@ -91,34 +88,12 @@ export function SettingsPage() {
     )
   }
 
-  const onLogoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setMsg(null)
-    uploadLogoMutation.mutate(file, {
-      onSuccess: () => {
-        setMsg({ type: 'ok', text: 'Tải logo công ty lên storage/company thành công.' })
-        e.target.value = ''
-      },
-      onError: (err) => {
-        setMsg({
-          type: 'err',
-          text: err instanceof ApiError ? err.message : 'Tải logo thất bại.',
-        })
-        e.target.value = ''
-      },
-    })
-  }
-
-  const previewLogo = settings?.company_logo || DEFAULT_LOGO_URL
-
   return (
     <div className="max-w-4xl space-y-6">
       <div>
         <h2 className="text-xl font-bold text-slate-900">Cấu hình giao diện đăng nhập</h2>
         <p className="mt-0.5 text-sm text-slate-500">
-          Tuỳ chỉnh tiêu đề, thông tin xã/phường và logo/thông tin đơn vị phát triển phần mềm hiển
-          thị trên trang đăng nhập.
+          Tuỳ chỉnh tiêu đề, thông tin xã/phường và thông tin hỗ trợ hiển thị trên trang đăng nhập.
         </p>
       </div>
 
@@ -134,40 +109,6 @@ export function SettingsPage() {
           {msg.text}
         </div>
       ) : null}
-
-      {/* Company Logo Upload */}
-      <section className="rounded-lg border border-slate-200 bg-white p-6">
-        <h3 className="mb-3 text-base font-semibold text-slate-900">
-          Logo công ty phát triển phần mềm
-        </h3>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-              <img
-                src={previewLogo}
-                alt="Logo công ty"
-                className="h-11 w-auto max-w-[280px] object-contain"
-              />
-            </div>
-            <div className="text-xs text-slate-500">
-              <p>Hiển thị ở góc trên cùng bên trái trang đăng nhập (ngoài khung kính).</p>
-              <p className="mt-0.5">
-                Lưu tại <code>storage/company/</code>. Hỗ trợ PNG, JPG, WebP, SVG (tối đa 5MB).
-              </p>
-            </div>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">
-            <span>{uploadLogoMutation.isPending ? 'Đang tải logo...' : 'Tải logo mới'}</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/svg+xml"
-              disabled={uploadLogoMutation.isPending}
-              onChange={onLogoFileChange}
-              className="hidden"
-            />
-          </label>
-        </div>
-      </section>
 
       {/* Text Form */}
       <section className="rounded-lg border border-slate-200 bg-white p-6">
@@ -207,7 +148,7 @@ export function SettingsPage() {
 
             <div className="space-y-3 border-t border-slate-200 pt-5">
               <h4 className="text-sm font-semibold text-slate-800">
-                Thông tin đơn vị phát triển phần mềm (thanh trên & chân trang)
+                Thông tin đơn vị phát triển phần mềm (thanh trên &amp; chân trang)
               </h4>
               <Input label="Tên công ty / Đơn vị phát triển" {...form.register('company_name')} />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
