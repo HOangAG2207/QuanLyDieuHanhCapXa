@@ -33,39 +33,76 @@ const RESOURCE_LABELS: Record<string, string> = {
   residences: 'Cư trú',
 }
 
-const RESOURCE_ORDER = [
-  'residents',
-  'households',
-  'residences',
-  'catalogs',
-  'departments',
-  'users',
-  'roles',
-  'audit_logs',
+const SIDEBAR_PERMISSION_SECTIONS: Array<{
+  id: string
+  title: string
+  resources: string[]
+}> = [
+  {
+    id: 'population',
+    title: 'Quản lý dân cư',
+    resources: ['residents', 'households', 'residences', 'catalogs'],
+  },
+  {
+    id: 'admin',
+    title: 'Quản trị hệ thống',
+    resources: ['users', 'departments', 'roles', 'audit_logs'],
+  },
 ]
 
-function groupPermissions(permissions: Permission[]): Array<{
-  resource: string
-  label: string
-  items: Permission[]
+function groupPermissionsBySection(permissions: Permission[]): Array<{
+  id: string
+  title: string
+  allItems: Permission[]
+  groups: Array<{
+    resource: string
+    label: string
+    items: Permission[]
+  }>
 }> {
-  const map = new Map<string, Permission[]>()
+  const byResource = new Map<string, Permission[]>()
   for (const p of permissions) {
-    const list = map.get(p.resource) ?? []
+    const list = byResource.get(p.resource) ?? []
     list.push(p)
-    map.set(p.resource, list)
+    byResource.set(p.resource, list)
   }
 
-  const orderedKeys = [
-    ...RESOURCE_ORDER.filter((k) => map.has(k)),
-    ...Array.from(map.keys()).filter((k) => !RESOURCE_ORDER.includes(k)),
-  ]
+  const assigned = new Set<string>()
+  const sections = SIDEBAR_PERMISSION_SECTIONS.map((sec) => {
+    const groups = sec.resources
+      .filter((r) => byResource.has(r))
+      .map((resource) => {
+        assigned.add(resource)
+        return {
+          resource,
+          label: RESOURCE_LABELS[resource] ?? resource,
+          items: byResource.get(resource) ?? [],
+        }
+      })
+    return {
+      id: sec.id,
+      title: sec.title,
+      allItems: groups.flatMap((g) => g.items),
+      groups,
+    }
+  }).filter((s) => s.groups.length > 0)
 
-  return orderedKeys.map((resource) => ({
-    resource,
-    label: RESOURCE_LABELS[resource] ?? resource,
-    items: map.get(resource) ?? [],
-  }))
+  const leftoverResources = Array.from(byResource.keys()).filter((r) => !assigned.has(r))
+  if (leftoverResources.length > 0) {
+    const groups = leftoverResources.map((resource) => ({
+      resource,
+      label: RESOURCE_LABELS[resource] ?? resource,
+      items: byResource.get(resource) ?? [],
+    }))
+    sections.push({
+      id: 'other',
+      title: 'Khác',
+      allItems: groups.flatMap((g) => g.items),
+      groups,
+    })
+  }
+
+  return sections
 }
 
 export function RoleTab() {
@@ -93,7 +130,7 @@ export function RoleTab() {
     defaultValues: { name: '', description: '' },
   })
 
-  const permissionGroups = groupPermissions(permissions)
+  const permissionSections = groupPermissionsBySection(permissions)
 
   const openCreateModal = () => {
     setModalError(null)
@@ -250,8 +287,8 @@ export function RoleTab() {
       ) : null}
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wider text-slate-600 uppercase">
+        <table className="min-w-full divide-y divide-slate-200 text-[15px]">
+          <thead className="bg-slate-50 text-left text-[13px] font-semibold tracking-wider text-slate-600 uppercase">
             <tr>
               <th className="px-4 py-3">Vai trò</th>
               <th className="px-4 py-3">Mã</th>
@@ -284,21 +321,21 @@ export function RoleTab() {
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">{role.name}</p>
                       {role.description ? (
-                        <p className="mt-0.5 text-xs text-slate-500">{role.description}</p>
+                        <p className="mt-0.5 text-[13px] text-slate-500">{role.description}</p>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <code className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
+                      <code className="rounded bg-slate-100 px-2 py-0.5 text-[13px] text-slate-700">
                         {role.code}
                       </code>
                     </td>
                     <td className="px-4 py-3">
                       {role.is_system ? (
-                        <span className="inline-flex rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700">
+                        <span className="inline-flex rounded-full bg-primary-50 px-2.5 py-0.5 text-[13px] font-medium text-primary-700">
                           Hệ thống
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                        <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-[13px] font-medium text-emerald-700">
                           Tuỳ biến
                         </span>
                       )}
@@ -452,53 +489,89 @@ export function RoleTab() {
             {permsPending ? (
               <p className="text-sm text-slate-500">Đang tải danh sách quyền...</p>
             ) : (
-              <div className="grid max-h-80 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
-                {permissionGroups.map((group) => {
-                  const allGroupChecked =
-                    group.items.length > 0 &&
-                    group.items.every((p) => selectedPermIds.includes(p.id))
+              <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
+                {permissionSections.map((section) => {
+                  const allSectionChecked =
+                    section.allItems.length > 0 &&
+                    section.allItems.every((p) => selectedPermIds.includes(p.id))
 
                   return (
                     <div
-                      key={group.resource}
-                      className="rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                      key={section.id}
+                      className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5"
                     >
-                      <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-200/80 pb-1.5">
-                        <span className="text-xs font-semibold text-slate-800">{group.label}</span>
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                        <h5 className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+                          {section.title}
+                        </h5>
                         {!isReadOnly ? (
                           <button
                             type="button"
-                            onClick={() => toggleGroup(group.items)}
-                            className="cursor-pointer text-[11px] font-medium text-primary-600 hover:underline"
+                            onClick={() => toggleGroup(section.allItems)}
+                            className="cursor-pointer text-xs font-medium text-primary-600 hover:underline"
                           >
-                            {allGroupChecked ? 'Bỏ nhóm' : 'Chọn nhóm'}
+                            {allSectionChecked ? 'Bỏ cả phân hệ' : 'Chọn cả phân hệ'}
                           </button>
                         ) : null}
                       </div>
-                      <div className="space-y-1.5">
-                        {group.items.map((perm) => {
-                          const checked = selectedPermIds.includes(perm.id)
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {section.groups.map((group) => {
+                          const allGroupChecked =
+                            group.items.length > 0 &&
+                            group.items.every((p) => selectedPermIds.includes(p.id))
+
                           return (
-                            <label
-                              key={perm.id}
-                              className={`flex items-start gap-2 rounded px-1 py-0.5 text-xs ${
-                                isReadOnly ? 'cursor-default' : 'cursor-pointer hover:bg-white'
-                              }`}
+                            <div
+                              key={group.resource}
+                              className="rounded-lg border border-slate-200/80 bg-white p-3"
                             >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                disabled={isReadOnly}
-                                onChange={() => togglePermission(perm.id)}
-                                className="mt-0.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                              />
-                              <span className="min-w-0">
-                                <span className="block font-medium text-slate-800">
-                                  {perm.description || perm.code}
+                              <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+                                <span className="text-sm font-semibold text-slate-800">
+                                  {group.label}
                                 </span>
-                                <code className="text-[10px] text-slate-400">{perm.code}</code>
-                              </span>
-                            </label>
+                                {!isReadOnly ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleGroup(group.items)}
+                                    className="cursor-pointer text-xs font-medium text-primary-600 hover:underline"
+                                  >
+                                    {allGroupChecked ? 'Bỏ nhóm' : 'Chọn nhóm'}
+                                  </button>
+                                ) : null}
+                              </div>
+                              <div className="space-y-1.5">
+                                {group.items.map((perm) => {
+                                  const checked = selectedPermIds.includes(perm.id)
+                                  return (
+                                    <label
+                                      key={perm.id}
+                                      className={`flex items-start gap-2 rounded px-1 py-0.5 text-sm ${
+                                        isReadOnly
+                                          ? 'cursor-default'
+                                          : 'cursor-pointer hover:bg-slate-50'
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        disabled={isReadOnly}
+                                        onChange={() => togglePermission(perm.id)}
+                                        className="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                      />
+                                      <span className="min-w-0">
+                                        <span className="block leading-snug font-medium text-slate-800">
+                                          {perm.description || perm.code}
+                                        </span>
+                                        <code className="text-[11px] text-slate-400">
+                                          {perm.code}
+                                        </code>
+                                      </span>
+                                    </label>
+                                  )
+                                })}
+                              </div>
+                            </div>
                           )
                         })}
                       </div>

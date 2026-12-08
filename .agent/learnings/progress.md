@@ -81,7 +81,7 @@
   - Frontend: đưa cố định banner (`/default-login-bg.svg`), logo (`/aggdxcenter-logo.png`) và favicon (`/aggdxcenter-icon.ico`) vào `frontend/public/`; `LoginPage.tsx` dùng kính trong suốt mờ nhẹ (`bg-white/10 backdrop-blur-md`) bố cục 3 vùng và nút mắt ẩn/hiện mật khẩu tích hợp trong `components/ui/Input.tsx`; trang `SettingsPage.tsx` (`/settings`) cho `admin` sửa thông tin chữ (tiêu đề, phụ đề, thông tin xã/phường, thông tin đơn vị phát triển).
 - **2026-12-09** - Hoàn thành **Quản lý Vai trò & Phân quyền (RBAC)** đầy đủ:
   - Backend: mở rộng `RoleRepository`, `RoleService` (kèm `role_service_test.go`), `RoleHandler` và routes: `GET /api/v1/permissions`, `POST /api/v1/roles`, `PUT /api/v1/roles/:id`, `DELETE /api/v1/roles/:id` (yêu cầu quyền `roles:read` / `roles:write`, bảo vệ vai trò `admin` không bị sửa/xoá và các vai trò `is_system` không bị xoá, ghi `audit_logs`).
-  - Frontend: thêm `RoleTab.tsx` (bảng danh sách vai trò, modal tạo/sửa/xem kèm ma trận quyền gom theo phân hệ tiếng Việt có nút chọn nhanh từng nhóm/tất cả) vào trang `OrgManagementPage.tsx` (`/users`); chuẩn hoá toàn bộ nút thao tác bảng sang `components/ui/ActionIconButton.tsx` (icon có màu phân biệt theo ngữ nghĩa: Xem/Sửa/Phân quyền/Đặt lại MK/Thành viên/Xoá).
+  - Frontend: thêm `RoleTab.tsx` (bảng danh sách vai trò, modal tạo/sửa/xem kèm ma trận quyền **gom 2 phân hệ lớn giống Sidebar** — *Quản lý dân cư* và *Quản trị hệ thống*, có nút chọn nhanh cả phân hệ/từng nhóm/tất cả) vào trang `OrgManagementPage.tsx` (`/users`); chuẩn hoá toàn bộ nút thao tác bảng sang `components/ui/ActionIconButton.tsx` (icon có màu phân biệt theo ngữ nghĩa) và nâng cỡ chữ bảng lên `15px` (header `13px`) cho dễ đọc hơn.
 
 ## Đang làm
 - (trống)

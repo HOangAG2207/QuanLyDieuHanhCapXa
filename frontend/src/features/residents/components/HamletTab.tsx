@@ -124,8 +124,8 @@ export function HamletTab() {
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+          <table className="w-full text-left text-[15px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
                 <th className="px-4 py-3">Mã</th>
                 <th className="px-4 py-3">Tên thôn / ấp / tổ dân phố</th>
