@@ -50,3 +50,9 @@ Mẫu:
 - Nguyên nhân: Gin v1.12.0 gọi `os.Chmod(dir, 0750)` bên trong `c.SaveUploadedFile`; thư mục bind mount từ Windows thuộc quyền `root`, user `app` (UID 1000) không được `chmod` nên thất bại.
 - Cách xử lý: ghi file trực tiếp bằng `file.Open()` + `os.Create(dst)` + `io.Copy` thay vì `c.SaveUploadedFile`.
 - Áp dụng cho: mọi endpoint upload file lưu vào Docker bind mount.
+
+## L-007: Pipe file SQL tiếng Việt qua `Get-Content` trên PowerShell 5.1 gây lỗi font UTF-8  (2026-12-09)
+- Vấn đề: Chạy `Get-Content file.sql | docker compose exec -T postgres psql ...` làm tiếng Việt trong DB bị vỡ mã (`thông` → `thÃ´ng`).
+- Nguyên nhân: PowerShell 5.1 mặc định đọc/pipe bằng bảng mã ANSI (Windows-1252) thay vì UTF-8.
+- Cách xử lý: Dùng `docker cp file.sql <container>:/tmp/file.sql` rồi chạy `psql -f /tmp/file.sql` trực tiếp trong container Linux để giữ nguyên byte UTF-8.
+- Áp dụng cho: mọi thao tác nạp/migrate file SQL có dữ liệu tiếng Việt vào PostgreSQL trên Windows.
