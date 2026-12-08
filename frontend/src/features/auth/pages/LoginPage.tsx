@@ -91,7 +91,7 @@ export function LoginPage() {
         </div>
 
         {hasCompanySupport ? (
-          <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-full border border-white/25 bg-slate-950/35 px-4 py-2 text-xs text-white/95 shadow-sm backdrop-blur-md">
+          <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-full border border-white/20 bg-slate-950/60 px-4 py-2 text-xs text-white shadow-md backdrop-blur-md">
             {companyHotline ? (
               <span className="inline-flex items-center gap-1.5">
                 <svg
@@ -107,7 +107,7 @@ export function LoginPage() {
                 >
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
-                <span className="text-white/75">Hỗ trợ:</span>
+                <span className="text-slate-300">Hỗ trợ:</span>
                 <strong className="font-semibold text-white">{companyHotline}</strong>
               </span>
             ) : null}
@@ -138,17 +138,17 @@ export function LoginPage() {
         ) : null}
       </header>
 
-      {/* Main Center Stage: Balanced Frosted Glass Container */}
+      {/* Main Center Stage: Dark Frosted Glass Container for universal contrast */}
       <main className="relative z-10 flex flex-1 items-center justify-center py-6 sm:py-8">
         <div className="w-full max-w-4xl">
-          <div className="rounded-2xl border border-white/25 bg-gradient-to-br from-white/15 via-white/10 to-slate-950/25 p-5 shadow-2xl ring-1 ring-white/10 backdrop-blur-md sm:p-7 lg:p-8">
+          <div className="rounded-2xl border border-white/20 bg-slate-950/60 p-5 shadow-2xl ring-1 ring-white/15 backdrop-blur-md sm:p-7 lg:p-8">
             <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-8">
               {/* Left Column: Structured Agency Identity & Commune Contact Grid */}
               <section className="flex flex-col justify-center space-y-5 text-white lg:col-span-7 lg:pr-3">
                 {/* Agency Eyebrow + Title */}
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-amber-200 uppercase drop-shadow-xs">
-                    <span className="size-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-amber-300 uppercase">
+                    <span className="size-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]" />
                     <span className="leading-snug">{siteSubtitle}</span>
                   </div>
 
@@ -161,8 +161,8 @@ export function LoginPage() {
 
                 {/* Commune Contact Information: Clean 2-row metadata layout */}
                 {hasCommuneInfo ? (
-                  <div className="space-y-3 border-t border-white/15 pt-4">
-                    <p className="text-[11px] font-semibold tracking-widest text-white/65 uppercase">
+                  <div className="space-y-3 border-t border-white/20 pt-4">
+                    <p className="text-[11px] font-semibold tracking-widest text-slate-300 uppercase">
                       Thông tin đơn vị
                     </p>
 
@@ -171,7 +171,7 @@ export function LoginPage() {
                         <div className="flex items-start gap-2.5">
                           <span
                             aria-hidden="true"
-                            className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-amber-200"
+                            className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-amber-300 ring-1 ring-white/15"
                           >
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
@@ -188,10 +188,8 @@ export function LoginPage() {
                             </svg>
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[11px] font-medium text-white/70">Địa chỉ</p>
-                            <p className="leading-snug text-white/95 drop-shadow-xs">
-                              {communeAddress}
-                            </p>
+                            <p className="text-[11px] font-medium text-slate-300">Địa chỉ</p>
+                            <p className="leading-snug font-medium text-white">{communeAddress}</p>
                           </div>
                         </div>
                       ) : null}
@@ -202,7 +200,7 @@ export function LoginPage() {
                             <div className="flex items-start gap-2.5">
                               <span
                                 aria-hidden="true"
-                                className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-emerald-300"
+                                className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-emerald-300 ring-1 ring-white/15"
                               >
                                 <svg
                                   xmlns="http://www.w3.org/2000/svg"
@@ -218,10 +216,8 @@ export function LoginPage() {
                                 </svg>
                               </span>
                               <div className="min-w-0">
-                                <p className="text-[11px] font-medium text-white/70">Điện thoại</p>
-                                <p className="truncate text-white/95 drop-shadow-xs">
-                                  {communePhone}
-                                </p>
+                                <p className="text-[11px] font-medium text-slate-300">Điện thoại</p>
+                                <p className="truncate font-medium text-white">{communePhone}</p>
                               </div>
                             </div>
                           ) : null}
@@ -230,7 +226,7 @@ export function LoginPage() {
                             <div className="flex items-start gap-2.5">
                               <span
                                 aria-hidden="true"
-                                className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-300"
+                                className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sky-300 ring-1 ring-white/15"
                               >
                                 <svg
                                   xmlns="http://www.w3.org/2000/svg"
@@ -247,10 +243,8 @@ export function LoginPage() {
                                 </svg>
                               </span>
                               <div className="min-w-0">
-                                <p className="text-[11px] font-medium text-white/70">Email</p>
-                                <p className="break-all text-white/95 drop-shadow-xs">
-                                  {communeEmail}
-                                </p>
+                                <p className="text-[11px] font-medium text-slate-300">Email</p>
+                                <p className="break-all font-medium text-white">{communeEmail}</p>
                               </div>
                             </div>
                           ) : null}
@@ -382,12 +376,12 @@ export function LoginPage() {
       </main>
 
       {/* Bottom Footer outside the glass box: Version & Developer credit */}
-      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-1 border-t border-white/20 pt-3 text-xs text-white/85 drop-shadow-xs sm:flex-row">
+      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-1 rounded-xl border border-white/15 bg-slate-950/50 px-4 py-2.5 text-xs text-slate-200 backdrop-blur-md sm:flex-row">
         <span>
           Phiên bản <strong className="font-semibold text-white">{APP_VERSION}</strong> —{' '}
           {siteTitle}
         </span>
-        {companyName ? <span className="text-white/75">Phát triển bởi {companyName}</span> : null}
+        {companyName ? <span className="text-slate-300">Phát triển bởi {companyName}</span> : null}
       </footer>
     </div>
   )
