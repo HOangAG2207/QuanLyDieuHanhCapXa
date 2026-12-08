@@ -50,19 +50,29 @@ func run(logger *slog.Logger) error {
 	}
 	defer db.Close()
 
+	auditRepo := postgres.NewAuditRepository(db.Gorm)
 	authRepo := postgres.NewAuthRepository(db.Gorm)
+	deptRepo := postgres.NewDepartmentRepository(db.Gorm)
+	userRepo := postgres.NewUserRepository(db.Gorm)
+	roleRepo := postgres.NewRoleRepository(db.Gorm)
 	hasher := password.NewHasher()
 	tokenMgr := jwt.NewManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 
 	// Core services
 	healthSvc := services.NewHealthService(db)
 	authSvc := services.NewAuthService(authRepo, hasher, tokenMgr)
+	deptSvc := services.NewDepartmentService(deptRepo, auditRepo)
+	userSvc := services.NewUserService(userRepo, authRepo, hasher, auditRepo)
+	roleSvc := services.NewRoleService(roleRepo)
 
 	// Driving adapter (HTTP)
 	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
-		Tokens: tokenMgr,
-		Health: handlers.NewHealthHandler(healthSvc),
-		Auth:   handlers.NewAuthHandler(authSvc),
+		Tokens:      tokenMgr,
+		Health:      handlers.NewHealthHandler(healthSvc),
+		Auth:        handlers.NewAuthHandler(authSvc),
+		Departments: handlers.NewDepartmentHandler(deptSvc),
+		Users:       handlers.NewUserHandler(userSvc),
+		Roles:       handlers.NewRoleHandler(roleSvc),
 	})
 
 	srv := &http.Server{

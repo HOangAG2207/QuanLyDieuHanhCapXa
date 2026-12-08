@@ -42,12 +42,20 @@
   - UI components tự viết bằng Tailwind v4: `components/ui/Button.tsx`, `components/ui/Input.tsx`.
   - Feature auth: `features/auth/{types.ts, schemas.ts, api.ts, pages/LoginPage.tsx}` (React Hook Form + Zod v4 + TanStack Query).
   - `app/ProtectedRoute.tsx`, `app/router.tsx`, `app/layouts/MainLayout.tsx` (hiển thị cán bộ đang đăng nhập, nút Đăng xuất, ẩn/hiện menu theo quyền).
-  - `npm run build` + `npm run lint` (oxlint) pass 0 lỗi/cảnh báo; rebuild Docker `backend` + `frontend` và kiểm thử E2E thành công `login` → `me` → `refresh` (xoay vòng token) → `logout` qua `http://localhost:5173`.
+  - `npm run build` + `npm run lint` (oxlint) pass 0 lỗi/cảnh báo; rebuild Docker `backend` + `frontend` và kiểm thử E2E thành công `login` → `me` → `refresh` (xoay vòng token) → `logout` qua `http://localhost:5173` (commit `9258b2b`).
+- **2026-12-08** - Gom các file Docker vào thư mục `docker/` (commit `fd518f7`):
+  - `docker/docker-compose.yml`, `docker/backend.Dockerfile`, `docker/frontend.Dockerfile`, `docker/nginx.conf`.
+  - Cập nhật `README.md` và `.agent/rules/00-project-overview.md`.
+- **2026-12-08** - Hoàn thành backend **Phòng ban, Người dùng & Vai trò**:
+  - `pkg/pagination` (`page`, `page_size`, `total`).
+  - `core/`: `domain/org.go`, `ports/org.go`, `services/{department,user,role}_service.go` + unit tests (`department_service_test.go`, `user_service_test.go`).
+  - `adapters/postgres/`: `audit_repo.go`, `department_repo.go`, `user_repo.go`, `role_repo.go`, `errors.go` (map Postgres `23505`/`23503` → lỗi domain).
+  - `adapters/http/`: `dto/org.go`, `handlers/{department,user,role}_handler.go`, đăng ký route có `middleware.Auth` + `middleware.RequirePermission` cho `/api/v1/departments`, `/api/v1/users`, `/api/v1/roles`.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Triển khai quản lý **Phòng ban (`departments`) & Người dùng (`users`) & Vai trò (`roles`)** (backend + frontend).
+1. Triển khai frontend **Quản lý Người dùng - Phòng ban - Phân quyền** (kích hoạt menu `/users`, bảng danh sách có tìm kiếm/phân trang, modal thêm/sửa phòng ban & cán bộ, đặt lại mật khẩu, gán vai trò) & rebuild Docker kiểm thử.
 2. Triển khai phân hệ 2: Dân cư – Hộ gia đình – Cư trú (kèm danh mục).
 3. Triển khai phân hệ 3: Tiếp nhận phản ánh, kiến nghị.
