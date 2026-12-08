@@ -1,14 +1,40 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { AuthTokensResponse, UserProfile } from '../features/auth/types'
 
 type AuthState = {
   accessToken: string | null
-  setAccessToken: (token: string | null) => void
-  logout: () => void
+  refreshToken: string | null
+  user: UserProfile | null
+  setSession: (session: AuthTokensResponse) => void
+  setUser: (user: UserProfile) => void
+  clearSession: () => void
+  hasPermission: (permission: string) => boolean
 }
 
-// Client-side auth state. Full login/refresh flow is implemented in the auth module.
-export const useAuthStore = create<AuthState>((set) => ({
-  accessToken: null,
-  setAccessToken: (token) => set({ accessToken: token }),
-  logout: () => set({ accessToken: null }),
-}))
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
+      accessToken: null,
+      refreshToken: null,
+      user: null,
+      setSession: (session) =>
+        set({
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token,
+          user: session.user,
+        }),
+      setUser: (user) => set({ user }),
+      clearSession: () => set({ accessToken: null, refreshToken: null, user: null }),
+      hasPermission: (permission) => get().user?.permissions.includes(permission) ?? false,
+    }),
+    {
+      name: 'qldh_auth',
+      partialize: (state) => ({
+        accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
+        user: state.user,
+      }),
+    },
+  ),
+)

@@ -36,13 +36,18 @@
   - Tầng `adapters/`: GORM models (`adapters/postgres/models/auth.go`) + `auth_repo.go`; Gin `middleware/auth.go`, `middleware/rbac.go` (`RequirePermission`), `handlers/auth_handler.go`, `dto/auth.go`.
   - Endpoints: `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
   - CLI `cmd/seed`: tạo tài khoản `admin` đầu tiên (đã chạy thử thành công trên PostgreSQL 17).
-  - Toàn bộ `gofmt`, `go vet`, `go build`, `go test ./...` đều pass.
+  - Toàn bộ `gofmt`, `go vet`, `go build`, `go test ./...` đều pass (commit `a05aee8`).
+- **2026-12-08** - Hoàn thành frontend **Đăng nhập & tự động refresh token** + kiểm thử E2E Docker:
+  - `stores/authStore.ts` (Zustand `persist` lưu session + `hasPermission`), `lib/apiClient.ts` (tự refresh khi 401 với single-flight lock).
+  - UI components tự viết bằng Tailwind v4: `components/ui/Button.tsx`, `components/ui/Input.tsx`.
+  - Feature auth: `features/auth/{types.ts, schemas.ts, api.ts, pages/LoginPage.tsx}` (React Hook Form + Zod v4 + TanStack Query).
+  - `app/ProtectedRoute.tsx`, `app/router.tsx`, `app/layouts/MainLayout.tsx` (hiển thị cán bộ đang đăng nhập, nút Đăng xuất, ẩn/hiện menu theo quyền).
+  - `npm run build` + `npm run lint` (oxlint) pass 0 lỗi/cảnh báo; rebuild Docker `backend` + `frontend` và kiểm thử E2E thành công `login` → `me` → `refresh` (xoay vòng token) → `logout` qua `http://localhost:5173`.
 
 ## Đang làm
 - (trống)
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-1. Triển khai frontend **Đăng nhập & tự động refresh token** (trang Login, `authStore` lưu token + user/permissions, route guard bảo vệ trang, tự refresh khi 401 trong `apiClient`, hiển thị user + nút đăng xuất trên header) & rebuild Docker backend/frontend để kiểm thử end-to-end.
-2. Triển khai quản lý **Phòng ban (`departments`) & Người dùng (`users`) & Vai trò (`roles`)** (backend + frontend).
-3. Triển khai phân hệ 2: Dân cư – Hộ gia đình – Cư trú (kèm danh mục).
-4. Triển khai phân hệ 3: Tiếp nhận phản ánh, kiến nghị.
+1. Triển khai quản lý **Phòng ban (`departments`) & Người dùng (`users`) & Vai trò (`roles`)** (backend + frontend).
+2. Triển khai phân hệ 2: Dân cư – Hộ gia đình – Cư trú (kèm danh mục).
+3. Triển khai phân hệ 3: Tiếp nhận phản ánh, kiến nghị.
