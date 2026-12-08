@@ -6,8 +6,6 @@ export type Hamlet = {
   unit_type: string
   code: string
   name: string
-  leader_name?: string
-  leader_phone?: string
   sort_order: number
   is_active: boolean
   created_at: string

@@ -29,7 +29,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   users: 'Người dùng',
   roles: 'Vai trò & Phân quyền',
   audit_logs: 'Nhật ký hệ thống',
-  catalogs: 'Danh mục dùng chung',
+  catalogs: 'Đơn vị địa bàn',
   residents: 'Nhân khẩu',
   households: 'Hộ gia đình',
   residences: 'Cư trú',

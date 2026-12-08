@@ -2,13 +2,12 @@ import { useState, type ReactNode } from 'react'
 import { Badge } from '../../../components/ui/Badge'
 import { useAuthStore } from '../../../stores/authStore'
 import { useDashboardStats } from '../../system/api'
-import { HamletTab } from '../components/HamletTab'
 import { HouseholdTab } from '../components/HouseholdTab'
 import { PopulationChangeTab } from '../components/PopulationChangeTab'
 import { ResidenceTab } from '../components/ResidenceTab'
 import { ResidentTab } from '../components/ResidentTab'
 
-type TabKey = 'residents' | 'households' | 'residences' | 'changes' | 'hamlets'
+type TabKey = 'residents' | 'households' | 'residences' | 'changes'
 
 export function ResidentsPage() {
   const user = useAuthStore((s) => s.user)
@@ -17,7 +16,6 @@ export function ResidentsPage() {
   const canReadResidents = useAuthStore((s) => s.hasPermission('residents:read'))
   const canReadHouseholds = useAuthStore((s) => s.hasPermission('households:read'))
   const canReadResidences = useAuthStore((s) => s.hasPermission('residences:read'))
-  const canReadCatalogs = useAuthStore((s) => s.hasPermission('catalogs:read'))
 
   const { data: stats } = useDashboardStats()
 
@@ -116,28 +114,6 @@ export function ResidentsPage() {
         >
           <path d="M3 3v16a2 2 0 0 0 2 2h16" />
           <path d="m19 9-5 5-4-4-3 3" />
-        </svg>
-      ),
-    },
-    {
-      key: 'hamlets',
-      label: 'Đơn vị địa bàn',
-      visible: canReadCatalogs,
-      count: stats?.total_hamlets,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
-          <circle cx="12" cy="10" r="3" />
         </svg>
       ),
     },
@@ -334,7 +310,6 @@ export function ResidentsPage() {
       {tab === 'households' && canReadHouseholds ? <HouseholdTab /> : null}
       {tab === 'residences' && canReadResidences ? <ResidenceTab /> : null}
       {tab === 'changes' && canReadResidents ? <PopulationChangeTab /> : null}
-      {tab === 'hamlets' && canReadCatalogs ? <HamletTab /> : null}
     </div>
   )
 }

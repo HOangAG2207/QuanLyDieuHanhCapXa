@@ -96,15 +96,13 @@ func (h *CatalogHandler) CreateHamlet(c *gin.Context) {
 	}
 
 	created, err := h.svc.CreateHamlet(c.Request.Context(), domain.CreateHamletInput{
-		ParentID:    req.ParentID,
-		Level:       req.Level,
-		UnitType:    req.UnitType,
-		Code:        req.Code,
-		Name:        req.Name,
-		LeaderName:  req.LeaderName,
-		LeaderPhone: req.LeaderPhone,
-		SortOrder:   req.SortOrder,
-		IsActive:    isActive,
+		ParentID:  req.ParentID,
+		Level:     req.Level,
+		UnitType:  req.UnitType,
+		Code:      req.Code,
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  isActive,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)
@@ -129,15 +127,13 @@ func (h *CatalogHandler) UpdateHamlet(c *gin.Context) {
 
 	claims, _ := middleware.GetAuthClaims(c)
 	updated, err := h.svc.UpdateHamlet(c.Request.Context(), id, domain.UpdateHamletInput{
-		ParentID:    req.ParentID,
-		Level:       req.Level,
-		UnitType:    req.UnitType,
-		Code:        req.Code,
-		Name:        req.Name,
-		LeaderName:  req.LeaderName,
-		LeaderPhone: req.LeaderPhone,
-		SortOrder:   req.SortOrder,
-		IsActive:    req.IsActive,
+		ParentID:  req.ParentID,
+		Level:     req.Level,
+		UnitType:  req.UnitType,
+		Code:      req.Code,
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  req.IsActive,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)

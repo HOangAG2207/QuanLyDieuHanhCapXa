@@ -36,7 +36,7 @@ func (r *catalogRepository) ListHamlets(ctx context.Context, filter domain.Hamle
 	}
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		pattern := "%" + search + "%"
-		q = q.Where("code ILIKE ? OR name ILIKE ? OR leader_name ILIKE ?", pattern, pattern, pattern)
+		q = q.Where("code ILIKE ? OR name ILIKE ?", pattern, pattern)
 	}
 	if filter.Level != nil {
 		q = q.Where("level = ?", *filter.Level)
@@ -96,20 +96,18 @@ func (r *catalogRepository) HasChildHamlets(ctx context.Context, id uuid.UUID) (
 
 func (r *catalogRepository) CreateHamlet(ctx context.Context, h domain.Hamlet, actorID uuid.UUID) error {
 	m := models.HamletModel{
-		ID:          h.ID,
-		ParentID:    h.ParentID,
-		Level:       h.Level,
-		UnitType:    h.UnitType,
-		Code:        h.Code,
-		Name:        h.Name,
-		LeaderName:  h.LeaderName,
-		LeaderPhone: h.LeaderPhone,
-		SortOrder:   h.SortOrder,
-		IsActive:    h.IsActive,
-		CreatedAt:   h.CreatedAt,
-		UpdatedAt:   h.UpdatedAt,
-		CreatedBy:   &actorID,
-		UpdatedBy:   &actorID,
+		ID:        h.ID,
+		ParentID:  h.ParentID,
+		Level:     h.Level,
+		UnitType:  h.UnitType,
+		Code:      h.Code,
+		Name:      h.Name,
+		SortOrder: h.SortOrder,
+		IsActive:  h.IsActive,
+		CreatedAt: h.CreatedAt,
+		UpdatedAt: h.UpdatedAt,
+		CreatedBy: &actorID,
+		UpdatedBy: &actorID,
 	}
 	return mapDBError(r.db.WithContext(ctx).Create(&m).Error)
 }
@@ -119,17 +117,15 @@ func (r *catalogRepository) UpdateHamlet(ctx context.Context, h domain.Hamlet, a
 		Model(&models.HamletModel{}).
 		Where("id = ? AND deleted_at IS NULL", h.ID).
 		Updates(map[string]any{
-			"parent_id":    h.ParentID,
-			"level":        h.Level,
-			"unit_type":    h.UnitType,
-			"code":         h.Code,
-			"name":         h.Name,
-			"leader_name":  h.LeaderName,
-			"leader_phone": h.LeaderPhone,
-			"sort_order":   h.SortOrder,
-			"is_active":    h.IsActive,
-			"updated_at":   h.UpdatedAt,
-			"updated_by":   actorID,
+			"parent_id":  h.ParentID,
+			"level":      h.Level,
+			"unit_type":  h.UnitType,
+			"code":       h.Code,
+			"name":       h.Name,
+			"sort_order": h.SortOrder,
+			"is_active":  h.IsActive,
+			"updated_at": h.UpdatedAt,
+			"updated_by": actorID,
 		}).Error
 	return mapDBError(err)
 }
@@ -201,18 +197,16 @@ func toDomainHamlet(m models.HamletModel) domain.Hamlet {
 		parentName = &n
 	}
 	return domain.Hamlet{
-		ID:          m.ID,
-		ParentID:    m.ParentID,
-		ParentName:  parentName,
-		Level:       m.Level,
-		UnitType:    m.UnitType,
-		Code:        m.Code,
-		Name:        m.Name,
-		LeaderName:  m.LeaderName,
-		LeaderPhone: m.LeaderPhone,
-		SortOrder:   m.SortOrder,
-		IsActive:    m.IsActive,
-		CreatedAt:   m.CreatedAt,
-		UpdatedAt:   m.UpdatedAt,
+		ID:         m.ID,
+		ParentID:   m.ParentID,
+		ParentName: parentName,
+		Level:      m.Level,
+		UnitType:   m.UnitType,
+		Code:       m.Code,
+		Name:       m.Name,
+		SortOrder:  m.SortOrder,
+		IsActive:   m.IsActive,
+		CreatedAt:  m.CreatedAt,
+		UpdatedAt:  m.UpdatedAt,
 	}
 }

@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { OrgManagementPage } from '../features/org/pages/OrgManagementPage'
+import { AreasPage } from '../features/residents/pages/AreasPage'
 import { ResidentsPage } from '../features/residents/pages/ResidentsPage'
 import { AuditLogsPage } from '../features/system/pages/AuditLogsPage'
 import { HomePage } from '../features/system/pages/HomePage'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'residents', element: <ResidentsPage /> },
+          { path: 'areas', element: <AreasPage /> },
           { path: 'users', element: <OrgManagementPage /> },
           { path: 'audit-logs', element: <AuditLogsPage /> },
           { path: 'settings', element: <SettingsPage /> },

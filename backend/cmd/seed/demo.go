@@ -121,13 +121,13 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 	}
 
 	hamletDefs := []struct {
-		code, name, leader, phone string
-		order                     int
+		code, name string
+		order      int
 	}{
-		{"THON-1", "Thôn 1 (Đông Hoà)", "Nguyễn Văn Hùng", "0900001001", 1},
-		{"THON-2", "Thôn 2 (Tây An)", "Phạm Thị Lan", "0900001002", 2},
-		{"THON-3", "Thôn 3 (Nam Sơn)", "Hoàng Văn Dũng", "0900001003", 3},
-		{"TDP-TT", "Tổ dân phố Trung tâm", "Đặng Thị Mai", "0900001004", 4},
+		{"THON-1", "Thôn 1 (Đông Hoà)", 1},
+		{"THON-2", "Thôn 2 (Tây An)", 2},
+		{"THON-3", "Thôn 3 (Nam Sơn)", 3},
+		{"TDP-TT", "Tổ dân phố Trung tâm", 4},
 	}
 	hamletIDs := make(map[string]uuid.UUID, len(hamletDefs))
 	for _, h := range hamletDefs {
@@ -137,7 +137,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 			id, _ := uuid.NewV7()
 			m = models.HamletModel{
 				ID: id, ParentID: &communeModel.ID, Level: 3, UnitType: "hamlet",
-				Code: h.code, Name: h.name, LeaderName: strPtr(h.leader), LeaderPhone: strPtr(h.phone),
+				Code: h.code, Name: h.name,
 				SortOrder: h.order, IsActive: true, CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
 			}
 			if err := db.WithContext(ctx).Create(&m).Error; err != nil {

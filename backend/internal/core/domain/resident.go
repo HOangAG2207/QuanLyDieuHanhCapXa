@@ -19,19 +19,17 @@ const (
 // Hamlet represents an extensible multi-level administrative unit
 // (e.g. Level 1: Tỉnh/TP, Level 2: Xã/Phường/Đặc khu, Level 3: Khóm/Ấp/Thôn/Tổ dân phố, ...).
 type Hamlet struct {
-	ID          uuid.UUID
-	ParentID    *uuid.UUID
-	ParentName  *string
-	Level       int
-	UnitType    string
-	Code        string
-	Name        string
-	LeaderName  *string
-	LeaderPhone *string
-	SortOrder   int
-	IsActive    bool
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID         uuid.UUID
+	ParentID   *uuid.UUID
+	ParentName *string
+	Level      int
+	UnitType   string
+	Code       string
+	Name       string
+	SortOrder  int
+	IsActive   bool
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 // HamletFilter filters administrative unit list queries.
@@ -47,28 +45,24 @@ type HamletFilter struct {
 
 // CreateHamletInput holds data to create an administrative unit.
 type CreateHamletInput struct {
-	ParentID    *uuid.UUID
-	Level       int
-	UnitType    string
-	Code        string
-	Name        string
-	LeaderName  *string
-	LeaderPhone *string
-	SortOrder   int
-	IsActive    bool
+	ParentID  *uuid.UUID
+	Level     int
+	UnitType  string
+	Code      string
+	Name      string
+	SortOrder int
+	IsActive  bool
 }
 
 // UpdateHamletInput holds data to update an administrative unit.
 type UpdateHamletInput struct {
-	ParentID    *uuid.UUID
-	Level       int
-	UnitType    string
-	Code        string
-	Name        string
-	LeaderName  *string
-	LeaderPhone *string
-	SortOrder   int
-	IsActive    bool
+	ParentID  *uuid.UUID
+	Level     int
+	UnitType  string
+	Code      string
+	Name      string
+	SortOrder int
+	IsActive  bool
 }
 
 // CatalogItem represents a simple reference catalog row (ethnicity, religion, relationship_type).

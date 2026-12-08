@@ -62,8 +62,6 @@ export function HamletTab() {
       unit_type: 'hamlet',
       code: '',
       name: '',
-      leader_name: '',
-      leader_phone: '',
       sort_order: 0,
       is_active: true,
     },
@@ -86,8 +84,6 @@ export function HamletTab() {
         unit_type: editing.unit_type || getAreaLevelMeta(editing.level || 3).unitTypes[0].value,
         code: editing.code,
         name: editing.name,
-        leader_name: editing.leader_name ?? '',
-        leader_phone: editing.leader_phone ?? '',
         sort_order: editing.sort_order,
         is_active: editing.is_active,
       })
@@ -98,8 +94,6 @@ export function HamletTab() {
         unit_type: 'hamlet',
         code: '',
         name: '',
-        leader_name: '',
-        leader_phone: '',
         sort_order: 0,
         is_active: true,
       })
@@ -172,7 +166,7 @@ export function HamletTab() {
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="w-full sm:w-72">
             <Input
-              placeholder="Tìm theo mã, tên đơn vị, người phụ trách..."
+              placeholder="Tìm theo mã, tên đơn vị địa bàn..."
               value={search}
               leftIcon={
                 <svg
@@ -261,7 +255,6 @@ export function HamletTab() {
                 <th className="px-4 py-3">Tên đơn vị địa bàn</th>
                 <th className="px-4 py-3">Cấp đơn vị</th>
                 <th className="px-4 py-3">Đơn vị cấp trên</th>
-                <th className="px-4 py-3">Người phụ trách</th>
                 <th className="px-4 py-3">Trạng thái</th>
                 {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
@@ -270,7 +263,7 @@ export function HamletTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 8 : 7}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -279,7 +272,7 @@ export function HamletTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 8 : 7}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách đơn vị địa bàn.
@@ -288,7 +281,7 @@ export function HamletTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 8 : 7}
+                    colSpan={hasRowActions ? 7 : 6}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có đơn vị địa bàn nào trong phạm vi quản lý.
@@ -315,12 +308,6 @@ export function HamletTab() {
                         <Badge color={meta.tone}>{meta.shortLabel}</Badge>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{h.parent_name ?? '—'}</td>
-                      <td className="px-4 py-3 text-slate-700">
-                        <p>{h.leader_name ?? '—'}</p>
-                        {h.leader_phone ? (
-                          <p className="text-[13px] text-slate-500">{h.leader_phone}</p>
-                        ) : null}
-                      </td>
                       <td className="px-4 py-3">
                         <Badge color={h.is_active ? 'emerald' : 'red'} dot>
                           {h.is_active ? 'Hoạt động' : 'Ngừng'}
@@ -439,19 +426,9 @@ export function HamletTab() {
 
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Người phụ trách &amp; Trạng thái
+              Hiển thị &amp; Trạng thái
             </p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Input
-                label="Người phụ trách"
-                placeholder="Họ và tên"
-                {...register('leader_name')}
-              />
-              <Input
-                label="Điện thoại liên hệ"
-                placeholder="Số điện thoại"
-                {...register('leader_phone')}
-              />
+            <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
               <Input
                 label="Thứ tự hiển thị"
                 type="number"
@@ -459,15 +436,15 @@ export function HamletTab() {
                 error={errors.sort_order?.message}
                 {...register('sort_order', { valueAsNumber: true })}
               />
+              <label className="mt-5 flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                  {...register('is_active')}
+                />
+                Đang hoạt động
+              </label>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
-              <input
-                type="checkbox"
-                className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                {...register('is_active')}
-              />
-              Đang hoạt động
-            </label>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">

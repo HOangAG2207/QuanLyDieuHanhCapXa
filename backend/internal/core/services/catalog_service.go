@@ -110,18 +110,16 @@ func (s *catalogService) CreateHamlet(ctx context.Context, input domain.CreateHa
 	}
 	now := time.Now().UTC()
 	h := domain.Hamlet{
-		ID:          id,
-		ParentID:    input.ParentID,
-		Level:       level,
-		UnitType:    unitType,
-		Code:        code,
-		Name:        name,
-		LeaderName:  trimPtr(input.LeaderName),
-		LeaderPhone: trimPtr(input.LeaderPhone),
-		SortOrder:   input.SortOrder,
-		IsActive:    input.IsActive,
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		ID:        id,
+		ParentID:  input.ParentID,
+		Level:     level,
+		UnitType:  unitType,
+		Code:      code,
+		Name:      name,
+		SortOrder: input.SortOrder,
+		IsActive:  input.IsActive,
+		CreatedAt: now,
+		UpdatedAt: now,
 	}
 
 	if err := s.repo.CreateHamlet(ctx, h, actorID); err != nil {
@@ -193,8 +191,6 @@ func (s *catalogService) UpdateHamlet(ctx context.Context, id uuid.UUID, input d
 	updated.UnitType = unitType
 	updated.Code = code
 	updated.Name = name
-	updated.LeaderName = trimPtr(input.LeaderName)
-	updated.LeaderPhone = trimPtr(input.LeaderPhone)
 	updated.SortOrder = input.SortOrder
 	updated.IsActive = input.IsActive
 	updated.UpdatedAt = time.Now().UTC()

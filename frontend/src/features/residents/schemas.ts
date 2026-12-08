@@ -7,8 +7,6 @@ export const hamletSchema = z
     unit_type: z.string().trim().min(1, 'Vui lòng chọn loại đơn vị').max(50),
     code: z.string().trim().min(1, 'Vui lòng nhập mã đơn vị địa bàn').max(50),
     name: z.string().trim().min(2, 'Tên đơn vị địa bàn tối thiểu 2 ký tự').max(200),
-    leader_name: z.string().trim().max(200).optional(),
-    leader_phone: z.string().trim().max(20).optional(),
     sort_order: z.number().int().min(0),
     is_active: z.boolean(),
   })

@@ -8,22 +8,20 @@ import (
 
 // HamletModel maps to the hamlets table (extensible multi-level administrative units).
 type HamletModel struct {
-	ID          uuid.UUID    `gorm:"type:uuid;primaryKey"`
-	ParentID    *uuid.UUID   `gorm:"column:parent_id"`
-	Parent      *HamletModel `gorm:"foreignKey:ParentID;references:ID"`
-	Level       int          `gorm:"column:level"`
-	UnitType    string       `gorm:"column:unit_type"`
-	Code        string       `gorm:"column:code"`
-	Name        string       `gorm:"column:name"`
-	LeaderName  *string      `gorm:"column:leader_name"`
-	LeaderPhone *string      `gorm:"column:leader_phone"`
-	SortOrder   int          `gorm:"column:sort_order"`
-	IsActive    bool         `gorm:"column:is_active"`
-	CreatedAt   time.Time    `gorm:"column:created_at"`
-	UpdatedAt   time.Time    `gorm:"column:updated_at"`
-	CreatedBy   *uuid.UUID   `gorm:"column:created_by"`
-	UpdatedBy   *uuid.UUID   `gorm:"column:updated_by"`
-	DeletedAt   *time.Time   `gorm:"column:deleted_at"`
+	ID        uuid.UUID    `gorm:"type:uuid;primaryKey"`
+	ParentID  *uuid.UUID   `gorm:"column:parent_id"`
+	Parent    *HamletModel `gorm:"foreignKey:ParentID;references:ID"`
+	Level     int          `gorm:"column:level"`
+	UnitType  string       `gorm:"column:unit_type"`
+	Code      string       `gorm:"column:code"`
+	Name      string       `gorm:"column:name"`
+	SortOrder int          `gorm:"column:sort_order"`
+	IsActive  bool         `gorm:"column:is_active"`
+	CreatedAt time.Time    `gorm:"column:created_at"`
+	UpdatedAt time.Time    `gorm:"column:updated_at"`
+	CreatedBy *uuid.UUID   `gorm:"column:created_by"`
+	UpdatedBy *uuid.UUID   `gorm:"column:updated_by"`
+	DeletedAt *time.Time   `gorm:"column:deleted_at"`
 }
 
 func (HamletModel) TableName() string { return "hamlets" }

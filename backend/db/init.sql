@@ -141,8 +141,6 @@ CREATE TABLE IF NOT EXISTS hamlets (
     unit_type    varchar(50)  NOT NULL DEFAULT 'hamlet',
     code         varchar(50)  NOT NULL,
     name         varchar(200) NOT NULL,
-    leader_name  varchar(200),
-    leader_phone varchar(20),
     sort_order   int          NOT NULL DEFAULT 0,
     is_active    boolean      NOT NULL DEFAULT true,
     created_at   timestamptz  NOT NULL DEFAULT now(),
