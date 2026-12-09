@@ -26,7 +26,12 @@ export const useAuthStore = create<AuthState>()(
         }),
       setUser: (user) => set({ user }),
       clearSession: () => set({ accessToken: null, refreshToken: null, user: null }),
-      hasPermission: (permission) => get().user?.permissions.includes(permission) ?? false,
+      hasPermission: (permission) => {
+        const user = get().user
+        if (!user) return false
+        if (user.roles.includes('superAdmin')) return true
+        return user.permissions.includes(permission)
+      },
     }),
     {
       name: 'qldh_auth',

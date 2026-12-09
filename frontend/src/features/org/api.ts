@@ -179,7 +179,7 @@ export function useRoles(enabled = true) {
     queryKey: ['roles'],
     enabled,
     queryFn: async () => (await apiRequest<{ data: Role[] }>('/roles')).data,
-    staleTime: 60_000,
+    staleTime: 0,
   })
 }
 
@@ -188,7 +188,7 @@ export function usePermissions(enabled = true) {
     queryKey: ['permissions'],
     enabled,
     queryFn: async () => (await apiRequest<{ data: Permission[] }>('/permissions')).data,
-    staleTime: 5 * 60_000,
+    staleTime: 0,
   })
 }
 

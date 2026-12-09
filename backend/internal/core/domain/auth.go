@@ -73,7 +73,11 @@ type AuthClaims struct {
 }
 
 // HasPermission reports whether the principal has the required permission code.
+// The root superAdmin role implicitly holds every permission.
 func (c AuthClaims) HasPermission(perm string) bool {
+	if slices.Contains(c.Roles, "superAdmin") {
+		return true
+	}
 	return slices.Contains(c.Permissions, perm)
 }
 
