@@ -1,8 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge } from '../../../components/ui/Badge'
+import {
+  BulkDeleteBar,
+  RowCheckbox,
+  SelectAllCheckbox,
+} from '../../../components/ui/BulkDeleteBar'
+import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -37,6 +43,24 @@ export function DepartmentTab() {
   const createMutation = useCreateDepartment()
   const updateMutation = useUpdateDepartment()
   const deleteMutation = useDeleteDepartment()
+
+  const selectableIds = useMemo(() => (data?.data ?? []).map((d) => d.id), [data])
+  const selection = useBulkSelection(selectableIds)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+
+  const handleBulkDelete = async () => {
+    setBulkDeleting(true)
+    try {
+      await runBulkDelete(
+        selection.selectedIds,
+        (id) => deleteMutation.mutateAsync(id),
+        'phòng ban',
+      )
+      selection.clear()
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
 
   const {
     register,
@@ -158,11 +182,30 @@ export function DepartmentTab() {
         ) : null}
       </div>
 
+      {canDelete ? (
+        <BulkDeleteBar
+          count={selection.selectedIds.length}
+          deleting={bulkDeleting}
+          onClear={selection.clear}
+          onDelete={() => void handleBulkDelete()}
+        />
+      ) : null}
+
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
+                {canDelete ? (
+                  <th className="w-11 px-4 py-3 text-center">
+                    <SelectAllCheckbox
+                      checked={selection.allSelected}
+                      indeterminate={selection.someSelected}
+                      disabled={selectableIds.length === 0}
+                      onChange={selection.toggleAll}
+                    />
+                  </th>
+                ) : null}
                 <th className="px-4 py-3">Mã phòng</th>
                 <th className="px-4 py-3">Tên phòng ban</th>
                 <th className="px-4 py-3">Mô tả</th>
@@ -174,7 +217,7 @@ export function DepartmentTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 5 : 4}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 5 : 4)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -183,7 +226,7 @@ export function DepartmentTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 5 : 4}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 5 : 4)}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách phòng ban.
@@ -192,7 +235,7 @@ export function DepartmentTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 5 : 4}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 5 : 4)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có phòng ban nào.
@@ -200,7 +243,23 @@ export function DepartmentTab() {
                 </tr>
               ) : (
                 data.data.map((dept) => (
-                  <tr key={dept.id} className="hover:bg-slate-50/70">
+                  <tr
+                    key={dept.id}
+                    className={
+                      selection.selectedSet.has(dept.id)
+                        ? 'bg-primary-50/40'
+                        : 'hover:bg-slate-50/70'
+                    }
+                  >
+                    {canDelete ? (
+                      <td className="px-4 py-3 text-center">
+                        <RowCheckbox
+                          checked={selection.selectedSet.has(dept.id)}
+                          label={`Chọn phòng ban ${dept.name}`}
+                          onChange={() => selection.toggleOne(dept.id)}
+                        />
+                      </td>
+                    ) : null}
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
                       {dept.code}
                     </td>

@@ -1,8 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
+import {
+  BulkDeleteBar,
+  RowCheckbox,
+  SelectAllCheckbox,
+} from '../../../components/ui/BulkDeleteBar'
+import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -139,6 +145,27 @@ export function UserTab() {
   const updateMutation = useUpdateUser()
   const resetPwdMutation = useResetUserPassword()
   const deleteMutation = useDeleteUser()
+
+  const selectableIds = useMemo(
+    () => (data?.data ?? []).filter((u) => u.id !== currentUser?.id).map((u) => u.id),
+    [data, currentUser?.id],
+  )
+  const selection = useBulkSelection(selectableIds)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+
+  const handleBulkDelete = async () => {
+    setBulkDeleting(true)
+    try {
+      await runBulkDelete(
+        selection.selectedIds,
+        (id) => deleteMutation.mutateAsync(id),
+        'tài khoản cán bộ',
+      )
+      selection.clear()
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
 
   const createForm = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
@@ -349,11 +376,30 @@ export function UserTab() {
         ) : null}
       </div>
 
+      {canDelete ? (
+        <BulkDeleteBar
+          count={selection.selectedIds.length}
+          deleting={bulkDeleting}
+          onClear={selection.clear}
+          onDelete={() => void handleBulkDelete()}
+        />
+      ) : null}
+
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
+                {canDelete ? (
+                  <th className="w-11 px-4 py-3 text-center">
+                    <SelectAllCheckbox
+                      checked={selection.allSelected}
+                      indeterminate={selection.someSelected}
+                      disabled={selectableIds.length === 0}
+                      onChange={selection.toggleAll}
+                    />
+                  </th>
+                ) : null}
                 <th className="px-4 py-3">Tài khoản</th>
                 <th className="px-4 py-3">Họ và tên</th>
                 <th className="px-4 py-3">Phòng ban / Chức vụ</th>
@@ -367,7 +413,7 @@ export function UserTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 7 : 6}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 7 : 6)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -376,7 +422,7 @@ export function UserTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 7 : 6}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 7 : 6)}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách người dùng.
@@ -385,7 +431,7 @@ export function UserTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 7 : 6}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 7 : 6)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có người dùng nào.
@@ -395,7 +441,22 @@ export function UserTab() {
                 data.data.map((u) => {
                   const isSelf = currentUser?.id === u.id
                   return (
-                    <tr key={u.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={u.id}
+                      className={
+                        selection.selectedSet.has(u.id) ? 'bg-primary-50/40' : 'hover:bg-slate-50/70'
+                      }
+                    >
+                      {canDelete ? (
+                        <td className="px-4 py-3 text-center">
+                          <RowCheckbox
+                            checked={selection.selectedSet.has(u.id)}
+                            disabled={isSelf}
+                            label={`Chọn tài khoản ${u.username}`}
+                            onChange={() => selection.toggleOne(u.id)}
+                          />
+                        </td>
+                      ) : null}
                       <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
                         {u.username}
                       </td>

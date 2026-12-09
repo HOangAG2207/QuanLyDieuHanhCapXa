@@ -1,8 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
+import {
+  BulkDeleteBar,
+  RowCheckbox,
+  SelectAllCheckbox,
+} from '../../../components/ui/BulkDeleteBar'
+import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { Button } from '../../../components/ui/Button'
 import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
@@ -85,6 +91,24 @@ export function ResidenceTab() {
   const createMutation = useCreateResidence()
   const updateMutation = useUpdateResidence()
   const deleteMutation = useDeleteResidence()
+
+  const selectableIds = useMemo(() => (data?.data ?? []).map((r) => r.id), [data])
+  const selection = useBulkSelection(selectableIds)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+
+  const handleBulkDelete = async () => {
+    setBulkDeleting(true)
+    try {
+      await runBulkDelete(
+        selection.selectedIds,
+        (id) => deleteMutation.mutateAsync(id),
+        'đăng ký cư trú',
+      )
+      selection.clear()
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
 
   const form = useForm<ResidenceFormValues>({
     resolver: zodResolver(residenceSchema),
@@ -275,12 +299,30 @@ export function ResidenceTab() {
         ) : null}
       </div>
 
+      {canDelete ? (
+        <BulkDeleteBar
+          count={selection.selectedIds.length}
+          deleting={bulkDeleting}
+          onClear={selection.clear}
+          onDelete={() => void handleBulkDelete()}
+        />
+      ) : null}
+
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
-                <th className="w-12 px-4 py-3 text-center">STT</th>
+                {canDelete ? (
+                  <th className="w-11 px-4 py-3 text-center">
+                    <SelectAllCheckbox
+                      checked={selection.allSelected}
+                      indeterminate={selection.someSelected}
+                      disabled={selectableIds.length === 0}
+                      onChange={selection.toggleAll}
+                    />
+                  </th>
+                ) : null}
                 <th className="px-4 py-3">Nhân khẩu</th>
                 <th className="px-4 py-3">Hình thức</th>
                 <th className="px-4 py-3">Địa chỉ cư trú</th>
@@ -293,7 +335,7 @@ export function ResidenceTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 7 : 6}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -302,7 +344,7 @@ export function ResidenceTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 7 : 6}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách cư trú.
@@ -311,18 +353,29 @@ export function ResidenceTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={hasRowActions ? 7 : 6}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có đăng ký cư trú nào.
                   </td>
                 </tr>
               ) : (
-                data.data.map((r, idx) => (
-                  <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 text-center text-[13px] font-medium text-slate-500">
-                      {(page - 1) * pageSize + idx + 1}
-                    </td>
+                data.data.map((r) => (
+                  <tr
+                    key={r.id}
+                    className={
+                      selection.selectedSet.has(r.id) ? 'bg-primary-50/40' : 'hover:bg-slate-50/70'
+                    }
+                  >
+                    {canDelete ? (
+                      <td className="px-4 py-3 text-center">
+                        <RowCheckbox
+                          checked={selection.selectedSet.has(r.id)}
+                          label={`Chọn cư trú của ${r.resident_name}`}
+                          onChange={() => selection.toggleOne(r.id)}
+                        />
+                      </td>
+                    ) : null}
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-900">{r.resident_name}</p>
                       {r.personal_id ? (

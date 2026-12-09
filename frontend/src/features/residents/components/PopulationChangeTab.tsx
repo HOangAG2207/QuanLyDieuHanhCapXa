@@ -191,7 +191,6 @@ export function PopulationChangeTab() {
           <table className="w-full text-left text-[15px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
               <tr>
-                <th className="w-12 px-4 py-3 text-center">STT</th>
                 <th className="px-4 py-3">Ngày hiệu lực</th>
                 <th className="px-4 py-3">Nhân khẩu</th>
                 <th className="px-4 py-3">Loại biến động</th>
@@ -202,28 +201,25 @@ export function PopulationChangeTab() {
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-red-600">
+                  <td colSpan={5} className="px-4 py-8 text-center text-red-600">
                     Không tải được lịch sử biến động.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                     Chưa có biến động nhân khẩu nào.
                   </td>
                 </tr>
               ) : (
-                data.data.map((ch, idx) => (
+                data.data.map((ch) => (
                   <tr key={ch.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 text-center text-[13px] font-medium text-slate-500">
-                      {(page - 1) * pageSize + idx + 1}
-                    </td>
                     <td className="px-4 py-3 font-medium text-slate-800">
                       {formatDateVN(ch.effective_date)}
                     </td>

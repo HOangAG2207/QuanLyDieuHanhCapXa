@@ -1,8 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge } from '../../../components/ui/Badge'
+import {
+  BulkDeleteBar,
+  RowCheckbox,
+  SelectAllCheckbox,
+} from '../../../components/ui/BulkDeleteBar'
+import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
@@ -139,6 +145,27 @@ export function RoleTab() {
   const createMutation = useCreateRole()
   const updateMutation = useUpdateRole()
   const deleteMutation = useDeleteRole()
+
+  const selectableIds = useMemo(
+    () => roles.filter((r) => !r.is_system).map((r) => r.id),
+    [roles],
+  )
+  const selection = useBulkSelection(selectableIds)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+
+  const handleBulkDelete = async () => {
+    setBulkDeleting(true)
+    try {
+      await runBulkDelete(
+        selection.selectedIds,
+        (id) => deleteMutation.mutateAsync(id),
+        'vai trò',
+      )
+      selection.clear()
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
 
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null)
   const [selectedRole, setSelectedRole] = useState<Role | null>(null)
@@ -288,10 +315,29 @@ export function RoleTab() {
         </div>
       ) : null}
 
+      {canDelete ? (
+        <BulkDeleteBar
+          count={selection.selectedIds.length}
+          deleting={bulkDeleting}
+          onClear={selection.clear}
+          onDelete={() => void handleBulkDelete()}
+        />
+      ) : null}
+
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200 text-[15px]">
           <thead className="bg-slate-50 text-left text-[13px] font-semibold tracking-wider text-slate-600 uppercase">
             <tr>
+              {canDelete ? (
+                <th className="w-11 px-4 py-3 text-center">
+                  <SelectAllCheckbox
+                    checked={selection.allSelected}
+                    indeterminate={selection.someSelected}
+                    disabled={selectableIds.length === 0}
+                    onChange={selection.toggleAll}
+                  />
+                </th>
+              ) : null}
               <th className="px-4 py-3">Vai trò</th>
               <th className="px-4 py-3">Mã</th>
               <th className="px-4 py-3">Loại</th>
@@ -302,13 +348,13 @@ export function RoleTab() {
           <tbody className="divide-y divide-slate-100">
             {rolesPending ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={canDelete ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
                   Đang tải danh sách vai trò...
                 </td>
               </tr>
             ) : roles.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={canDelete ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
                   Chưa có vai trò nào.
                 </td>
               </tr>
@@ -319,7 +365,24 @@ export function RoleTab() {
                 const canDeleteThisRole = canDelete && !role.is_system
 
                 return (
-                  <tr key={role.id} className="hover:bg-slate-50/70">
+                  <tr
+                    key={role.id}
+                    className={
+                      selection.selectedSet.has(role.id)
+                        ? 'bg-primary-50/40'
+                        : 'hover:bg-slate-50/70'
+                    }
+                  >
+                    {canDelete ? (
+                      <td className="px-4 py-3 text-center">
+                        <RowCheckbox
+                          checked={selection.selectedSet.has(role.id)}
+                          disabled={role.is_system}
+                          label={`Chọn vai trò ${role.name}`}
+                          onChange={() => selection.toggleOne(role.id)}
+                        />
+                      </td>
+                    ) : null}
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">{role.name}</p>
                       {role.description ? (
