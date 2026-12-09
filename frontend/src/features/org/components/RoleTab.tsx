@@ -8,11 +8,11 @@ import {
   RowCheckbox,
   SelectAllCheckbox,
 } from '../../../components/ui/BulkDeleteBar'
-import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { ApiError } from '../../../lib/apiClient'
+import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
 import {
@@ -47,6 +47,12 @@ const RESOURCE_LABELS: Record<string, string> = {
   settings: 'Cấu hình giao diện',
 }
 
+const SPECIAL_ACTION_LABELS: Record<string, string> = {
+  reset_password: 'Đặt lại mật khẩu',
+}
+
+const STANDARD_ACTIONS = ['read', 'create', 'update', 'delete'] as const
+
 const SIDEBAR_PERMISSION_SECTIONS: Array<{
   id: string
   title: string
@@ -80,6 +86,15 @@ function sortPermissionsByAction(items: Permission[]): Permission[] {
     if (ra !== rb) return ra - rb
     return a.code.localeCompare(b.code)
   })
+}
+
+function normalizeVietnamese(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
 }
 
 function groupPermissionsBySection(permissions: Permission[]): Array<{
@@ -172,6 +187,8 @@ export function RoleTab() {
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null)
   const [selectedRole, setSelectedRole] = useState<Role | null>(null)
   const [selectedPermIds, setSelectedPermIds] = useState<string[]>([])
+  const [sectionTab, setSectionTab] = useState<string>('all')
+  const [permSearch, setPermSearch] = useState('')
 
   const createForm = useForm<CreateRoleFormValues>({
     resolver: zodResolver(createRoleSchema),
@@ -183,11 +200,39 @@ export function RoleTab() {
     defaultValues: { name: '', description: '' },
   })
 
-  const permissionSections = groupPermissionsBySection(permissions)
+  const permissionSections = useMemo(() => groupPermissionsBySection(permissions), [permissions])
+
+  const selectedPermSet = useMemo(() => new Set(selectedPermIds), [selectedPermIds])
+
+  const filteredSections = useMemo(() => {
+    const q = normalizeVietnamese(permSearch.trim())
+    return permissionSections
+      .filter((sec) => sectionTab === 'all' || sec.id === sectionTab)
+      .map((sec) => {
+        if (!q) return sec
+        const groups = sec.groups.filter((g) => {
+          if (normalizeVietnamese(g.label).includes(q)) return true
+          if (normalizeVietnamese(g.resource).includes(q)) return true
+          return g.items.some(
+            (p) =>
+              normalizeVietnamese(p.code).includes(q) ||
+              normalizeVietnamese(p.description ?? '').includes(q),
+          )
+        })
+        return {
+          ...sec,
+          groups,
+          allItems: groups.flatMap((g) => g.items),
+        }
+      })
+      .filter((sec) => sec.groups.length > 0)
+  }, [permissionSections, sectionTab, permSearch])
 
   const openCreateModal = () => {
     setSelectedRole(null)
     setSelectedPermIds([])
+    setSectionTab('all')
+    setPermSearch('')
     createForm.reset({ code: '', name: '', description: '' })
     setModalMode('create')
   }
@@ -195,6 +240,8 @@ export function RoleTab() {
   const openRoleModal = (role: Role, mode: 'edit' | 'view') => {
     setSelectedRole(role)
     setSelectedPermIds(role.permissions.map((p) => p.id))
+    setSectionTab('all')
+    setPermSearch('')
     updateForm.reset({
       name: role.name,
       description: role.description ?? '',
@@ -215,14 +262,12 @@ export function RoleTab() {
     setSelectedPermIds((prev) => {
       const isChecked = prev.includes(perm.id)
       if (isChecked) {
-        // Unchecking "read" automatically clears all dependent actions in the same group
         if (perm.action === 'read') {
           const groupIds = new Set(groupItems.map((p) => p.id))
           return prev.filter((id) => !groupIds.has(id))
         }
         return prev.filter((id) => id !== perm.id)
       }
-      // Block checking dependent actions unless "read" is already granted
       if (isDependentAction && readPerm && !prev.includes(readPerm.id)) {
         return prev
       }
@@ -233,12 +278,22 @@ export function RoleTab() {
   const toggleGroup = (items: Permission[]) => {
     if (modalMode === 'view') return
     const itemIds = items.map((p) => p.id)
-    const allChecked = itemIds.every((id) => selectedPermIds.includes(id))
+    const allChecked = itemIds.every((id) => selectedPermSet.has(id))
     if (allChecked) {
       setSelectedPermIds((prev) => prev.filter((id) => !itemIds.includes(id)))
     } else {
       setSelectedPermIds((prev) => Array.from(new Set([...prev, ...itemIds])))
     }
+  }
+
+  const selectReadOnlyForItems = (items: Permission[]) => {
+    if (modalMode === 'view') return
+    const scopeIds = new Set(items.map((p) => p.id))
+    const readIds = items.filter((p) => p.action === 'read').map((p) => p.id)
+    setSelectedPermIds((prev) => {
+      const outside = prev.filter((id) => !scopeIds.has(id))
+      return Array.from(new Set([...outside, ...readIds]))
+    })
   }
 
   const toggleAllPermissions = () => {
@@ -458,7 +513,7 @@ export function RoleTab() {
         </table>
       </div>
 
-      {/* Create / Edit / View Role Modal */}
+      {/* Near-fullscreen Create / Edit / View Role Modal */}
       <Modal
         open={modalMode !== null}
         onClose={closeModal}
@@ -469,221 +524,431 @@ export function RoleTab() {
               ? `Phân quyền vai trò: ${selectedRole?.name ?? ''}`
               : `Chi tiết quyền: ${selectedRole?.name ?? ''}`
         }
-        maxWidthClass="max-w-3xl"
+        maxWidthClass="max-w-[95vw] xl:max-w-[1380px]"
+        fullHeight
       >
-        {selectedRole?.code === 'superAdmin' ? (
-          <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Vai trò <strong>Quản trị tổng (superAdmin)</strong> được bảo vệ để tránh mất quyền quản
-            trị và không thể chỉnh sửa hoặc xoá.
-          </div>
-        ) : null}
-
         <form
           onSubmit={
             modalMode === 'create'
               ? createForm.handleSubmit(handleCreateSubmit)
               : updateForm.handleSubmit(handleUpdateSubmit)
           }
-          className="space-y-5"
+          className="flex h-full min-h-0 flex-col"
           noValidate
         >
-          {modalMode === 'create' ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
-                label="Mã vai trò *"
-                placeholder="vd: van_thu, tu_phap"
-                error={createForm.formState.errors.code?.message}
-                {...createForm.register('code')}
-              />
-              <Input
-                label="Tên vai trò *"
-                placeholder="vd: Công chức Tư pháp - Hộ tịch"
-                error={createForm.formState.errors.name?.message}
-                {...createForm.register('name')}
-              />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input label="Mã vai trò" value={selectedRole?.code ?? ''} disabled />
-              <Input
-                label="Tên vai trò *"
-                disabled={isReadOnly}
-                error={updateForm.formState.errors.name?.message}
-                {...updateForm.register('name')}
-              />
-            </div>
-          )}
-
-          {modalMode === 'create' ? (
-            <Input
-              label="Mô tả"
-              placeholder="Mô tả ngắn phạm vi phụ trách của vai trò"
-              error={createForm.formState.errors.description?.message}
-              {...createForm.register('description')}
-            />
-          ) : (
-            <Input
-              label="Mô tả"
-              disabled={isReadOnly}
-              error={updateForm.formState.errors.description?.message}
-              {...updateForm.register('description')}
-            />
-          )}
-
-          {/* Permission Matrix */}
-          <div className="space-y-3 border-t border-slate-200 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 className="text-sm font-semibold text-slate-900">
-                  Danh sách quyền ({selectedPermIds.length}/{permissions.length})
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Chọn các quyền được phép thực hiện cho vai trò này.
-                </p>
+          {/* Compact Top Section: Role info + Toolbar */}
+          <div className="shrink-0 space-y-3 border-b border-slate-200 bg-white px-5 py-3.5">
+            {selectedRole?.code === 'superAdmin' ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+                Vai trò <strong>Quản trị tổng (superAdmin)</strong> luôn giữ toàn quyền hệ thống và
+                không thể chỉnh sửa hoặc xoá.
               </div>
-              {!isReadOnly && permissions.length > 0 ? (
+            ) : null}
+
+            {/* Role fields in 1 horizontal row on desktop */}
+            {modalMode === 'create' ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div className="md:col-span-3">
+                  <Input
+                    label="Mã vai trò *"
+                    placeholder="vd: van_thu, tu_phap"
+                    error={createForm.formState.errors.code?.message}
+                    {...createForm.register('code')}
+                  />
+                </div>
+                <div className="md:col-span-4">
+                  <Input
+                    label="Tên vai trò *"
+                    placeholder="vd: Công chức Tư pháp - Hộ tịch"
+                    error={createForm.formState.errors.name?.message}
+                    {...createForm.register('name')}
+                  />
+                </div>
+                <div className="md:col-span-5">
+                  <Input
+                    label="Mô tả"
+                    placeholder="Phạm vi phụ trách của vai trò"
+                    error={createForm.formState.errors.description?.message}
+                    {...createForm.register('description')}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div className="md:col-span-3">
+                  <Input label="Mã vai trò" value={selectedRole?.code ?? ''} disabled />
+                </div>
+                <div className="md:col-span-4">
+                  <Input
+                    label="Tên vai trò *"
+                    disabled={isReadOnly}
+                    error={updateForm.formState.errors.name?.message}
+                    {...updateForm.register('name')}
+                  />
+                </div>
+                <div className="md:col-span-5">
+                  <Input
+                    label="Mô tả"
+                    disabled={isReadOnly}
+                    error={updateForm.formState.errors.description?.message}
+                    {...updateForm.register('description')}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Section filter tabs + search + bulk actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={toggleAllPermissions}
-                  className="cursor-pointer text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline"
+                  onClick={() => setSectionTab('all')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    sectionTab === 'all'
+                      ? 'bg-primary-600 text-white shadow-2xs'
+                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  }`}
                 >
-                  {selectedPermIds.length === permissions.length
-                    ? 'Bỏ chọn tất cả'
-                    : 'Chọn tất cả'}
+                  <span>Tất cả</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+                      sectionTab === 'all'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-200/80 text-slate-700'
+                    }`}
+                  >
+                    {selectedPermIds.length}/{permissions.length}
+                  </span>
                 </button>
-              ) : null}
-            </div>
 
-            {permsPending ? (
-              <p className="text-sm text-slate-500">Đang tải danh sách quyền...</p>
-            ) : (
-              <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
-                {permissionSections.map((section) => {
-                  const allSectionChecked =
-                    section.allItems.length > 0 &&
-                    section.allItems.every((p) => selectedPermIds.includes(p.id))
-
+                {permissionSections.map((sec) => {
+                  const secCount = sec.allItems.filter((p) => selectedPermSet.has(p.id)).length
+                  const active = sectionTab === sec.id
                   return (
-                    <div
-                      key={section.id}
-                      className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5"
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => setSectionTab(sec.id)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'bg-primary-600 text-white shadow-2xs'
+                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                        <h5 className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+                      <span>{sec.title}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : secCount > 0
+                              ? 'bg-primary-100 text-primary-700'
+                              : 'bg-slate-200/80 text-slate-600'
+                        }`}
+                      >
+                        {secCount}/{sec.allItems.length}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-52">
+                  <Input
+                    placeholder="Tìm chức năng, quyền..."
+                    value={permSearch}
+                    onChange={(e) => setPermSearch(e.target.value)}
+                  />
+                </div>
+                {!isReadOnly && permissions.length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => selectReadOnlyForItems(permissions)}
+                      className="cursor-pointer rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-100"
+                    >
+                      Chỉ chọn quyền Xem
+                    </button>
+                    <button
+                      type="button"
+                      onClick={toggleAllPermissions}
+                      className="cursor-pointer rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-100"
+                    >
+                      {selectedPermIds.length === permissions.length
+                        ? 'Bỏ chọn tất cả'
+                        : 'Chọn tất cả'}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable Permission Matrix Body */}
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            {permsPending ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                Đang tải danh sách quyền...
+              </div>
+            ) : filteredSections.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                Không tìm thấy chức năng hoặc quyền nào khớp với từ khoá "{permSearch}".
+              </div>
+            ) : (
+              filteredSections.map((section) => {
+                const secSelectedCount = section.allItems.filter((p) =>
+                  selectedPermSet.has(p.id),
+                ).length
+                const allSectionChecked =
+                  section.allItems.length > 0 && secSelectedCount === section.allItems.length
+
+                return (
+                  <div
+                    key={section.id}
+                    className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs"
+                  >
+                    {/* Section header */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="h-4 w-1 rounded-full bg-primary-600" />
+                        <h5 className="text-xs font-bold tracking-wider text-primary-800 uppercase">
                           {section.title}
                         </h5>
-                        {!isReadOnly ? (
+                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-700">
+                          {secSelectedCount}/{section.allItems.length} quyền
+                        </span>
+                      </div>
+
+                      {!isReadOnly ? (
+                        <div className="flex items-center gap-3 text-xs font-medium">
+                          <button
+                            type="button"
+                            onClick={() => selectReadOnlyForItems(section.allItems)}
+                            className="cursor-pointer text-sky-700 hover:underline"
+                          >
+                            Chỉ xem phân hệ
+                          </button>
+                          <span className="text-slate-300">|</span>
                           <button
                             type="button"
                             onClick={() => toggleGroup(section.allItems)}
-                            className="cursor-pointer text-xs font-medium text-primary-600 hover:underline"
+                            className="cursor-pointer text-primary-600 hover:underline"
                           >
                             {allSectionChecked ? 'Bỏ cả phân hệ' : 'Chọn cả phân hệ'}
                           </button>
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
+                    </div>
 
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {section.groups.map((group) => {
-                          const allGroupChecked =
-                            group.items.length > 0 &&
-                            group.items.every((p) => selectedPermIds.includes(p.id))
+                    {/* Matrix table */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-sm">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-white text-[12px] font-semibold tracking-wider text-slate-500 uppercase">
+                            <th className="w-[30%] px-4 py-2.5 text-left">Chức năng</th>
+                            <th className="w-[10%] px-2 py-2.5 text-center">Xem</th>
+                            <th className="w-[10%] px-2 py-2.5 text-center">Thêm</th>
+                            <th className="w-[10%] px-2 py-2.5 text-center">Sửa</th>
+                            <th className="w-[10%] px-2 py-2.5 text-center">Xoá</th>
+                            <th className="w-[20%] px-3 py-2.5 text-left">Quyền đặc thù</th>
+                            <th className="w-[10%] px-3 py-2.5 text-right">Cả dòng</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {section.groups.map((group) => {
+                            const readPerm = group.items.find((p) => p.action === 'read')
+                            const hasReadPerm = !readPerm || selectedPermSet.has(readPerm.id)
+                            const permByAction = new Map(group.items.map((p) => [p.action, p]))
+                            const specialPerms = group.items.filter(
+                              (p) =>
+                                !STANDARD_ACTIONS.includes(
+                                  p.action as (typeof STANDARD_ACTIONS)[number],
+                                ),
+                            )
+                            const groupSelectedCount = group.items.filter((p) =>
+                              selectedPermSet.has(p.id),
+                            ).length
+                            const allGroupChecked =
+                              group.items.length > 0 && groupSelectedCount === group.items.length
 
-                          return (
-                            <div
-                              key={group.resource}
-                              className="rounded-lg border border-slate-200/80 bg-white p-3"
-                            >
-                              <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-                                <span className="text-sm font-semibold text-slate-800">
-                                  {group.label}
-                                </span>
-                                {!isReadOnly ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleGroup(group.items)}
-                                    className="cursor-pointer text-xs font-medium text-primary-600 hover:underline"
-                                  >
-                                    {allGroupChecked ? 'Bỏ nhóm' : 'Chọn nhóm'}
-                                  </button>
-                                ) : null}
-                              </div>
-                              <div className="space-y-1.5">
-                                {(() => {
-                                  const readPerm = group.items.find((p) => p.action === 'read')
-                                  const hasReadPerm =
-                                    !readPerm || selectedPermIds.includes(readPerm.id)
+                            return (
+                              <tr
+                                key={group.resource}
+                                className="transition-colors hover:bg-slate-50/80"
+                              >
+                                <td className="px-4 py-2.5">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-slate-800">
+                                      {group.label}
+                                    </span>
+                                    <span
+                                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
+                                        groupSelectedCount > 0
+                                          ? 'bg-emerald-50 text-emerald-700'
+                                          : 'bg-slate-100 text-slate-400'
+                                      }`}
+                                    >
+                                      {groupSelectedCount}/{group.items.length}
+                                    </span>
+                                  </div>
+                                </td>
 
-                                  return group.items.map((perm) => {
-                                    const checked = selectedPermIds.includes(perm.id)
-                                    const isDependentAction =
-                                      Boolean(readPerm) && perm.action !== 'read'
-                                    const lockedByRead = isDependentAction && !hasReadPerm
-                                    const disabled = isReadOnly || lockedByRead
-
+                                {STANDARD_ACTIONS.map((action) => {
+                                  const perm = permByAction.get(action)
+                                  if (!perm) {
                                     return (
+                                      <td
+                                        key={action}
+                                        className="px-2 py-2.5 text-center text-slate-300 select-none"
+                                      >
+                                        —
+                                      </td>
+                                    )
+                                  }
+
+                                  const checked = selectedPermSet.has(perm.id)
+                                  const lockedByRead =
+                                    Boolean(readPerm) && action !== 'read' && !hasReadPerm
+                                  const disabled = isReadOnly || lockedByRead
+
+                                  return (
+                                    <td key={action} className="px-2 py-2.5 text-center">
                                       <label
-                                        key={perm.id}
                                         title={
                                           !isReadOnly && lockedByRead
-                                            ? 'Cần cấp quyền xem trước khi chọn quyền này'
-                                            : undefined
+                                            ? 'Cần cấp quyền Xem trước khi chọn quyền này'
+                                            : perm.description || perm.code
                                         }
-                                        className={`flex items-start gap-2 rounded px-1.5 py-0.5 text-sm transition-opacity ${
-                                          isDependentAction
-                                            ? 'ml-4 border-l-2 border-slate-200 pl-2.5'
-                                            : ''
-                                        } ${
+                                        className={`inline-flex size-8 items-center justify-center rounded-lg transition-colors ${
                                           disabled
                                             ? lockedByRead && !isReadOnly
-                                              ? 'cursor-not-allowed opacity-50'
+                                              ? 'cursor-not-allowed opacity-40'
                                               : 'cursor-default'
-                                            : 'cursor-pointer hover:bg-slate-50'
+                                            : 'cursor-pointer hover:bg-primary-50'
                                         }`}
                                       >
                                         <input
                                           type="checkbox"
+                                          aria-label={perm.description || perm.code}
                                           checked={checked}
                                           disabled={disabled}
                                           onChange={() => togglePermission(perm, group.items)}
-                                          className="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed"
+                                          className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed"
                                         />
-                                        <span className="min-w-0">
-                                          <span className="block leading-snug font-medium text-slate-800">
-                                            {perm.description || perm.code}
-                                          </span>
-                                          <code className="text-[11px] text-slate-400">
-                                            {perm.code}
-                                          </code>
-                                        </span>
                                       </label>
-                                    )
-                                  })
-                                })()}
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
+                                    </td>
+                                  )
+                                })}
+
+                                <td className="px-3 py-2.5">
+                                  {specialPerms.length === 0 ? (
+                                    <span className="text-slate-300 select-none">—</span>
+                                  ) : (
+                                    <div className="flex flex-wrap gap-2">
+                                      {specialPerms.map((perm) => {
+                                        const checked = selectedPermSet.has(perm.id)
+                                        const lockedByRead = Boolean(readPerm) && !hasReadPerm
+                                        const disabled = isReadOnly || lockedByRead
+                                        return (
+                                          <label
+                                            key={perm.id}
+                                            title={
+                                              !isReadOnly && lockedByRead
+                                                ? 'Cần cấp quyền Xem trước khi chọn quyền này'
+                                                : perm.description || perm.code
+                                            }
+                                            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
+                                              checked
+                                                ? 'border-primary-200 bg-primary-50 text-primary-800'
+                                                : 'border-slate-200 bg-white text-slate-700'
+                                            } ${
+                                              disabled
+                                                ? lockedByRead && !isReadOnly
+                                                  ? 'cursor-not-allowed opacity-45'
+                                                  : 'cursor-default'
+                                                : 'cursor-pointer hover:bg-slate-50'
+                                            }`}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              checked={checked}
+                                              disabled={disabled}
+                                              onChange={() => togglePermission(perm, group.items)}
+                                              className="size-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed"
+                                            />
+                                            <span>
+                                              {SPECIAL_ACTION_LABELS[perm.action] ??
+                                                perm.description ??
+                                                perm.action}
+                                            </span>
+                                          </label>
+                                        )
+                                      })}
+                                    </div>
+                                  )}
+                                </td>
+
+                                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                                  {!isReadOnly ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleGroup(group.items)}
+                                      className={`cursor-pointer rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                                        allGroupChecked
+                                          ? 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                                          : 'text-primary-600 hover:bg-primary-50'
+                                      }`}
+                                    >
+                                      {allGroupChecked ? 'Bỏ hết' : 'Chọn hết'}
+                                    </button>
+                                  ) : (
+                                    <span className="text-xs text-slate-400">
+                                      {allGroupChecked ? 'Đủ quyền' : ''}
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
                     </div>
-                  )
-                })}
-              </div>
+                  </div>
+                )
+              })
             )}
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-            <Button type="button" variant="secondary" onClick={closeModal}>
-              {isReadOnly ? 'Đóng' : 'Huỷ'}
-            </Button>
-            {!isReadOnly ? (
-              <Button
-                type="submit"
-                loading={createMutation.isPending || updateMutation.isPending}
-              >
-                {modalMode === 'create' ? 'Tạo vai trò' : 'Lưu phân quyền'}
+          {/* Sticky Footer */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span className="font-semibold text-slate-800">
+                Đang chọn {selectedPermIds.length} / {permissions.length} quyền
+              </span>
+              {!isReadOnly ? (
+                <>
+                  <span className="text-slate-300">•</span>
+                  <span>
+                    Quyền <strong>Thêm / Sửa / Xoá</strong> chỉ mở khi đã chọn quyền{' '}
+                    <strong>Xem</strong> cùng dòng.
+                  </span>
+                </>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="secondary" onClick={closeModal}>
+                {isReadOnly ? 'Đóng' : 'Huỷ'}
               </Button>
-            ) : null}
+              {!isReadOnly ? (
+                <Button
+                  type="submit"
+                  loading={createMutation.isPending || updateMutation.isPending}
+                >
+                  {modalMode === 'create' ? 'Tạo vai trò' : 'Lưu phân quyền'}
+                </Button>
+              ) : null}
+            </div>
           </div>
         </form>
       </Modal>
