@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '../../../components/ui/Badge'
 import { Input } from '../../../components/ui/Input'
 import { getAreaLevelMeta } from '../../residents/areaLevels'
@@ -25,9 +25,37 @@ function normalizeVN(text: string): string {
     .trim()
 }
 
+function TreeCheckbox({
+  checked,
+  indeterminate,
+  onChange,
+}: {
+  checked: boolean
+  indeterminate: boolean
+  onChange: () => void
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.indeterminate = indeterminate
+    }
+  }, [indeterminate])
+
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+    />
+  )
+}
+
 function buildTree(hamlets: Hamlet[]): {
   roots: TreeNode[]
   byId: Map<string, Hamlet>
+  nodeMap: Map<string, TreeNode>
   parentMap: Map<string, string | null>
   allParentIds: string[]
   level1Ids: string[]
@@ -67,7 +95,24 @@ function buildTree(hamlets: Hamlet[]): {
     }
   }
 
-  return { roots, byId, parentMap, allParentIds, level1Ids }
+  return { roots, byId, nodeMap, parentMap, allParentIds, level1Ids }
+}
+
+function collectSubtreeIds(node: TreeNode): string[] {
+  const ids = [node.hamlet.id]
+  for (const child of node.children) {
+    ids.push(...collectSubtreeIds(child))
+  }
+  return ids
+}
+
+function hasAnySelectedDescendant(node: TreeNode, selectedSet: Set<string>): boolean {
+  for (const child of node.children) {
+    if (selectedSet.has(child.hamlet.id) || hasAnySelectedDescendant(child, selectedSet)) {
+      return true
+    }
+  }
+  return false
 }
 
 function collectVisibleIds(
@@ -111,7 +156,7 @@ function collectVisibleIds(
 }
 
 export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePickerProps) {
-  const { roots, byId, parentMap, allParentIds, level1Ids } = useMemo(
+  const { roots, byId, nodeMap, parentMap, allParentIds, level1Ids } = useMemo(
     () => buildTree(hamlets),
     [hamlets],
   )
@@ -133,23 +178,51 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
     [roots, search, onlySelected, selectedSet],
   )
 
-  const hasSelectedAncestor = (id: string): boolean => {
-    let cur = parentMap.get(id) ?? null
-    const seen = new Set<string>()
-    while (cur && !seen.has(cur)) {
-      seen.add(cur)
-      if (selectedSet.has(cur)) return true
-      cur = parentMap.get(cur) ?? null
-    }
-    return false
-  }
-
   const toggleSelect = (id: string) => {
-    if (selectedSet.has(id)) {
-      onChange(selectedIds.filter((item) => item !== id))
+    const node = nodeMap.get(id)
+    if (!node) return
+
+    const next = new Set(selectedIds)
+    const subtree = collectSubtreeIds(node)
+
+    if (next.has(id)) {
+      // Uncheck this node and all its descendants
+      for (const sid of subtree) {
+        next.delete(sid)
+      }
+      // Uncheck any ancestor since not all its children remain selected
+      let cur = parentMap.get(id) ?? null
+      const seen = new Set<string>()
+      while (cur && !seen.has(cur)) {
+        seen.add(cur)
+        next.delete(cur)
+        cur = parentMap.get(cur) ?? null
+      }
     } else {
-      onChange([...selectedIds, id])
+      // Check this node and all its descendants
+      for (const sid of subtree) {
+        next.add(sid)
+      }
+      // Auto-check ancestors whose direct children are now all checked
+      let cur = parentMap.get(id) ?? null
+      const seen = new Set<string>()
+      while (cur && !seen.has(cur)) {
+        seen.add(cur)
+        const parentNode = nodeMap.get(cur)
+        if (
+          parentNode &&
+          parentNode.children.length > 0 &&
+          parentNode.children.every((c) => next.has(c.hamlet.id))
+        ) {
+          next.add(cur)
+          cur = parentMap.get(cur) ?? null
+        } else {
+          break
+        }
+      }
     }
+
+    onChange(Array.from(next))
   }
 
   const toggleExpand = (id: string) => {
@@ -186,7 +259,7 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
     const hasChildren = node.children.length > 0
     const isExpanded = forceExpand.has(h.id) || expandedSet.has(h.id)
     const checked = selectedSet.has(h.id)
-    const inherited = !checked && hasSelectedAncestor(h.id)
+    const indeterminate = !checked && hasChildren && hasAnySelectedDescendant(node, selectedSet)
     const meta = getAreaLevelMeta(h.level)
 
     return (
@@ -196,8 +269,8 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
           className={`flex items-center gap-1.5 rounded-lg py-1.5 pr-2.5 text-sm transition-colors ${
             checked
               ? 'bg-primary-50/70 text-primary-900'
-              : inherited
-                ? 'bg-slate-50/80 text-slate-400'
+              : indeterminate
+                ? 'bg-primary-50/30 text-slate-800'
                 : 'text-slate-700 hover:bg-slate-100/80'
           }`}
         >
@@ -227,24 +300,16 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
           )}
 
           <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
+            <TreeCheckbox
               checked={checked}
+              indeterminate={indeterminate}
               onChange={() => toggleSelect(h.id)}
-              className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
             />
-            <span className={`truncate font-medium ${inherited ? 'text-slate-400' : 'text-slate-800'}`}>
-              {h.name}
-            </span>
+            <span className="truncate font-medium text-slate-800">{h.name}</span>
             <Badge color={meta.tone}>Cấp {h.level}</Badge>
             {hasChildren ? (
               <span className="shrink-0 text-[11px] font-medium text-slate-400">
                 ({node.children.length} con)
-              </span>
-            ) : null}
-            {inherited ? (
-              <span className="ml-auto shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-600">
-                Đã gồm theo cấp trên
               </span>
             ) : null}
           </label>
@@ -262,9 +327,8 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-500">
-        Chọn một hoặc nhiều đơn vị địa bàn quản lý. Chọn đơn vị cấp trên sẽ tự động quản lý toàn bộ
-        đơn vị cấp dưới. Tài khoản vai trò <strong>Quản trị tổng (superAdmin)</strong> mặc định quản
-        lý toàn hệ thống.
+        Chọn đơn vị cấp trên sẽ tự động chọn toàn bộ đơn vị cấp dưới. Tài khoản vai trò{' '}
+        <strong>Quản trị tổng (superAdmin)</strong> mặc định quản lý toàn hệ thống.
       </p>
 
       {/* Selected chips summary */}
