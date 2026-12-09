@@ -66,10 +66,10 @@ function normalizeVN(text: string): string {
 
 export function SimpleCatalogPage({ kind }: { kind: CatalogKind }) {
   const meta = CATALOG_META[kind]
-  const canRead = useAuthStore((s) => s.hasPermission('catalogs:read'))
-  const canCreate = useAuthStore((s) => s.hasPermission('catalogs:create'))
-  const canUpdate = useAuthStore((s) => s.hasPermission('catalogs:update'))
-  const canDelete = useAuthStore((s) => s.hasPermission('catalogs:delete'))
+  const canRead = useAuthStore((s) => s.hasPermission(`${kind}:read`))
+  const canCreate = useAuthStore((s) => s.hasPermission(`${kind}:create`))
+  const canUpdate = useAuthStore((s) => s.hasPermission(`${kind}:update`))
+  const canDelete = useAuthStore((s) => s.hasPermission(`${kind}:delete`))
   const hasRowActions = canUpdate || canDelete
 
   const [search, setSearch] = useState('')

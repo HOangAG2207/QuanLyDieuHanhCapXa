@@ -25,6 +25,24 @@ func RequirePermission(permission string) gin.HandlerFunc {
 	}
 }
 
+// RequireAnyPermission ensures the authenticated user holds at least one of the given permission codes.
+func RequireAnyPermission(permissions ...string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		claims, ok := GetAuthClaims(c)
+		if !ok {
+			response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Chưa xác thực")
+			return
+		}
+		for _, p := range permissions {
+			if claims.HasPermission(p) {
+				c.Next()
+				return
+			}
+		}
+		response.Error(c, http.StatusForbidden, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này")
+	}
+}
+
 // RequireRole ensures the authenticated user holds the specified role code (e.g. "admin").
 func RequireRole(role string) gin.HandlerFunc {
 	return func(c *gin.Context) {

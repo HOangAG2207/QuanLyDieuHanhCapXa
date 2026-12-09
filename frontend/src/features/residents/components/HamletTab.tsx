@@ -19,9 +19,9 @@ import type { Hamlet } from '../types'
 const PAGE_SIZE = 10
 
 export function HamletTab() {
-  const canCreate = useAuthStore((s) => s.hasPermission('catalogs:create'))
-  const canUpdate = useAuthStore((s) => s.hasPermission('catalogs:update'))
-  const canDelete = useAuthStore((s) => s.hasPermission('catalogs:delete'))
+  const canCreate = useAuthStore((s) => s.hasPermission('areas:create'))
+  const canUpdate = useAuthStore((s) => s.hasPermission('areas:update'))
+  const canDelete = useAuthStore((s) => s.hasPermission('areas:delete'))
   const hasRowActions = canUpdate || canDelete
 
   const [search, setSearch] = useState('')

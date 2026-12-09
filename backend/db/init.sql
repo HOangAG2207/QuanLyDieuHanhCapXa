@@ -318,45 +318,59 @@ INSERT INTO roles (id, code, name, description, is_system) VALUES
     ('019b0000-0000-7000-8000-000000000003', 'officer', 'Công chức chuyên môn', 'Quản lý dân cư, hộ gia đình và cư trú', true)
 ON CONFLICT (code) DO NOTHING;
 
--- Core permissions (granular CRUD per resource)
+-- Core permissions (granular CRUD per resource, aligned 1:1 with sidebar modules)
 INSERT INTO permissions (id, code, resource, action, description) VALUES
-    ('019b0000-0001-7000-8000-000000000001', 'departments:read',     'departments', 'read',           'Xem danh sách phòng ban'),
-    ('019b0000-0001-7000-8000-000000000016', 'departments:create',   'departments', 'create',         'Tạo mới phòng ban'),
-    ('019b0000-0001-7000-8000-000000000017', 'departments:update',   'departments', 'update',         'Cập nhật thông tin phòng ban'),
-    ('019b0000-0001-7000-8000-000000000018', 'departments:delete',   'departments', 'delete',         'Xoá phòng ban'),
+    ('019b0000-0001-7000-8000-000000000001', 'departments:read',           'departments',        'read',           'Xem danh sách phòng ban'),
+    ('019b0000-0001-7000-8000-000000000016', 'departments:create',         'departments',        'create',         'Tạo mới phòng ban'),
+    ('019b0000-0001-7000-8000-000000000017', 'departments:update',         'departments',        'update',         'Cập nhật thông tin phòng ban'),
+    ('019b0000-0001-7000-8000-000000000018', 'departments:delete',         'departments',        'delete',         'Xoá phòng ban'),
 
-    ('019b0000-0001-7000-8000-000000000003', 'users:read',           'users',       'read',           'Xem danh sách tài khoản cán bộ'),
-    ('019b0000-0001-7000-8000-000000000019', 'users:create',         'users',       'create',         'Tạo tài khoản cán bộ mới'),
-    ('019b0000-0001-7000-8000-000000000020', 'users:update',         'users',       'update',         'Cập nhật thông tin và vai trò cán bộ'),
-    ('019b0000-0001-7000-8000-000000000021', 'users:reset_password', 'users',       'reset_password', 'Đặt lại mật khẩu cán bộ'),
-    ('019b0000-0001-7000-8000-000000000022', 'users:delete',         'users',       'delete',         'Xoá tài khoản cán bộ'),
+    ('019b0000-0001-7000-8000-000000000003', 'users:read',                 'users',              'read',           'Xem danh sách tài khoản cán bộ'),
+    ('019b0000-0001-7000-8000-000000000019', 'users:create',               'users',              'create',         'Tạo tài khoản cán bộ mới'),
+    ('019b0000-0001-7000-8000-000000000020', 'users:update',               'users',              'update',         'Cập nhật thông tin, vai trò và đơn vị quản lý cán bộ'),
+    ('019b0000-0001-7000-8000-000000000021', 'users:reset_password',       'users',              'reset_password', 'Đặt lại mật khẩu cán bộ'),
+    ('019b0000-0001-7000-8000-000000000022', 'users:delete',               'users',              'delete',         'Xoá tài khoản cán bộ'),
 
-    ('019b0000-0001-7000-8000-000000000005', 'roles:read',           'roles',       'read',           'Xem vai trò và phân quyền'),
-    ('019b0000-0001-7000-8000-000000000023', 'roles:create',         'roles',       'create',         'Tạo mới vai trò tuỳ biến'),
-    ('019b0000-0001-7000-8000-000000000024', 'roles:update',         'roles',       'update',         'Sửa thông tin và phân quyền vai trò'),
-    ('019b0000-0001-7000-8000-000000000025', 'roles:delete',         'roles',       'delete',         'Xoá vai trò tuỳ biến'),
+    ('019b0000-0001-7000-8000-000000000005', 'roles:read',                 'roles',              'read',           'Xem vai trò và phân quyền'),
+    ('019b0000-0001-7000-8000-000000000023', 'roles:create',               'roles',              'create',         'Tạo mới vai trò tuỳ biến'),
+    ('019b0000-0001-7000-8000-000000000024', 'roles:update',               'roles',              'update',         'Sửa thông tin và phân quyền vai trò'),
+    ('019b0000-0001-7000-8000-000000000025', 'roles:delete',               'roles',              'delete',         'Xoá vai trò tuỳ biến'),
 
-    ('019b0000-0001-7000-8000-000000000007', 'audit_logs:read',      'audit_logs',  'read',           'Xem nhật ký hoạt động hệ thống'),
+    ('019b0000-0001-7000-8000-000000000007', 'audit_logs:read',            'audit_logs',         'read',           'Xem nhật ký hoạt động hệ thống'),
+    ('019b0000-0001-7000-8000-000000000049', 'settings:update',            'settings',           'update',         'Cấu hình giao diện đăng nhập và thông tin hệ thống'),
 
-    ('019b0000-0001-7000-8000-000000000008', 'catalogs:read',        'catalogs',    'read',           'Xem danh mục đơn vị địa bàn và danh mục chung'),
-    ('019b0000-0001-7000-8000-000000000026', 'catalogs:create',      'catalogs',    'create',         'Thêm mới đơn vị địa bàn'),
-    ('019b0000-0001-7000-8000-000000000027', 'catalogs:update',      'catalogs',    'update',         'Cập nhật đơn vị địa bàn'),
-    ('019b0000-0001-7000-8000-000000000028', 'catalogs:delete',      'catalogs',    'delete',         'Xoá đơn vị địa bàn'),
+    ('019b0000-0001-7000-8000-000000000038', 'areas:read',                 'areas',              'read',           'Xem danh mục đơn vị địa bàn'),
+    ('019b0000-0001-7000-8000-000000000039', 'areas:create',               'areas',              'create',         'Thêm mới đơn vị địa bàn'),
+    ('019b0000-0001-7000-8000-000000000040', 'areas:update',               'areas',              'update',         'Cập nhật đơn vị địa bàn'),
+    ('019b0000-0001-7000-8000-000000000041', 'areas:delete',               'areas',              'delete',         'Xoá đơn vị địa bàn'),
 
-    ('019b0000-0001-7000-8000-000000000010', 'residents:read',       'residents',   'read',           'Xem thông tin nhân khẩu và biến động'),
-    ('019b0000-0001-7000-8000-000000000029', 'residents:create',     'residents',   'create',         'Thêm mới nhân khẩu và ghi nhận biến động'),
-    ('019b0000-0001-7000-8000-000000000030', 'residents:update',     'residents',   'update',         'Cập nhật thông tin nhân khẩu'),
-    ('019b0000-0001-7000-8000-000000000031', 'residents:delete',     'residents',   'delete',         'Xoá nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000042', 'ethnicities:read',           'ethnicities',        'read',           'Xem danh mục dân tộc'),
+    ('019b0000-0001-7000-8000-000000000043', 'ethnicities:create',         'ethnicities',        'create',         'Thêm mới dân tộc'),
+    ('019b0000-0001-7000-8000-000000000044', 'ethnicities:update',         'ethnicities',        'update',         'Cập nhật dân tộc'),
+    ('019b0000-0001-7000-8000-000000000045', 'ethnicities:delete',         'ethnicities',        'delete',         'Xoá dân tộc'),
 
-    ('019b0000-0001-7000-8000-000000000012', 'households:read',      'households',  'read',           'Xem thông tin hộ gia đình và thành viên'),
-    ('019b0000-0001-7000-8000-000000000032', 'households:create',    'households',  'create',         'Tạo mới hộ gia đình'),
-    ('019b0000-0001-7000-8000-000000000033', 'households:update',    'households',  'update',         'Cập nhật hộ và quản lý thành viên vào/rời hộ'),
-    ('019b0000-0001-7000-8000-000000000034', 'households:delete',    'households',  'delete',         'Xoá hộ gia đình'),
+    ('019b0000-0001-7000-8000-000000000046', 'religions:read',             'religions',          'read',           'Xem danh mục tôn giáo'),
+    ('019b0000-0001-7000-8000-000000000047', 'religions:create',           'religions',          'create',         'Thêm mới tôn giáo'),
+    ('019b0000-0001-7000-8000-000000000048', 'religions:update',           'religions',          'update',         'Cập nhật tôn giáo'),
+    ('019b0000-0001-7000-8000-000000000050', 'religions:delete',           'religions',          'delete',         'Xoá tôn giáo'),
 
-    ('019b0000-0001-7000-8000-000000000014', 'residences:read',      'residences',  'read',           'Xem đăng ký thường trú / tạm trú / tạm vắng'),
-    ('019b0000-0001-7000-8000-000000000035', 'residences:create',    'residences',  'create',         'Đăng ký mới thường trú / tạm trú / tạm vắng'),
-    ('019b0000-0001-7000-8000-000000000036', 'residences:update',    'residences',  'update',         'Cập nhật thông tin cư trú'),
-    ('019b0000-0001-7000-8000-000000000037', 'residences:delete',    'residences',  'delete',         'Xoá đăng ký cư trú')
+    ('019b0000-0001-7000-8000-000000000010', 'residents:read',             'residents',          'read',           'Xem thông tin nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000029', 'residents:create',           'residents',          'create',         'Thêm mới nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000030', 'residents:update',           'residents',          'update',         'Cập nhật thông tin nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000031', 'residents:delete',           'residents',          'delete',         'Xoá nhân khẩu'),
+
+    ('019b0000-0001-7000-8000-000000000012', 'households:read',            'households',         'read',           'Xem thông tin hộ gia đình và thành viên'),
+    ('019b0000-0001-7000-8000-000000000032', 'households:create',          'households',         'create',         'Tạo mới hộ gia đình'),
+    ('019b0000-0001-7000-8000-000000000033', 'households:update',          'households',         'update',         'Cập nhật hộ và quản lý thành viên vào/rời hộ'),
+    ('019b0000-0001-7000-8000-000000000034', 'households:delete',          'households',         'delete',         'Xoá hộ gia đình'),
+
+    ('019b0000-0001-7000-8000-000000000051', 'population_changes:read',    'population_changes', 'read',           'Xem lịch sử biến động nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000052', 'population_changes:create',  'population_changes', 'create',         'Ghi nhận biến động nhân khẩu'),
+
+    ('019b0000-0001-7000-8000-000000000014', 'residences:read',            'residences',         'read',           'Xem đăng ký thường trú / tạm trú / tạm vắng'),
+    ('019b0000-0001-7000-8000-000000000035', 'residences:create',          'residences',         'create',         'Đăng ký mới thường trú / tạm trú / tạm vắng'),
+    ('019b0000-0001-7000-8000-000000000036', 'residences:update',          'residences',         'update',         'Cập nhật thông tin cư trú'),
+    ('019b0000-0001-7000-8000-000000000037', 'residences:delete',          'residences',         'delete',         'Xoá đăng ký cư trú')
 ON CONFLICT (code) DO NOTHING;
 
 -- Role -> Permissions
@@ -367,15 +381,18 @@ ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'departments:read', 'users:read', 'roles:read', 'audit_logs:read',
-    'catalogs:read', 'residents:read', 'households:read', 'residences:read'
+    'areas:read', 'ethnicities:read', 'religions:read',
+    'residents:read', 'households:read', 'population_changes:read', 'residences:read'
 ) WHERE r.code = 'leader'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
-    'departments:read', 'catalogs:read',
+    'departments:read',
+    'areas:read', 'ethnicities:read', 'religions:read',
     'residents:read', 'residents:create', 'residents:update', 'residents:delete',
     'households:read', 'households:create', 'households:update', 'households:delete',
+    'population_changes:read', 'population_changes:create',
     'residences:read', 'residences:create', 'residences:update', 'residences:delete'
 ) WHERE r.code = 'officer'
 ON CONFLICT DO NOTHING;

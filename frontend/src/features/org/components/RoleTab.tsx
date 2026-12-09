@@ -25,14 +25,18 @@ import {
 import type { Permission, Role } from '../types'
 
 const RESOURCE_LABELS: Record<string, string> = {
-  departments: 'Phòng ban',
-  users: 'Người dùng',
-  roles: 'Vai trò & Phân quyền',
-  audit_logs: 'Nhật ký hệ thống',
-  catalogs: 'Đơn vị địa bàn & Danh mục chung',
+  areas: 'Đơn vị địa bàn',
+  ethnicities: 'Dân tộc',
+  religions: 'Tôn giáo',
   residents: 'Nhân khẩu',
   households: 'Hộ gia đình',
+  population_changes: 'Biến động nhân khẩu',
   residences: 'Cư trú',
+  users: 'Người dùng',
+  departments: 'Phòng ban',
+  roles: 'Vai trò & Phân quyền',
+  audit_logs: 'Nhật ký hệ thống',
+  settings: 'Cấu hình giao diện',
 }
 
 const SIDEBAR_PERMISSION_SECTIONS: Array<{
@@ -43,17 +47,17 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   {
     id: 'catalogs',
     title: 'Danh mục chung',
-    resources: ['catalogs'],
+    resources: ['areas', 'ethnicities', 'religions'],
   },
   {
     id: 'population',
     title: 'Tư pháp, Hộ tịch',
-    resources: ['residents', 'households', 'residences'],
+    resources: ['residents', 'households', 'population_changes', 'residences'],
   },
   {
     id: 'admin',
     title: 'Quản trị hệ thống',
-    resources: ['users', 'departments', 'roles', 'audit_logs'],
+    resources: ['users', 'departments', 'roles', 'audit_logs', 'settings'],
   },
 ]
 

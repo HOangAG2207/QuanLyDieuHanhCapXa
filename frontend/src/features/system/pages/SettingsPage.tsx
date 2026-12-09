@@ -25,8 +25,7 @@ const brandingSchema = z.object({
 type BrandingFormValues = z.infer<typeof brandingSchema>
 
 export function SettingsPage() {
-  const user = useAuthStore((s) => s.user)
-  const isAdmin = user?.roles.includes('admin') ?? false
+  const canUpdateSettings = useAuthStore((s) => s.hasPermission('settings:update'))
 
   const { data: settings, isPending } = usePublicSettings()
   const updateMutation = useUpdateBranding()
@@ -63,10 +62,11 @@ export function SettingsPage() {
     })
   }, [settings, form])
 
-  if (!isAdmin) {
+  if (!canUpdateSettings) {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-        Chỉ quản trị viên hệ thống (<code>admin</code>) mới có quyền cấu hình giao diện đăng nhập.
+        Bạn chưa được cấp quyền <strong>Cấu hình giao diện</strong>. Vui lòng liên hệ quản trị hệ
+        thống.
       </div>
     )
   }

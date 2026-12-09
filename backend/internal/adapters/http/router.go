@@ -83,25 +83,25 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 
 		hamlets := protected.Group("/hamlets")
 		{
-			hamlets.GET("", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListHamlets)
-			hamlets.POST("", middleware.RequirePermission("catalogs:create"), h.Catalogs.CreateHamlet)
-			hamlets.PUT("/:id", middleware.RequirePermission("catalogs:update"), h.Catalogs.UpdateHamlet)
-			hamlets.DELETE("/:id", middleware.RequirePermission("catalogs:delete"), h.Catalogs.DeleteHamlet)
+			hamlets.GET("", middleware.RequireAnyPermission("areas:read", "residents:read", "households:read", "residences:read", "users:create", "users:update"), h.Catalogs.ListHamlets)
+			hamlets.POST("", middleware.RequirePermission("areas:create"), h.Catalogs.CreateHamlet)
+			hamlets.PUT("/:id", middleware.RequirePermission("areas:update"), h.Catalogs.UpdateHamlet)
+			hamlets.DELETE("/:id", middleware.RequirePermission("areas:delete"), h.Catalogs.DeleteHamlet)
 		}
 
 		catalogs := protected.Group("/catalogs")
 		{
-			catalogs.GET("/ethnicities", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListEthnicities)
-			catalogs.POST("/ethnicities", middleware.RequirePermission("catalogs:create"), h.Catalogs.CreateEthnicity)
-			catalogs.PUT("/ethnicities/:id", middleware.RequirePermission("catalogs:update"), h.Catalogs.UpdateEthnicity)
-			catalogs.DELETE("/ethnicities/:id", middleware.RequirePermission("catalogs:delete"), h.Catalogs.DeleteEthnicity)
+			catalogs.GET("/ethnicities", middleware.RequireAnyPermission("ethnicities:read", "residents:read"), h.Catalogs.ListEthnicities)
+			catalogs.POST("/ethnicities", middleware.RequirePermission("ethnicities:create"), h.Catalogs.CreateEthnicity)
+			catalogs.PUT("/ethnicities/:id", middleware.RequirePermission("ethnicities:update"), h.Catalogs.UpdateEthnicity)
+			catalogs.DELETE("/ethnicities/:id", middleware.RequirePermission("ethnicities:delete"), h.Catalogs.DeleteEthnicity)
 
-			catalogs.GET("/religions", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListReligions)
-			catalogs.POST("/religions", middleware.RequirePermission("catalogs:create"), h.Catalogs.CreateReligion)
-			catalogs.PUT("/religions/:id", middleware.RequirePermission("catalogs:update"), h.Catalogs.UpdateReligion)
-			catalogs.DELETE("/religions/:id", middleware.RequirePermission("catalogs:delete"), h.Catalogs.DeleteReligion)
+			catalogs.GET("/religions", middleware.RequireAnyPermission("religions:read", "residents:read"), h.Catalogs.ListReligions)
+			catalogs.POST("/religions", middleware.RequirePermission("religions:create"), h.Catalogs.CreateReligion)
+			catalogs.PUT("/religions/:id", middleware.RequirePermission("religions:update"), h.Catalogs.UpdateReligion)
+			catalogs.DELETE("/religions/:id", middleware.RequirePermission("religions:delete"), h.Catalogs.DeleteReligion)
 
-			catalogs.GET("/relationship-types", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListRelationshipTypes)
+			catalogs.GET("/relationship-types", middleware.RequireAnyPermission("households:read", "residents:read", "areas:read"), h.Catalogs.ListRelationshipTypes)
 		}
 
 		residents := protected.Group("/residents")
@@ -134,14 +134,14 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 
 		changes := protected.Group("/population-changes")
 		{
-			changes.GET("", middleware.RequirePermission("residents:read"), h.Residences.ListPopulationChanges)
-			changes.POST("", middleware.RequirePermission("residents:create"), h.Residences.CreatePopulationChange)
+			changes.GET("", middleware.RequirePermission("population_changes:read"), h.Residences.ListPopulationChanges)
+			changes.POST("", middleware.RequirePermission("population_changes:create"), h.Residences.CreatePopulationChange)
 		}
 
 		protected.GET("/dashboard/stats", h.Dashboard.Stats)
 		protected.GET("/audit-logs", middleware.RequirePermission("audit_logs:read"), h.Dashboard.ListAuditLogs)
 
-		adminSettings := protected.Group("/settings", middleware.RequireRole("admin"))
+		adminSettings := protected.Group("/settings", middleware.RequirePermission("settings:update"))
 		{
 			adminSettings.PUT("/branding", h.Settings.UpdateBranding)
 			adminSettings.POST("/login-background", h.Settings.UploadLoginBackground)

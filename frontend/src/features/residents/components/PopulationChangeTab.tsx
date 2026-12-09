@@ -47,7 +47,7 @@ const changeColors: Record<ChangeType, BadgeColor> = {
 }
 
 export function PopulationChangeTab() {
-  const canCreate = useAuthStore((s) => s.hasPermission('residents:create'))
+  const canCreate = useAuthStore((s) => s.hasPermission('population_changes:create'))
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [page, setPage] = useState(1)

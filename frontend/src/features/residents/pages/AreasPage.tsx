@@ -6,7 +6,7 @@ export function AreasPage() {
   const user = useAuthStore((s) => s.user)
   const isAdmin = user?.roles.includes('admin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
-  const canRead = useAuthStore((s) => s.hasPermission('catalogs:read'))
+  const canRead = useAuthStore((s) => s.hasPermission('areas:read'))
 
   if (!canRead) {
     return (

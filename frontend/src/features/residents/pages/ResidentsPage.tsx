@@ -14,6 +14,7 @@ export function ResidentsPage() {
   const managedHamlets = user?.managed_hamlets ?? []
   const canReadResidents = useAuthStore((s) => s.hasPermission('residents:read'))
   const canReadHouseholds = useAuthStore((s) => s.hasPermission('households:read'))
+  const canReadChanges = useAuthStore((s) => s.hasPermission('population_changes:read'))
 
   const { data: stats } = useDashboardStats()
 
@@ -73,7 +74,7 @@ export function ResidentsPage() {
     {
       key: 'changes',
       label: 'Biến động',
-      visible: canReadResidents,
+      visible: canReadChanges,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -244,7 +245,7 @@ export function ResidentsPage() {
 
       {tab === 'residents' && canReadResidents ? <ResidentTab /> : null}
       {tab === 'households' && canReadHouseholds ? <HouseholdTab /> : null}
-      {tab === 'changes' && canReadResidents ? <PopulationChangeTab /> : null}
+      {tab === 'changes' && canReadChanges ? <PopulationChangeTab /> : null}
     </div>
   )
 }

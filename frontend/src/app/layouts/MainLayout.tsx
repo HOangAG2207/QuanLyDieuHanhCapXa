@@ -56,7 +56,7 @@ const navGroups: NavGroup[] = [
       {
         to: '/areas',
         label: 'Đơn vị địa bàn',
-        permission: 'catalogs:read',
+        permission: 'areas:read',
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -76,7 +76,7 @@ const navGroups: NavGroup[] = [
       {
         to: '/catalogs/ethnicities',
         label: 'Dân tộc',
-        permission: 'catalogs:read',
+        permission: 'ethnicities:read',
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -97,7 +97,7 @@ const navGroups: NavGroup[] = [
       {
         to: '/catalogs/religions',
         label: 'Tôn giáo',
-        permission: 'catalogs:read',
+        permission: 'religions:read',
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -212,7 +212,7 @@ const navGroups: NavGroup[] = [
       {
         to: '/settings',
         label: 'Cấu hình giao diện',
-        role: 'admin',
+        permission: 'settings:update',
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
