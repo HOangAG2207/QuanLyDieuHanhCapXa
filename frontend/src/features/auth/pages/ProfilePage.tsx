@@ -132,18 +132,6 @@ export function ProfilePage() {
                   <span className="font-mono font-semibold text-primary-700">
                     @{user?.username ?? '—'}
                   </span>
-                  {user?.position ? (
-                    <>
-                      <span aria-hidden="true">•</span>
-                      <span className="text-slate-700">{user.position}</span>
-                    </>
-                  ) : null}
-                  {user?.department_name ? (
-                    <>
-                      <span aria-hidden="true">•</span>
-                      <span>{user.department_name}</span>
-                    </>
-                  ) : null}
                 </p>
               </div>
             </div>
@@ -192,12 +180,6 @@ export function ProfilePage() {
                 <dt className="text-slate-500">Tên đăng nhập</dt>
                 <dd className="font-mono font-semibold text-slate-800">
                   {user?.username ?? '—'}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-                <dt className="text-slate-500">Phòng ban</dt>
-                <dd className="text-right font-medium text-slate-800">
-                  {user?.department_name ?? 'Chưa phân phòng ban'}
                 </dd>
               </div>
               <div className="border-b border-slate-100 pb-3">
@@ -261,7 +243,7 @@ export function ProfilePage() {
               <div>
                 <h3 className="text-base font-bold text-slate-900">Cập nhật thông tin cá nhân</h3>
                 <p className="text-xs text-slate-500">
-                  Chỉnh sửa họ tên, chức vụ và thông tin liên hệ của bạn.
+                  Chỉnh sửa họ tên và thông tin liên hệ của bạn.
                 </p>
               </div>
             </div>
@@ -277,50 +259,27 @@ export function ProfilePage() {
             className="space-y-5 p-6"
             noValidate
           >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
-                label="Họ và tên *"
-                placeholder="Nhập họ và tên đầy đủ"
-                leftIcon={
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="size-4"
-                  >
-                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                }
-                error={profileForm.formState.errors.full_name?.message}
-                {...profileForm.register('full_name')}
-              />
-              <Input
-                label="Chức vụ"
-                placeholder="VD: Công chức Văn hoá - Xã hội"
-                leftIcon={
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="size-4"
-                  >
-                    <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
-                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                  </svg>
-                }
-                error={profileForm.formState.errors.position?.message}
-                {...profileForm.register('position')}
-              />
-            </div>
+            <Input
+              label="Họ và tên *"
+              placeholder="Nhập họ và tên đầy đủ"
+              leftIcon={
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4"
+                >
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              }
+              error={profileForm.formState.errors.full_name?.message}
+              {...profileForm.register('full_name')}
+            />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input

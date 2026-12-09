@@ -13,14 +13,12 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
-import { Select } from '../../../components/ui/Select'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
 import {
   useCreateUser,
   useDeleteUser,
-  useDepartments,
   useResetUserPassword,
   useRoles,
   useUpdateUser,
@@ -122,7 +120,6 @@ export function UserTab() {
   const canReadRoles = useAuthStore((s) => s.hasPermission('roles:read'))
 
   const [search, setSearch] = useState('')
-  const [departmentFilter, setDepartmentFilter] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
@@ -135,11 +132,9 @@ export function UserTab() {
 
   const { data, isPending, isError } = useUsers({
     search,
-    departmentId: departmentFilter || undefined,
     page,
     pageSize,
   })
-  const { data: deptData } = useDepartments({ page: 1, pageSize: 100 })
   const { data: roles = [] } = useRoles(canReadRoles)
   const { data: hamletsData } = useHamlets({
     unscoped: true,
@@ -185,8 +180,6 @@ export function UserTab() {
       full_name: '',
       email: '',
       phone: '',
-      position: '',
-      department_id: '',
       is_active: true,
       role_ids: [],
       managed_hamlet_ids: [],
@@ -199,8 +192,6 @@ export function UserTab() {
       full_name: '',
       email: '',
       phone: '',
-      position: '',
-      department_id: '',
       is_active: true,
       role_ids: [],
       managed_hamlet_ids: [],
@@ -228,8 +219,6 @@ export function UserTab() {
       full_name: editing.full_name,
       email: editing.email ?? '',
       phone: editing.phone ?? '',
-      position: editing.position ?? '',
-      department_id: editing.department_id ?? '',
       is_active: editing.is_active,
       role_ids: matchedRoleIDs,
       managed_hamlet_ids: editing.managed_hamlet_ids ?? [],
@@ -245,8 +234,6 @@ export function UserTab() {
       full_name: '',
       email: '',
       phone: '',
-      position: '',
-      department_id: '',
       is_active: true,
       role_ids: [],
       managed_hamlet_ids: [],
@@ -313,13 +300,11 @@ export function UserTab() {
     })
   }
 
-  const departments = deptData?.data ?? []
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <div className="w-full sm:w-56">
+          <div className="w-full sm:w-64">
             <Input
               placeholder="Tìm tên đăng nhập, họ tên..."
               value={search}
@@ -333,29 +318,11 @@ export function UserTab() {
               }}
             />
           </div>
-          <div className="w-44">
-            <Select
-              aria-label="Lọc theo phòng ban"
-              value={departmentFilter}
-              onChange={(e) => {
-                setDepartmentFilter(e.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="">Tất cả phòng ban</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          {search || departmentFilter ? (
+          {search ? (
             <button
               type="button"
               onClick={() => {
                 setSearch('')
-                setDepartmentFilter('')
                 setPage(1)
               }}
               className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
@@ -412,7 +379,6 @@ export function UserTab() {
                 ) : null}
                 <th className="px-4 py-3">Tài khoản</th>
                 <th className="px-4 py-3">Họ và tên</th>
-                <th className="px-4 py-3">Phòng ban / Chức vụ</th>
                 <th className="px-4 py-3">Vai trò</th>
                 <th className="px-4 py-3">Đơn vị quản lý</th>
                 <th className="px-4 py-3">Trạng thái</th>
@@ -423,7 +389,7 @@ export function UserTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 7 : 6)}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -432,7 +398,7 @@ export function UserTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 7 : 6)}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách người dùng.
@@ -441,7 +407,7 @@ export function UserTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 7 : 6)}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có người dùng nào.
@@ -479,10 +445,6 @@ export function UserTab() {
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-900">{u.full_name}</p>
                         {u.email ? <p className="text-xs text-slate-500">{u.email}</p> : null}
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        <p>{u.department_name ?? '—'}</p>
-                        {u.position ? <p className="text-xs text-slate-500">{u.position}</p> : null}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1">
@@ -633,21 +595,6 @@ export function UserTab() {
                 label="Điện thoại"
                 placeholder="Nhập số điện thoại"
                 {...createForm.register('phone')}
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select label="Phòng ban" {...createForm.register('department_id')}>
-                <option value="">-- Chưa chọn --</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
-              <Input
-                label="Chức vụ"
-                placeholder="VD: Công chức Tư pháp"
-                {...createForm.register('position')}
               />
             </div>
             <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm font-medium text-slate-700">
@@ -807,17 +754,6 @@ export function UserTab() {
                 {...editForm.register('email')}
               />
               <Input label="Điện thoại" {...editForm.register('phone')} />
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select label="Phòng ban" {...editForm.register('department_id')}>
-                <option value="">-- Chưa chọn --</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
-              <Input label="Chức vụ" {...editForm.register('position')} />
             </div>
             <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm font-medium text-slate-700">
               <input

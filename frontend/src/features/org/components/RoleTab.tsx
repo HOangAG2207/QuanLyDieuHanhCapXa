@@ -63,7 +63,7 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   {
     id: 'admin',
     title: 'Quản trị hệ thống',
-    resources: ['users', 'departments', 'roles', 'audit_logs', 'settings'],
+    resources: ['users', 'roles', 'audit_logs', 'settings'],
   },
 ]
 

@@ -87,19 +87,13 @@ export function useDeleteDepartment() {
 
 // ---- Users ----
 
-export function useUsers(params: {
-  search?: string
-  departmentId?: string
-  page: number
-  pageSize: number
-}) {
+export function useUsers(params: { search?: string; page: number; pageSize: number }) {
   return useQuery({
     queryKey: ['users', params],
     queryFn: () =>
       apiRequest<PaginatedResponse<OrgUser>>(
         `/users${buildQuery({
           search: params.search,
-          department_id: params.departmentId,
           page: params.page,
           page_size: params.pageSize,
         })}`,
@@ -119,8 +113,8 @@ export function useCreateUser() {
           full_name: values.full_name,
           email: values.email || null,
           phone: values.phone || null,
-          position: values.position || null,
-          department_id: values.department_id || null,
+          position: null,
+          department_id: null,
           is_active: values.is_active,
           role_ids: values.role_ids,
           managed_hamlet_ids: values.managed_hamlet_ids,
@@ -142,8 +136,8 @@ export function useUpdateUser() {
           full_name: values.full_name,
           email: values.email || null,
           phone: values.phone || null,
-          position: values.position || null,
-          department_id: values.department_id || null,
+          position: null,
+          department_id: null,
           is_active: values.is_active,
           role_ids: values.role_ids,
           managed_hamlet_ids: values.managed_hamlet_ids,
