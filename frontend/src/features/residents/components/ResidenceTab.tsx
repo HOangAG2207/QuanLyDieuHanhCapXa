@@ -30,9 +30,9 @@ import {
 } from '../api'
 import {
   buildInactiveHamletIds,
-  filterSelectableHamlets,
   formatHamletDisplayName,
 } from '../areaLevels'
+import { CascadingAreaSelect } from './CascadingAreaSelect'
 import { residenceSchema, type ResidenceFormValues } from '../schemas'
 import type { Residence, ResidenceType } from '../types'
 
@@ -269,10 +269,6 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
   }
 
   const hamlets = useMemo(() => hamletData?.data ?? [], [hamletData])
-  const selectableHamlets = useMemo(
-    () => filterSelectableHamlets(hamlets, editing?.hamlet_id),
-    [hamlets, editing?.hamlet_id],
-  )
   const inactiveHamletIds = useMemo(() => buildInactiveHamletIds(hamlets), [hamlets])
   const residents = residentData?.data ?? []
   const households = householdData?.data ?? []
@@ -542,21 +538,22 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
               Đối tượng &amp; Địa điểm cư trú
             </p>
-            <Select
-              label="Nhân khẩu *"
-              disabled={Boolean(editing)}
-              error={form.formState.errors.resident_id?.message}
-              {...form.register('resident_id')}
-            >
-              <option value="">-- Chọn nhân khẩu --</option>
-              {(editing ? residents : residents.filter((r) => r.status !== 'deceased')).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
-                </option>
-              ))}
-            </Select>
-
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select
+                label="Nhân khẩu *"
+                disabled={Boolean(editing)}
+                error={form.formState.errors.resident_id?.message}
+                {...form.register('resident_id')}
+              >
+                <option value="">-- Chọn nhân khẩu --</option>
+                {(editing ? residents : residents.filter((r) => r.status !== 'deceased')).map(
+                  (r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+                    </option>
+                  ),
+                )}
+              </Select>
               <Select
                 label="Hình thức cư trú *"
                 disabled={!editing}
@@ -566,23 +563,25 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
                 <option value="temporary">Tạm trú</option>
                 <option value="temporary_absence">Tạm vắng</option>
               </Select>
-              <Select
-                label="Đơn vị hành chính *"
-                error={form.formState.errors.hamlet_id?.message}
-                {...form.register('hamlet_id')}
-              >
-                <option value="">-- Chọn đơn vị hành chính --</option>
-                {selectableHamlets.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {formatHamletDisplayName(h.name, h.is_active)}
-                  </option>
-                ))}
-              </Select>
             </div>
 
+            <Controller
+              control={form.control}
+              name="hamlet_id"
+              render={({ field }) => (
+                <CascadingAreaSelect
+                  hamlets={hamlets}
+                  value={field.value}
+                  onChange={field.onChange}
+                  required
+                  error={form.formState.errors.hamlet_id?.message}
+                />
+              )}
+            />
+
             <Input
-              label="Địa chỉ cư trú *"
-              placeholder="Số nhà, đường, ấp/thôn..."
+              label="Địa chỉ chi tiết (Số nhà, tên đường...) *"
+              placeholder="VD: Số 12, Đường Hùng Vương..."
               error={form.formState.errors.address_detail?.message}
               {...form.register('address_detail')}
             />

@@ -32,9 +32,9 @@ import {
 } from '../api'
 import {
   buildInactiveHamletIds,
-  filterSelectableHamlets,
   formatHamletDisplayName,
 } from '../areaLevels'
+import { CascadingAreaSelect } from './CascadingAreaSelect'
 import {
   addMemberSchema,
   householdSchema,
@@ -223,10 +223,6 @@ export function HouseholdTab() {
   }
 
   const hamlets = useMemo(() => hamletData?.data ?? [], [hamletData])
-  const selectableHamlets = useMemo(
-    () => filterSelectableHamlets(hamlets, editing?.hamlet_id),
-    [hamlets, editing?.hamlet_id],
-  )
   const inactiveHamletIds = useMemo(() => buildInactiveHamletIds(hamlets), [hamlets])
   const residents = residentData?.data ?? []
 
@@ -275,7 +271,7 @@ export function HouseholdTab() {
               }}
             >
               <option value="">Tất cả đơn vị hành chính</option>
-              {selectableHamlets.map((h) => (
+              {hamlets.map((h) => (
                 <option key={h.id} value={h.id}>
                   {formatHamletDisplayName(h.name, h.is_active)}
                 </option>
@@ -465,32 +461,10 @@ export function HouseholdTab() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label="Mã hộ gia đình *"
-              placeholder="VD: HO-001"
+              placeholder="VD: HO-AG001"
               error={form.formState.errors.household_code?.message}
               {...form.register('household_code')}
             />
-            <Select
-              label="Thôn / Tổ dân phố *"
-              error={form.formState.errors.hamlet_id?.message}
-              {...form.register('hamlet_id')}
-            >
-              <option value="">-- Chọn thôn --</option>
-              {selectableHamlets.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {formatHamletDisplayName(h.name, h.is_active)}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <Input
-            label="Địa chỉ chi tiết *"
-            placeholder="Số nhà, ngõ, đội..."
-            error={form.formState.errors.address_detail?.message}
-            {...form.register('address_detail')}
-          />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select label="Chủ hộ" {...form.register('head_resident_id')}>
               <option value="">-- Chưa chọn --</option>
               {residents.map((r) => (
@@ -499,6 +473,30 @@ export function HouseholdTab() {
                 </option>
               ))}
             </Select>
+          </div>
+
+          <Controller
+            control={form.control}
+            name="hamlet_id"
+            render={({ field }) => (
+              <CascadingAreaSelect
+                hamlets={hamlets}
+                value={field.value}
+                onChange={field.onChange}
+                required
+                error={form.formState.errors.hamlet_id?.message}
+              />
+            )}
+          />
+
+          <Input
+            label="Địa chỉ chi tiết (Số nhà, tên đường...) *"
+            placeholder="VD: Số 12, Đường Hùng Vương..."
+            error={form.formState.errors.address_detail?.message}
+            {...form.register('address_detail')}
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select label="Trạng thái" {...form.register('status')}>
               <option value="active">Đang hoạt động</option>
               <option value="dissolved">Đã giải thể</option>

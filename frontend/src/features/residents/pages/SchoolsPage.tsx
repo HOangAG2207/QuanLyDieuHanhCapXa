@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import {
@@ -30,10 +30,10 @@ import {
 import {
   buildHamletTreeList,
   buildInactiveHamletIds,
-  filterSelectableHamlets,
   formatHamletDisplayName,
   formatHamletOptionLabel,
 } from '../areaLevels'
+import { CascadingAreaSelect } from '../components/CascadingAreaSelect'
 import { SchoolCatalogTab } from '../components/SchoolCatalogTab'
 import { schoolSchema, type SchoolFormValues } from '../schemas'
 import type { School } from '../types'
@@ -103,15 +103,9 @@ export function SchoolsPage() {
     enabled: canReadSchools,
   })
   const { data: hamletsData } = useHamlets({ page: 1, pageSize: 200 })
-  const hamletTree = useMemo(() => buildHamletTreeList(hamletsData?.data ?? []), [hamletsData])
-  const selectableHamletTree = useMemo(
-    () => buildHamletTreeList(filterSelectableHamlets(hamletsData?.data ?? [], editing?.hamlet_id)),
-    [hamletsData, editing?.hamlet_id],
-  )
-  const inactiveHamletIds = useMemo(
-    () => buildInactiveHamletIds(hamletsData?.data ?? []),
-    [hamletsData],
-  )
+  const allHamlets = useMemo(() => hamletsData?.data ?? [], [hamletsData])
+  const hamletTree = useMemo(() => buildHamletTreeList(allHamlets), [allHamlets])
+  const inactiveHamletIds = useMemo(() => buildInactiveHamletIds(allHamlets), [allHamlets])
 
   const { data: allLevels = [] } = useSchoolLevels(true, canReadSchools || canReadLevels)
   const { data: allTypes = [] } = useSchoolTypes(true, canReadSchools || canReadTypes)
@@ -752,18 +746,22 @@ export function SchoolsPage() {
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
               Địa chỉ &amp; Ghi chú
             </p>
-            <Select label="Đơn vị hành chính" {...form.register('hamlet_id')}>
-              <option value="">-- Chọn đơn vị hành chính --</option>
-              {selectableHamletTree.map(({ hamlet: h, depth }) => (
-                <option key={h.id} value={h.id}>
-                  {formatHamletOptionLabel(h, depth)}
-                </option>
-              ))}
-            </Select>
+            <Controller
+              control={form.control}
+              name="hamlet_id"
+              render={({ field }) => (
+                <CascadingAreaSelect
+                  hamlets={allHamlets}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  allowLevel1
+                />
+              )}
+            />
 
             <Input
-              label="Địa chỉ chi tiết"
-              placeholder="Số nhà, đường, ấp/thôn/phường..."
+              label="Địa chỉ chi tiết (Số nhà, tên đường...)"
+              placeholder="VD: Số 19, Đường Tôn Đức Thắng..."
               error={form.formState.errors.address_detail?.message}
               {...form.register('address_detail')}
             />

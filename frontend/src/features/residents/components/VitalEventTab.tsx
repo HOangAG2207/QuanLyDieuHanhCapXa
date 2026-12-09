@@ -31,11 +31,7 @@ import {
   useResidents,
   useUpdatePopulationChange,
 } from '../api'
-import {
-  buildHamletTreeList,
-  filterSelectableHamlets,
-  formatHamletOptionLabel,
-} from '../areaLevels'
+import { CascadingAreaSelect } from './CascadingAreaSelect'
 import { populationChangeSchema, type PopulationChangeFormValues } from '../schemas'
 import type { PopulationChange } from '../types'
 
@@ -132,10 +128,7 @@ export function VitalEventTab({ eventType }: { eventType: VitalEventType }) {
   const { data: ethnicities = [] } = useEthnicities()
   const { data: religions = [] } = useReligions()
 
-  const activeHamletTree = useMemo(
-    () => buildHamletTreeList(filterSelectableHamlets(hamletsData?.data ?? [])),
-    [hamletsData],
-  )
+  const allHamlets = useMemo(() => hamletsData?.data ?? [], [hamletsData])
   const allResidents = useMemo(() => residentData?.data ?? [], [residentData])
   const fatherOptions = useMemo(
     () => allResidents.filter((r) => r.gender === 'male'),
@@ -691,25 +684,18 @@ export function VitalEventTab({ eventType }: { eventType: VitalEventType }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select
-                  label="Đơn vị hành chính *"
-                  value={newHamletId}
-                  onChange={(e) => setNewHamletId(e.target.value)}
-                >
-                  <option value="">-- Chọn đơn vị hành chính --</option>
-                  {activeHamletTree.map(({ hamlet: h, depth }) => (
-                    <option key={h.id} value={h.id}>
-                      {formatHamletOptionLabel(h, depth)}
-                    </option>
-                  ))}
-                </Select>
-                <Input
-                  label="Quê quán"
-                  value={newHometown}
-                  onChange={(e) => setNewHometown(e.target.value)}
-                />
-              </div>
+              <CascadingAreaSelect
+                hamlets={allHamlets}
+                value={newHamletId}
+                onChange={setNewHamletId}
+                required
+              />
+
+              <Input
+                label="Quê quán"
+                value={newHometown}
+                onChange={(e) => setNewHometown(e.target.value)}
+              />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select
