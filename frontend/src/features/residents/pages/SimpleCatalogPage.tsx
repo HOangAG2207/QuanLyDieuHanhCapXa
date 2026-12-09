@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
+import { Select } from '../../../components/ui/Select'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
@@ -72,6 +73,7 @@ export function SimpleCatalogPage({ kind }: { kind: CatalogKind }) {
   const hasRowActions = canUpdate || canDelete
 
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [modalOpen, setModalOpen] = useState(false)
@@ -118,11 +120,13 @@ export function SimpleCatalogPage({ kind }: { kind: CatalogKind }) {
   const filtered = useMemo(() => {
     const items = activeQuery.data ?? []
     const q = normalizeVN(search)
-    if (!q) return items
-    return items.filter(
-      (it) => normalizeVN(it.name).includes(q) || normalizeVN(it.code).includes(q),
-    )
-  }, [activeQuery.data, search])
+    return items.filter((it) => {
+      if (statusFilter === 'active' && !it.is_active) return false
+      if (statusFilter === 'inactive' && it.is_active) return false
+      if (!q) return true
+      return normalizeVN(it.name).includes(q) || normalizeVN(it.code).includes(q)
+    })
+  }, [activeQuery.data, search, statusFilter])
 
   const total = filtered.length
   const pagedItems = useMemo(() => {
@@ -196,7 +200,7 @@ export function SimpleCatalogPage({ kind }: { kind: CatalogKind }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <div className="w-full sm:w-64">
+          <div className="w-full sm:w-56">
             <Input
               placeholder={`Tìm mã, tên ${meta.singular}...`}
               value={search}
@@ -225,11 +229,26 @@ export function SimpleCatalogPage({ kind }: { kind: CatalogKind }) {
               }}
             />
           </div>
-          {search ? (
+          <div className="w-40">
+            <Select
+              aria-label="Lọc theo trạng thái"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="active">Đang dùng</option>
+              <option value="inactive">Ngừng dùng</option>
+            </Select>
+          </div>
+          {search || statusFilter ? (
             <button
               type="button"
               onClick={() => {
                 setSearch('')
+                setStatusFilter('')
                 setPage(1)
               }}
               className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
