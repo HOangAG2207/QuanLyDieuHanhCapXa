@@ -112,7 +112,7 @@ func normalizeResidence(in domain.ResidenceInput) (domain.ResidenceInput, error)
 		in.Status = domain.ResidenceStatusActive
 	}
 	if in.HamletID == uuid.Nil || in.AddressDetail == "" || in.StartDate.IsZero() {
-		return in, domain.Invalid("Vui lòng nhập đơn vị địa bàn, địa chỉ và ngày bắt đầu")
+		return in, domain.Invalid("Vui lòng nhập đơn vị hành chính, địa chỉ và ngày bắt đầu")
 	}
 	if !domain.IsValidResidenceType(in.ResidenceType) || !domain.IsValidResidenceStatus(in.Status) {
 		return in, domain.Invalid("Loại hoặc trạng thái cư trú không hợp lệ")

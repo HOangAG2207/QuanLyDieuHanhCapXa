@@ -53,7 +53,7 @@ export function ResidentListPage() {
   const canDelete = useAuthStore((s) => s.hasPermission('residents:delete'))
 
   const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState<FilterDraft>({ status: 'active' })
+  const [filters, setFilters] = useState<FilterDraft>({})
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [filterOpen, setFilterOpen] = useState(false)
@@ -210,7 +210,7 @@ export function ResidentListPage() {
                 <th className={thClass}>Họ và tên</th>
                 <th className={thClass}>Số định danh</th>
                 <th className={thClass}>Ngày sinh / Giới tính</th>
-                <th className={thClass}>Đơn vị địa bàn</th>
+                <th className={thClass}>Đơn vị hành chính</th>
                 <th className={thClass}>Trạng thái</th>
                 <th className={`${thClass} text-right`}>Thao tác</th>
               </tr>
@@ -321,7 +321,7 @@ export function ResidentListPage() {
             <div className="sm:col-span-2">
               {draftSelect(
                 'hamletId',
-                'Đơn vị địa bàn',
+                'Đơn vị hành chính',
                 'Tất cả đơn vị',
                 hamletTree.map(({ hamlet, depth }) => [hamlet.id, formatHamletOptionLabel(hamlet, depth)]),
               )}

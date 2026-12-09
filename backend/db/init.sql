@@ -439,7 +439,7 @@ CREATE TABLE IF NOT EXISTS civil_registrations (
     registration_no   varchar(50)  NOT NULL,  -- số đăng ký
     book_no           varchar(50),            -- quyển số
     registered_date   date         NOT NULL,
-    hamlet_id         uuid         REFERENCES hamlets (id), -- đơn vị địa bàn (phạm vi quản lý)
+    hamlet_id         uuid         REFERENCES hamlets (id), -- đơn vị hành chính (phạm vi quản lý)
     signer_name       varchar(150),
     signer_position   varchar(150),
     note              text,

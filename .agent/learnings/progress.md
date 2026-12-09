@@ -164,6 +164,7 @@
   - Đã kiểm tra: `npm run build`/`lint` sạch; `go build`/`vet`/`test` pass.
   - Chưa làm: kiểm thử thao tác trên trình duyệt (chờ người dùng); smoke-test ghi/xoá danh mục an sinh qua API bị chặn vì đụng dữ liệu seed, nên chỉ kiểm tra GET.
 - **2026-12-09** - Vai trò: chỉ superAdmin không xoá được; leader, officer và vai trò tuỳ biến xoá được (D-026). Backend `role_service.go` và test, frontend `RoleTab.tsx`.
+- **2026-12-09** - Giao diện: bỏ lọc trạng thái chọn sẵn ("đang hoạt động") ở Nhân khẩu, Hộ gia đình, Cư trú; mở trang là hiện tất cả. Đổi toàn bộ chữ "đơn vị địa bàn" thành "đơn vị hành chính" (frontend, thông báo lỗi backend, comment init.sql).
 
 ## Đang làm
 - Không có. Đã xong cả 5 bước làm lại Cư dân – Hộ gia đình và Tư pháp – Hộ tịch.

@@ -202,7 +202,7 @@ func normalizeHousehold(in domain.HouseholdInput, now time.Time) (domain.Househo
 	}
 	switch {
 	case in.HouseholdCode == "", in.AddressDetail == "", in.HamletID == uuid.Nil:
-		return in, domain.Invalid("Vui lòng nhập mã hộ, đơn vị địa bàn và địa chỉ")
+		return in, domain.Invalid("Vui lòng nhập mã hộ, đơn vị hành chính và địa chỉ")
 	case !domain.IsValidHouseholdStatus(in.Status), !domain.IsValidPovertyStatus(in.PovertyStatus):
 		return in, domain.Invalid("Trạng thái hộ không hợp lệ")
 	case in.PovertyStatus != domain.PovertyNone && in.PovertyYear == nil:

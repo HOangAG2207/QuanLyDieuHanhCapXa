@@ -72,7 +72,7 @@ function HouseholdForm({ editing, onClose }: { editing: Household | null; onClos
     e.preventDefault()
     const found: Record<string, string> = {}
     if (!code.trim()) found.code = 'Vui lòng nhập mã hộ'
-    if (!hamletId) found.hamlet = 'Vui lòng chọn đơn vị địa bàn'
+    if (!hamletId) found.hamlet = 'Vui lòng chọn đơn vị hành chính'
     if (address.trim().length < 2) found.address = 'Vui lòng nhập địa chỉ'
     const year = Number(povertyYear)
     if (poverty !== 'none' && (!povertyYear || !Number.isInteger(year) || year < 2000 || year > new Date().getFullYear() + 1))
@@ -121,7 +121,7 @@ function HouseholdForm({ editing, onClose }: { editing: Household | null; onClos
         </div>
         <div className="space-y-1.5">
           <p className="text-[13px] font-semibold text-slate-700">
-            Đơn vị địa bàn <span className="text-red-500">*</span>
+            Đơn vị hành chính <span className="text-red-500">*</span>
           </p>
           <CascadingAreaSelect hamlets={hamlets?.data ?? []} value={hamletId} onChange={setHamletId} required error={errors.hamlet} />
         </div>
@@ -202,7 +202,7 @@ function HouseholdDetail({ h }: { h: Household }) {
               {h.poverty_year ? ` (${h.poverty_year})` : ''}
             </Badge>
           </Field>
-          <Field label="Đơn vị địa bàn">{h.hamlet_name}</Field>
+          <Field label="Đơn vị hành chính">{h.hamlet_name}</Field>
           <Field label="Số thành viên">{current.length}</Field>
           <Field label="Địa chỉ" wide>
             {h.address_detail}

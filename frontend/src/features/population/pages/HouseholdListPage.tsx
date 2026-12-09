@@ -34,7 +34,7 @@ export function HouseholdListPage() {
 
   const [search, setSearch] = useState('')
   const [hamletId, setHamletId] = useState('')
-  const [status, setStatus] = useState('active')
+  const [status, setStatus] = useState('')
   const [poverty, setPoverty] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -124,7 +124,7 @@ export function HouseholdListPage() {
                   setPage(1)
                 }}
               >
-                <option value="">Mọi đơn vị địa bàn</option>
+                <option value="">Mọi đơn vị hành chính</option>
                 {hamletTree.map(({ hamlet, depth }) => (
                   <option key={hamlet.id} value={hamlet.id}>
                     {formatHamletOptionLabel(hamlet, depth)}

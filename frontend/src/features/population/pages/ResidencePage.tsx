@@ -53,7 +53,7 @@ export function ResidencePage() {
 
   const [tab, setTab] = useState<ResidenceType>('permanent')
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<string>('active')
+  const [status, setStatus] = useState<string>('')
   const [hamletId, setHamletId] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -161,7 +161,7 @@ export function ResidencePage() {
                   setPage(1)
                 }}
               >
-                <option value="">Mọi đơn vị địa bàn</option>
+                <option value="">Mọi đơn vị hành chính</option>
                 {hamletTree.map(({ hamlet, depth }) => (
                   <option key={hamlet.id} value={hamlet.id}>
                     {formatHamletOptionLabel(hamlet, depth)}
@@ -294,7 +294,7 @@ function ResidenceForm({ editing, type, onClose }: { editing: Residence | null; 
     e.preventDefault()
     const found: Record<string, string> = {}
     if (!editing && !residentId) found.resident = 'Vui lòng chọn nhân khẩu'
-    if (!hamletId) found.hamlet = 'Vui lòng chọn đơn vị địa bàn'
+    if (!hamletId) found.hamlet = 'Vui lòng chọn đơn vị hành chính'
     if (address.trim().length < 2) found.address = 'Vui lòng nhập địa chỉ cư trú'
     if (!startDate) found.start = 'Vui lòng chọn ngày bắt đầu'
     if (type === 'temporary') {
@@ -343,7 +343,7 @@ function ResidenceForm({ editing, type, onClose }: { editing: Residence | null; 
         )}
         <div className="space-y-1.5">
           <p className="text-[13px] font-semibold text-slate-700">
-            Đơn vị địa bàn <span className="text-red-500">*</span>
+            Đơn vị hành chính <span className="text-red-500">*</span>
           </p>
           <CascadingAreaSelect
             hamlets={hamlets?.data ?? []}

@@ -273,7 +273,7 @@ function ResidentForm({
           {text('hometown', 'Quê quán', { placeholder: 'Xã/Phường, Tỉnh/Thành phố' })}
         </div>
         <div className="space-y-1.5">
-          <p className="text-[13px] font-semibold text-slate-700">Đơn vị địa bàn quản lý</p>
+          <p className="text-[13px] font-semibold text-slate-700">Đơn vị hành chính quản lý</p>
           <CascadingAreaSelect hamlets={hamlets?.data ?? []} value={form.hamlet_id} onChange={(v) => set('hamlet_id', v)} />
         </div>
       </Section>

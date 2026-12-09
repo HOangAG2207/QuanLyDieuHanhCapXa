@@ -151,7 +151,7 @@ function PersonalTab({ r }: { r: Resident }) {
           <Field label="Dân tộc">{r.ethnicity_name}</Field>
           <Field label="Tôn giáo">{r.religion_name}</Field>
           <Field label="Quốc tịch">{r.nationality}</Field>
-          <Field label="Đơn vị địa bàn">{r.hamlet_name}</Field>
+          <Field label="Đơn vị hành chính">{r.hamlet_name}</Field>
           <Field label="Nơi sinh">{r.birth_place}</Field>
           <Field label="Quê quán">{r.hometown}</Field>
           {r.note ? (
@@ -324,7 +324,7 @@ function HouseholdTab({ r }: { r: Resident }) {
             <Field label="Quan hệ với chủ hộ">{hh.relationship_name}</Field>
             <Field label="Chủ hộ">{hh.head_resident_name}</Field>
             <Field label="Ngày vào hộ">{formatDateVN(hh.joined_at)}</Field>
-            <Field label="Đơn vị địa bàn">{hh.hamlet_name}</Field>
+            <Field label="Đơn vị hành chính">{hh.hamlet_name}</Field>
             <Field label="Diện hộ">
               <Badge color={povertyColors[hh.poverty_status]}>{povertyLabels[hh.poverty_status]}</Badge>
             </Field>
