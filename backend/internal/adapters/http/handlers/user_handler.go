@@ -19,11 +19,12 @@ import (
 // UserHandler serves /api/v1/users endpoints.
 type UserHandler struct {
 	svc ports.UserService
+	hub *EventHub
 }
 
 // NewUserHandler creates a UserHandler.
-func NewUserHandler(svc ports.UserService) *UserHandler {
-	return &UserHandler{svc: svc}
+func NewUserHandler(svc ports.UserService, hub *EventHub) *UserHandler {
+	return &UserHandler{svc: svc, hub: hub}
 }
 
 func (h *UserHandler) List(c *gin.Context) {
@@ -148,6 +149,7 @@ func (h *UserHandler) Update(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "permissions_updated", UserID: id.String()})
 	response.OK(c, dto.ToUserProfileResponse(updated))
 }
 
@@ -186,5 +188,6 @@ func (h *UserHandler) Delete(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "permissions_updated", UserID: id.String()})
 	response.OK(c, gin.H{"message": "Xoá người dùng thành công"})
 }

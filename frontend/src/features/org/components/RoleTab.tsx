@@ -268,8 +268,8 @@ export function RoleTab() {
       {
         onSuccess: () => {
           toast.success(
-            `Đã cập nhật phân quyền vai trò "${values.name}". Người dùng thuộc vai trò này sẽ áp dụng quyền mới khi đăng nhập/làm mới phiên.`,
-            5000,
+            `Đã cập nhật phân quyền vai trò "${values.name}". Thay đổi đã được đồng bộ tự động tới các phiên đang hoạt động.`,
+            4000,
           )
           closeModal()
         },

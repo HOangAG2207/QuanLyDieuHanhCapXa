@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useMe } from '../features/auth/api'
+import { usePermissionSync } from '../features/auth/usePermissionSync'
 import { useAuthStore } from '../stores/authStore'
 
 export function ProtectedRoute() {
@@ -7,8 +8,9 @@ export function ProtectedRoute() {
   const accessToken = useAuthStore((s) => s.accessToken)
   const user = useAuthStore((s) => s.user)
 
-  // Keep user profile & permissions fresh whenever a session exists.
+  // Keep user profile & permissions fresh and synchronized in real time via SSE.
   const { isPending } = useMe(Boolean(accessToken))
+  usePermissionSync(Boolean(accessToken))
 
   if (!accessToken) {
     return <Navigate to="/login" state={{ from: location }} replace />

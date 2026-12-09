@@ -17,11 +17,12 @@ import (
 // RoleHandler serves /api/v1/roles and /api/v1/permissions endpoints.
 type RoleHandler struct {
 	svc ports.RoleService
+	hub *EventHub
 }
 
 // NewRoleHandler creates a RoleHandler.
-func NewRoleHandler(svc ports.RoleService) *RoleHandler {
-	return &RoleHandler{svc: svc}
+func NewRoleHandler(svc ports.RoleService, hub *EventHub) *RoleHandler {
+	return &RoleHandler{svc: svc, hub: hub}
 }
 
 func (h *RoleHandler) List(c *gin.Context) {
@@ -79,6 +80,7 @@ func (h *RoleHandler) Create(c *gin.Context) {
 		return
 	}
 
+	h.hub.Broadcast(SSEEvent{Type: "permissions_updated", RoleCode: role.Code})
 	response.Created(c, dto.ToRoleResponse(role))
 }
 
@@ -112,6 +114,7 @@ func (h *RoleHandler) Update(c *gin.Context) {
 		return
 	}
 
+	h.hub.Broadcast(SSEEvent{Type: "permissions_updated", RoleCode: role.Code})
 	response.OK(c, dto.ToRoleResponse(role))
 }
 
@@ -134,5 +137,6 @@ func (h *RoleHandler) Delete(c *gin.Context) {
 		return
 	}
 
+	h.hub.Broadcast(SSEEvent{Type: "permissions_updated"})
 	c.Status(http.StatusNoContent)
 }

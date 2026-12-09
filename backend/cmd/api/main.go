@@ -81,20 +81,22 @@ func run(logger *slog.Logger) error {
 	settingsSvc := services.NewSettingsService(settingsRepo, auditRepo)
 
 	// Driving adapter (HTTP)
+	eventHub := handlers.NewEventHub()
 	router := httpadapter.NewRouter(logger, httpadapter.Handlers{
 		Tokens:        tokenMgr,
 		ScopeResolver: scopeResolver,
 		Health:        handlers.NewHealthHandler(healthSvc),
-		Auth:        handlers.NewAuthHandler(authSvc, captchaStore),
-		Departments: handlers.NewDepartmentHandler(deptSvc),
-		Users:       handlers.NewUserHandler(userSvc),
-		Roles:       handlers.NewRoleHandler(roleSvc),
-		Catalogs:    handlers.NewCatalogHandler(catalogSvc),
-		Residents:   handlers.NewResidentHandler(residentSvc),
-		Households:  handlers.NewHouseholdHandler(householdSvc),
-		Residences:  handlers.NewResidenceHandler(residenceSvc),
-		Dashboard:   handlers.NewDashboardHandler(dashboardSvc),
-		Settings:    handlers.NewSettingsHandler(settingsSvc, cfg.StorageDir),
+		Auth:          handlers.NewAuthHandler(authSvc, captchaStore),
+		Departments:   handlers.NewDepartmentHandler(deptSvc),
+		Users:         handlers.NewUserHandler(userSvc, eventHub),
+		Roles:         handlers.NewRoleHandler(roleSvc, eventHub),
+		Catalogs:      handlers.NewCatalogHandler(catalogSvc),
+		Residents:     handlers.NewResidentHandler(residentSvc),
+		Households:    handlers.NewHouseholdHandler(householdSvc),
+		Residences:    handlers.NewResidenceHandler(residenceSvc),
+		Dashboard:     handlers.NewDashboardHandler(dashboardSvc),
+		Settings:      handlers.NewSettingsHandler(settingsSvc, cfg.StorageDir),
+		Events:        handlers.NewEventHandler(eventHub),
 	})
 
 	srv := &http.Server{
