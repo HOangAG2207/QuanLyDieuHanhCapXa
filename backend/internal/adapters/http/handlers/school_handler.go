@@ -142,3 +142,173 @@ func (h *CatalogHandler) DeleteSchool(c *gin.Context) {
 	}
 	response.OK(c, gin.H{"deleted": true})
 }
+
+func (h *CatalogHandler) ListSchoolLevels(c *gin.Context) {
+	includeInactive := c.Query("include_inactive") == "true"
+	items, err := h.svc.ListSchoolLevels(c.Request.Context(), includeInactive)
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	out := make([]dto.CatalogItemResponse, 0, len(items))
+	for _, item := range items {
+		out = append(out, dto.ToCatalogItemResponse(item))
+	}
+	response.OK(c, out)
+}
+
+func (h *CatalogHandler) CreateSchoolLevel(c *gin.Context) {
+	var req dto.SchoolCatalogItemRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu cấp học không hợp lệ")
+		return
+	}
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+	claims, _ := middleware.GetAuthClaims(c)
+	created, err := h.svc.CreateSchoolLevel(c.Request.Context(), domain.CatalogItemInput{
+		Code:      req.Code,
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  isActive,
+	}, claims.UserID, c.ClientIP())
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.Created(c, dto.ToCatalogItemResponse(created))
+}
+
+func (h *CatalogHandler) UpdateSchoolLevel(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã cấp học không hợp lệ")
+		return
+	}
+	var req dto.SchoolCatalogItemRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu cập nhật cấp học không hợp lệ")
+		return
+	}
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+	claims, _ := middleware.GetAuthClaims(c)
+	updated, err := h.svc.UpdateSchoolLevel(c.Request.Context(), id, domain.CatalogItemInput{
+		Code:      req.Code,
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  isActive,
+	}, claims.UserID, c.ClientIP())
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, dto.ToCatalogItemResponse(updated))
+}
+
+func (h *CatalogHandler) DeleteSchoolLevel(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã cấp học không hợp lệ")
+		return
+	}
+	claims, _ := middleware.GetAuthClaims(c)
+	if err := h.svc.DeleteSchoolLevel(c.Request.Context(), id, claims.UserID, c.ClientIP()); err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, gin.H{"deleted": true})
+}
+
+func (h *CatalogHandler) ListSchoolTypes(c *gin.Context) {
+	includeInactive := c.Query("include_inactive") == "true"
+	items, err := h.svc.ListSchoolTypes(c.Request.Context(), includeInactive)
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	out := make([]dto.CatalogItemResponse, 0, len(items))
+	for _, item := range items {
+		out = append(out, dto.ToCatalogItemResponse(item))
+	}
+	response.OK(c, out)
+}
+
+func (h *CatalogHandler) CreateSchoolType(c *gin.Context) {
+	var req dto.SchoolCatalogItemRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu loại hình trường không hợp lệ")
+		return
+	}
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+	claims, _ := middleware.GetAuthClaims(c)
+	created, err := h.svc.CreateSchoolType(c.Request.Context(), domain.CatalogItemInput{
+		Code:      req.Code,
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  isActive,
+	}, claims.UserID, c.ClientIP())
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.Created(c, dto.ToCatalogItemResponse(created))
+}
+
+func (h *CatalogHandler) UpdateSchoolType(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã loại hình trường không hợp lệ")
+		return
+	}
+	var req dto.SchoolCatalogItemRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu cập nhật loại hình trường không hợp lệ")
+		return
+	}
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+	claims, _ := middleware.GetAuthClaims(c)
+	updated, err := h.svc.UpdateSchoolType(c.Request.Context(), id, domain.CatalogItemInput{
+		Code:      req.Code,
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  isActive,
+	}, claims.UserID, c.ClientIP())
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, dto.ToCatalogItemResponse(updated))
+}
+
+func (h *CatalogHandler) DeleteSchoolType(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã loại hình trường không hợp lệ")
+		return
+	}
+	claims, _ := middleware.GetAuthClaims(c)
+	if err := h.svc.DeleteSchoolType(c.Request.Context(), id, claims.UserID, c.ClientIP()); err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, gin.H{"deleted": true})
+}

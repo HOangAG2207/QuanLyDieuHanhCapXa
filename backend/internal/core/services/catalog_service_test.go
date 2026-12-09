@@ -95,6 +95,24 @@ func (r *fakeCatalogRepo) UpdateSchool(_ context.Context, _ domain.School, _ uui
 func (r *fakeCatalogRepo) SoftDeleteSchool(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ time.Time) error {
 	return nil
 }
+func (r *fakeCatalogRepo) ListSchoolLevels(_ context.Context, _ bool) ([]domain.CatalogItem, error) {
+	return nil, nil
+}
+func (r *fakeCatalogRepo) FindSchoolLevelByID(_ context.Context, _ uuid.UUID) (domain.CatalogItem, error) {
+	return domain.CatalogItem{}, domain.ErrNotFound
+}
+func (r *fakeCatalogRepo) CreateSchoolLevel(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) UpdateSchoolLevel(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) DeleteSchoolLevel(_ context.Context, _ uuid.UUID) error          { return nil }
+func (r *fakeCatalogRepo) ListSchoolTypes(_ context.Context, _ bool) ([]domain.CatalogItem, error) {
+	return nil, nil
+}
+func (r *fakeCatalogRepo) FindSchoolTypeByID(_ context.Context, _ uuid.UUID) (domain.CatalogItem, error) {
+	return domain.CatalogItem{}, domain.ErrNotFound
+}
+func (r *fakeCatalogRepo) CreateSchoolType(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) UpdateSchoolType(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) DeleteSchoolType(_ context.Context, _ uuid.UUID) error          { return nil }
 
 func TestCatalogService_HierarchyAndAreaScope(t *testing.T) {
 	repo := newFakeCatalogRepo()

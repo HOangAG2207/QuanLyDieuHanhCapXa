@@ -9,6 +9,7 @@ import type {
   PopulationChangeFormValues,
   ResidenceFormValues,
   ResidentFormValues,
+  SchoolCatalogItemFormValues,
   SchoolFormValues,
 } from './schemas'
 import type {
@@ -681,6 +682,110 @@ export function useDeleteSchool() {
     mutationFn: (id: string) => apiRequest(`/catalogs/schools/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['schools'] })
+    },
+  })
+}
+
+// ---- School Levels & School Types ----
+
+export function useSchoolLevels(includeInactive = false) {
+  return useQuery({
+    queryKey: ['catalogs', 'school-levels', { includeInactive }],
+    queryFn: async () =>
+      (
+        await apiRequest<{ data: CatalogItem[] }>(
+          `/catalogs/school-levels${includeInactive ? '?include_inactive=true' : ''}`,
+        )
+      ).data,
+    staleTime: 60_000,
+  })
+}
+
+export function useCreateSchoolLevel() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: SchoolCatalogItemFormValues) =>
+      apiRequest<{ data: CatalogItem }>('/catalogs/school-levels', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'school-levels'] })
+    },
+  })
+}
+
+export function useUpdateSchoolLevel() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: SchoolCatalogItemFormValues }) =>
+      apiRequest<{ data: CatalogItem }>(`/catalogs/school-levels/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'school-levels'] })
+    },
+  })
+}
+
+export function useDeleteSchoolLevel() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/catalogs/school-levels/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'school-levels'] })
+    },
+  })
+}
+
+export function useSchoolTypes(includeInactive = false) {
+  return useQuery({
+    queryKey: ['catalogs', 'school-types', { includeInactive }],
+    queryFn: async () =>
+      (
+        await apiRequest<{ data: CatalogItem[] }>(
+          `/catalogs/school-types${includeInactive ? '?include_inactive=true' : ''}`,
+        )
+      ).data,
+    staleTime: 60_000,
+  })
+}
+
+export function useCreateSchoolType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: SchoolCatalogItemFormValues) =>
+      apiRequest<{ data: CatalogItem }>('/catalogs/school-types', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'school-types'] })
+    },
+  })
+}
+
+export function useUpdateSchoolType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: SchoolCatalogItemFormValues }) =>
+      apiRequest<{ data: CatalogItem }>(`/catalogs/school-types/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'school-types'] })
+    },
+  })
+}
+
+export function useDeleteSchoolType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/catalogs/school-types/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'school-types'] })
     },
   })
 }

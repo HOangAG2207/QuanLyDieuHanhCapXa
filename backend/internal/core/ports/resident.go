@@ -42,6 +42,18 @@ type CatalogRepository interface {
 	CreateSchool(ctx context.Context, school domain.School, actorID uuid.UUID) error
 	UpdateSchool(ctx context.Context, school domain.School, actorID uuid.UUID) error
 	SoftDeleteSchool(ctx context.Context, id uuid.UUID, actorID uuid.UUID, deletedAt time.Time) error
+
+	ListSchoolLevels(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	FindSchoolLevelByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error)
+	CreateSchoolLevel(ctx context.Context, item domain.CatalogItem) error
+	UpdateSchoolLevel(ctx context.Context, item domain.CatalogItem) error
+	DeleteSchoolLevel(ctx context.Context, id uuid.UUID) error
+
+	ListSchoolTypes(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	FindSchoolTypeByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error)
+	CreateSchoolType(ctx context.Context, item domain.CatalogItem) error
+	UpdateSchoolType(ctx context.Context, item domain.CatalogItem) error
+	DeleteSchoolType(ctx context.Context, id uuid.UUID) error
 }
 
 // CatalogService is the driving port for hamlets and reference catalogs.
@@ -68,6 +80,16 @@ type CatalogService interface {
 	CreateSchool(ctx context.Context, input domain.SchoolInput, actorID uuid.UUID, ip string) (domain.School, error)
 	UpdateSchool(ctx context.Context, id uuid.UUID, input domain.SchoolInput, actorID uuid.UUID, ip string) (domain.School, error)
 	DeleteSchool(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
+
+	ListSchoolLevels(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	CreateSchoolLevel(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	UpdateSchoolLevel(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	DeleteSchoolLevel(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
+
+	ListSchoolTypes(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	CreateSchoolType(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	UpdateSchoolType(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	DeleteSchoolType(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 }
 
 // ResidentRepository is the driven port for resident persistence.

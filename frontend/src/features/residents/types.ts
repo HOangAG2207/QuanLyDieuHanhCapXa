@@ -20,8 +20,8 @@ export type CatalogItem = {
   is_active: boolean
 }
 
-export type SchoolLevel = 'preschool' | 'primary' | 'secondary' | 'high_school' | 'continuing'
-export type SchoolType = 'public' | 'private'
+export type SchoolLevel = string
+export type SchoolType = string
 
 export type School = {
   id: string

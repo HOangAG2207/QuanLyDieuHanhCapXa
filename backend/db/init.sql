@@ -195,13 +195,29 @@ CREATE TABLE IF NOT EXISTS relationship_types (
     is_active  boolean      NOT NULL DEFAULT true
 );
 
+CREATE TABLE IF NOT EXISTS school_levels (
+    id         uuid         PRIMARY KEY,
+    code       varchar(50)  NOT NULL UNIQUE,
+    name       varchar(150) NOT NULL,
+    sort_order int          NOT NULL DEFAULT 0,
+    is_active  boolean      NOT NULL DEFAULT true
+);
+
+CREATE TABLE IF NOT EXISTS school_types (
+    id         uuid         PRIMARY KEY,
+    code       varchar(50)  NOT NULL UNIQUE,
+    name       varchar(150) NOT NULL,
+    sort_order int          NOT NULL DEFAULT 0,
+    is_active  boolean      NOT NULL DEFAULT true
+);
+
 CREATE TABLE IF NOT EXISTS schools (
     id             uuid         PRIMARY KEY,
     hamlet_id      uuid         REFERENCES hamlets (id),
     code           varchar(50)  NOT NULL,
     name           varchar(250) NOT NULL,
-    school_level   varchar(30)  NOT NULL CHECK (school_level IN ('preschool', 'primary', 'secondary', 'high_school', 'continuing')),
-    school_type    varchar(20)  NOT NULL DEFAULT 'public' CHECK (school_type IN ('public', 'private')),
+    school_level   varchar(50)  NOT NULL,
+    school_type    varchar(50)  NOT NULL DEFAULT 'public',
     address_detail varchar(300),
     principal_name varchar(150),
     phone          varchar(20),
@@ -464,6 +480,20 @@ INSERT INTO religions (id, code, name) VALUES
     ('019b0000-0004-7000-8000-000000000005', 'caodaism',     'Cao Đài'),
     ('019b0000-0004-7000-8000-000000000006', 'hoahao',       'Phật giáo Hoà Hảo'),
     ('019b0000-0004-7000-8000-000000000007', 'islam',        'Hồi giáo')
+ON CONFLICT (code) DO NOTHING;
+
+-- Basic catalogs: school levels & school types
+INSERT INTO school_levels (id, code, name, sort_order, is_active) VALUES
+    ('019b0000-000a-7000-8000-000000000001', 'preschool',   'Mầm non',     1, true),
+    ('019b0000-000a-7000-8000-000000000002', 'primary',     'Tiểu học',    2, true),
+    ('019b0000-000a-7000-8000-000000000003', 'secondary',   'THCS',        3, true),
+    ('019b0000-000a-7000-8000-000000000004', 'high_school', 'THPT',        4, true),
+    ('019b0000-000a-7000-8000-000000000005', 'continuing',  'GDTX / Khác', 5, true)
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO school_types (id, code, name, sort_order, is_active) VALUES
+    ('019b0000-000b-7000-8000-000000000001', 'public',  'Công lập', 1, true),
+    ('019b0000-000b-7000-8000-000000000002', 'private', 'Tư thục',  2, true)
 ON CONFLICT (code) DO NOTHING;
 
 -- Default system branding & login background settings

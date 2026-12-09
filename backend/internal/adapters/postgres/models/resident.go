@@ -81,6 +81,28 @@ type SchoolModel struct {
 
 func (SchoolModel) TableName() string { return "schools" }
 
+// SchoolLevelModel maps to the school_levels table.
+type SchoolLevelModel struct {
+	ID        uuid.UUID `gorm:"type:uuid;primaryKey"`
+	Code      string    `gorm:"column:code"`
+	Name      string    `gorm:"column:name"`
+	SortOrder int       `gorm:"column:sort_order"`
+	IsActive  bool      `gorm:"column:is_active"`
+}
+
+func (SchoolLevelModel) TableName() string { return "school_levels" }
+
+// SchoolTypeModel maps to the school_types table.
+type SchoolTypeModel struct {
+	ID        uuid.UUID `gorm:"type:uuid;primaryKey"`
+	Code      string    `gorm:"column:code"`
+	Name      string    `gorm:"column:name"`
+	SortOrder int       `gorm:"column:sort_order"`
+	IsActive  bool      `gorm:"column:is_active"`
+}
+
+func (SchoolTypeModel) TableName() string { return "school_types" }
+
 // ResidentModel maps to the residents table.
 type ResidentModel struct {
 	ID          uuid.UUID       `gorm:"type:uuid;primaryKey"`

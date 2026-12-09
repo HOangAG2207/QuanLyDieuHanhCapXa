@@ -164,3 +164,145 @@ func toDomainSchool(m models.SchoolModel) domain.School {
 		UpdatedAt:     m.UpdatedAt,
 	}
 }
+
+func (r *catalogRepository) ListSchoolLevels(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	q := r.db.WithContext(ctx).Model(&models.SchoolLevelModel{})
+	if !includeInactive {
+		q = q.Where("is_active = true")
+	}
+	var rows []models.SchoolLevelModel
+	if err := q.Order("sort_order ASC, name ASC").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("list school levels: %w", err)
+	}
+	out := make([]domain.CatalogItem, 0, len(rows))
+	for _, rw := range rows {
+		out = append(out, domain.CatalogItem{
+			ID:        rw.ID,
+			Code:      rw.Code,
+			Name:      rw.Name,
+			SortOrder: rw.SortOrder,
+			IsActive:  rw.IsActive,
+		})
+	}
+	return out, nil
+}
+
+func (r *catalogRepository) FindSchoolLevelByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error) {
+	var m models.SchoolLevelModel
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&m).Error; err != nil {
+		return domain.CatalogItem{}, mapDBError(err)
+	}
+	return domain.CatalogItem{ID: m.ID, Code: m.Code, Name: m.Name, SortOrder: m.SortOrder, IsActive: m.IsActive}, nil
+}
+
+func (r *catalogRepository) CreateSchoolLevel(ctx context.Context, item domain.CatalogItem) error {
+	m := models.SchoolLevelModel{
+		ID:        item.ID,
+		Code:      item.Code,
+		Name:      item.Name,
+		SortOrder: item.SortOrder,
+		IsActive:  item.IsActive,
+	}
+	return mapDBError(r.db.WithContext(ctx).Create(&m).Error)
+}
+
+func (r *catalogRepository) UpdateSchoolLevel(ctx context.Context, item domain.CatalogItem) error {
+	res := r.db.WithContext(ctx).
+		Model(&models.SchoolLevelModel{}).
+		Where("id = ?", item.ID).
+		Updates(map[string]any{
+			"code":       item.Code,
+			"name":       item.Name,
+			"sort_order": item.SortOrder,
+			"is_active":  item.IsActive,
+		})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *catalogRepository) DeleteSchoolLevel(ctx context.Context, id uuid.UUID) error {
+	res := r.db.WithContext(ctx).Delete(&models.SchoolLevelModel{}, "id = ?", id)
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *catalogRepository) ListSchoolTypes(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	q := r.db.WithContext(ctx).Model(&models.SchoolTypeModel{})
+	if !includeInactive {
+		q = q.Where("is_active = true")
+	}
+	var rows []models.SchoolTypeModel
+	if err := q.Order("sort_order ASC, name ASC").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("list school types: %w", err)
+	}
+	out := make([]domain.CatalogItem, 0, len(rows))
+	for _, rw := range rows {
+		out = append(out, domain.CatalogItem{
+			ID:        rw.ID,
+			Code:      rw.Code,
+			Name:      rw.Name,
+			SortOrder: rw.SortOrder,
+			IsActive:  rw.IsActive,
+		})
+	}
+	return out, nil
+}
+
+func (r *catalogRepository) FindSchoolTypeByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error) {
+	var m models.SchoolTypeModel
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&m).Error; err != nil {
+		return domain.CatalogItem{}, mapDBError(err)
+	}
+	return domain.CatalogItem{ID: m.ID, Code: m.Code, Name: m.Name, SortOrder: m.SortOrder, IsActive: m.IsActive}, nil
+}
+
+func (r *catalogRepository) CreateSchoolType(ctx context.Context, item domain.CatalogItem) error {
+	m := models.SchoolTypeModel{
+		ID:        item.ID,
+		Code:      item.Code,
+		Name:      item.Name,
+		SortOrder: item.SortOrder,
+		IsActive:  item.IsActive,
+	}
+	return mapDBError(r.db.WithContext(ctx).Create(&m).Error)
+}
+
+func (r *catalogRepository) UpdateSchoolType(ctx context.Context, item domain.CatalogItem) error {
+	res := r.db.WithContext(ctx).
+		Model(&models.SchoolTypeModel{}).
+		Where("id = ?", item.ID).
+		Updates(map[string]any{
+			"code":       item.Code,
+			"name":       item.Name,
+			"sort_order": item.SortOrder,
+			"is_active":  item.IsActive,
+		})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *catalogRepository) DeleteSchoolType(ctx context.Context, id uuid.UUID) error {
+	res := r.db.WithContext(ctx).Delete(&models.SchoolTypeModel{}, "id = ?", id)
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}

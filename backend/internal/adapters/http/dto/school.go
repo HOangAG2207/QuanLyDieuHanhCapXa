@@ -12,14 +12,21 @@ type SchoolRequest struct {
 	HamletID      *uuid.UUID `json:"hamlet_id"`
 	Code          string     `json:"code" binding:"required,max=50"`
 	Name          string     `json:"name" binding:"required,min=2,max=250"`
-	SchoolLevel   string     `json:"school_level" binding:"required,oneof=preschool primary secondary high_school continuing"`
-	SchoolType    string     `json:"school_type" binding:"omitempty,oneof=public private"`
+	SchoolLevel   string     `json:"school_level" binding:"required,max=50"`
+	SchoolType    string     `json:"school_type" binding:"omitempty,max=50"`
 	AddressDetail *string    `json:"address_detail" binding:"omitempty,max=300"`
 	PrincipalName *string    `json:"principal_name" binding:"omitempty,max=150"`
 	Phone         *string    `json:"phone" binding:"omitempty,max=20"`
 	Email         *string    `json:"email" binding:"omitempty,max=150"`
 	IsActive      *bool      `json:"is_active"`
 	Note          *string    `json:"note"`
+}
+
+type SchoolCatalogItemRequest struct {
+	Code      string `json:"code" binding:"required,max=50"`
+	Name      string `json:"name" binding:"required,max=150"`
+	SortOrder int    `json:"sort_order"`
+	IsActive  *bool  `json:"is_active"`
 }
 
 type SchoolResponse struct {

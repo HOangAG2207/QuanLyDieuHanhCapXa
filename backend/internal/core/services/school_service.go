@@ -11,23 +11,6 @@ import (
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/domain"
 )
 
-func isValidSchoolLevel(v string) bool {
-	switch v {
-	case domain.SchoolLevelPreschool,
-		domain.SchoolLevelPrimary,
-		domain.SchoolLevelSecondary,
-		domain.SchoolLevelHighSchool,
-		domain.SchoolLevelContinuing:
-		return true
-	default:
-		return false
-	}
-}
-
-func isValidSchoolType(v string) bool {
-	return v == domain.SchoolTypePublic || v == domain.SchoolTypePrivate
-}
-
 func (s *catalogService) ListSchools(ctx context.Context, filter domain.SchoolFilter) ([]domain.School, int64, error) {
 	return s.repo.ListSchools(ctx, filter)
 }
@@ -35,11 +18,12 @@ func (s *catalogService) ListSchools(ctx context.Context, filter domain.SchoolFi
 func (s *catalogService) CreateSchool(ctx context.Context, input domain.SchoolInput, actorID uuid.UUID, ip string) (domain.School, error) {
 	code := strings.TrimSpace(input.Code)
 	name := strings.TrimSpace(input.Name)
+	schoolLevel := strings.TrimSpace(input.SchoolLevel)
 	schoolType := strings.TrimSpace(input.SchoolType)
 	if schoolType == "" {
 		schoolType = domain.SchoolTypePublic
 	}
-	if code == "" || name == "" || !isValidSchoolLevel(input.SchoolLevel) || !isValidSchoolType(schoolType) {
+	if code == "" || name == "" || schoolLevel == "" || schoolType == "" {
 		return domain.School{}, domain.ErrInvalidInput
 	}
 	if !domain.AreaScopeFromContext(ctx).AllowsPtr(input.HamletID) {
@@ -56,7 +40,7 @@ func (s *catalogService) CreateSchool(ctx context.Context, input domain.SchoolIn
 		HamletID:      input.HamletID,
 		Code:          code,
 		Name:          name,
-		SchoolLevel:   input.SchoolLevel,
+		SchoolLevel:   schoolLevel,
 		SchoolType:    schoolType,
 		AddressDetail: trimPtr(input.AddressDetail),
 		PrincipalName: trimPtr(input.PrincipalName),
@@ -89,11 +73,12 @@ func (s *catalogService) CreateSchool(ctx context.Context, input domain.SchoolIn
 func (s *catalogService) UpdateSchool(ctx context.Context, id uuid.UUID, input domain.SchoolInput, actorID uuid.UUID, ip string) (domain.School, error) {
 	code := strings.TrimSpace(input.Code)
 	name := strings.TrimSpace(input.Name)
+	schoolLevel := strings.TrimSpace(input.SchoolLevel)
 	schoolType := strings.TrimSpace(input.SchoolType)
 	if schoolType == "" {
 		schoolType = domain.SchoolTypePublic
 	}
-	if code == "" || name == "" || !isValidSchoolLevel(input.SchoolLevel) || !isValidSchoolType(schoolType) {
+	if code == "" || name == "" || schoolLevel == "" || schoolType == "" {
 		return domain.School{}, domain.ErrInvalidInput
 	}
 
@@ -110,7 +95,7 @@ func (s *catalogService) UpdateSchool(ctx context.Context, id uuid.UUID, input d
 	updated.HamletID = input.HamletID
 	updated.Code = code
 	updated.Name = name
-	updated.SchoolLevel = input.SchoolLevel
+	updated.SchoolLevel = schoolLevel
 	updated.SchoolType = schoolType
 	updated.AddressDetail = trimPtr(input.AddressDetail)
 	updated.PrincipalName = trimPtr(input.PrincipalName)
@@ -154,6 +139,178 @@ func (s *catalogService) DeleteSchool(ctx context.Context, id uuid.UUID, actorID
 		ActorID:      actorID,
 		Action:       "delete",
 		ResourceType: "school",
+		ResourceID:   &id,
+		OldData:      existing,
+		IPAddress:    ip,
+	})
+	return nil
+}
+
+func (s *catalogService) ListSchoolLevels(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	return s.repo.ListSchoolLevels(ctx, includeInactive)
+}
+
+func (s *catalogService) CreateSchoolLevel(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.TrimSpace(input.Code)
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return domain.CatalogItem{}, fmt.Errorf("generate school level id: %w", err)
+	}
+	item := domain.CatalogItem{
+		ID:        id,
+		Code:      code,
+		Name:      name,
+		SortOrder: input.SortOrder,
+		IsActive:  input.IsActive,
+	}
+	if err := s.repo.CreateSchoolLevel(ctx, item); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "create",
+		ResourceType: "school_level",
+		ResourceID:   &item.ID,
+		NewData:      item,
+		IPAddress:    ip,
+	})
+	return item, nil
+}
+
+func (s *catalogService) UpdateSchoolLevel(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.TrimSpace(input.Code)
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	existing, err := s.repo.FindSchoolLevelByID(ctx, id)
+	if err != nil {
+		return domain.CatalogItem{}, err
+	}
+	updated := domain.CatalogItem{
+		ID:        id,
+		Code:      code,
+		Name:      name,
+		SortOrder: input.SortOrder,
+		IsActive:  input.IsActive,
+	}
+	if err := s.repo.UpdateSchoolLevel(ctx, updated); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "update",
+		ResourceType: "school_level",
+		ResourceID:   &id,
+		OldData:      existing,
+		NewData:      updated,
+		IPAddress:    ip,
+	})
+	return updated, nil
+}
+
+func (s *catalogService) DeleteSchoolLevel(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
+	existing, err := s.repo.FindSchoolLevelByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.DeleteSchoolLevel(ctx, id); err != nil {
+		return err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "delete",
+		ResourceType: "school_level",
+		ResourceID:   &id,
+		OldData:      existing,
+		IPAddress:    ip,
+	})
+	return nil
+}
+
+func (s *catalogService) ListSchoolTypes(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	return s.repo.ListSchoolTypes(ctx, includeInactive)
+}
+
+func (s *catalogService) CreateSchoolType(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.TrimSpace(input.Code)
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return domain.CatalogItem{}, fmt.Errorf("generate school type id: %w", err)
+	}
+	item := domain.CatalogItem{
+		ID:        id,
+		Code:      code,
+		Name:      name,
+		SortOrder: input.SortOrder,
+		IsActive:  input.IsActive,
+	}
+	if err := s.repo.CreateSchoolType(ctx, item); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "create",
+		ResourceType: "school_type",
+		ResourceID:   &item.ID,
+		NewData:      item,
+		IPAddress:    ip,
+	})
+	return item, nil
+}
+
+func (s *catalogService) UpdateSchoolType(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.TrimSpace(input.Code)
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	existing, err := s.repo.FindSchoolTypeByID(ctx, id)
+	if err != nil {
+		return domain.CatalogItem{}, err
+	}
+	updated := domain.CatalogItem{
+		ID:        id,
+		Code:      code,
+		Name:      name,
+		SortOrder: input.SortOrder,
+		IsActive:  input.IsActive,
+	}
+	if err := s.repo.UpdateSchoolType(ctx, updated); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "update",
+		ResourceType: "school_type",
+		ResourceID:   &id,
+		OldData:      existing,
+		NewData:      updated,
+		IPAddress:    ip,
+	})
+	return updated, nil
+}
+
+func (s *catalogService) DeleteSchoolType(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
+	existing, err := s.repo.FindSchoolTypeByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.DeleteSchoolType(ctx, id); err != nil {
+		return err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "delete",
+		ResourceType: "school_type",
 		ResourceID:   &id,
 		OldData:      existing,
 		IPAddress:    ip,

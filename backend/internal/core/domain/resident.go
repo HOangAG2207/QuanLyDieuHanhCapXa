@@ -75,9 +75,10 @@ type CatalogItem struct {
 
 // CatalogItemInput holds data to create or update a reference catalog row (ethnicity / religion).
 type CatalogItemInput struct {
-	Code     string
-	Name     string
-	IsActive bool
+	Code      string
+	Name      string
+	SortOrder int
+	IsActive  bool
 }
 
 // ResidentHouseholdSummary holds current household membership info for resident detail view.
