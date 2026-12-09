@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import {
@@ -8,7 +8,6 @@ import {
   RowCheckbox,
   SelectAllCheckbox,
 } from '../../../components/ui/BulkDeleteBar'
-import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { Button } from '../../../components/ui/Button'
 import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
@@ -17,6 +16,7 @@ import { Pagination } from '../../../components/ui/Pagination'
 import { Select } from '../../../components/ui/Select'
 import { Textarea } from '../../../components/ui/Textarea'
 import { ApiError } from '../../../lib/apiClient'
+import { runBulkDelete, useBulkSelection } from '../../../lib/bulkDelete'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
 import {
@@ -29,20 +29,59 @@ import {
   useUpdateResidence,
 } from '../api'
 import { residenceSchema, type ResidenceFormValues } from '../schemas'
-import type { Residence, ResidenceStatus, ResidenceType } from '../types'
+import type { Residence, ResidenceType } from '../types'
 
 const PAGE_SIZE = 10
+const EXPIRING_SOON_DAYS = 15
 
-const typeLabels: Record<ResidenceType, string> = {
-  permanent: 'Thường trú',
-  temporary: 'Tạm trú',
-  temporary_absence: 'Tạm vắng',
-}
-
-const statusLabels: Record<ResidenceStatus, string> = {
-  active: 'Còn hiệu lực',
-  expired: 'Hết hạn',
-  cancelled: 'Đã huỷ',
+const TYPE_META: Record<
+  ResidenceType,
+  {
+    noun: string
+    createTitle: string
+    editTitle: string
+    emptyText: string
+    startLabel: string
+    endLabel: string
+    reasonLabel: string
+    reasonPlaceholder: string
+    ruleHint: string
+  }
+> = {
+  permanent: {
+    noun: 'đăng ký thường trú',
+    createTitle: 'Đăng ký thường trú mới',
+    editTitle: 'Cập nhật đăng ký thường trú',
+    emptyText: 'Chưa có đăng ký thường trú nào.',
+    startLabel: 'Ngày đăng ký thường trú *',
+    endLabel: 'Ngày kết thúc',
+    reasonLabel: 'Ghi chú',
+    reasonPlaceholder: 'Nhập ghi chú thêm (nếu có)',
+    ruleHint: 'Thường trú là nơi sinh sống ổn định, lâu dài và không giới hạn thời gian.',
+  },
+  temporary: {
+    noun: 'đăng ký tạm trú',
+    createTitle: 'Đăng ký tạm trú mới',
+    editTitle: 'Cập nhật đăng ký tạm trú',
+    emptyText: 'Chưa có đăng ký tạm trú nào.',
+    startLabel: 'Ngày bắt đầu tạm trú *',
+    endLabel: 'Ngày hết hạn tạm trú *',
+    reasonLabel: 'Lý do / Ghi chú',
+    reasonPlaceholder: 'Nhập lý do tạm trú hoặc ghi chú thêm',
+    ruleHint:
+      'Tạm trú áp dụng từ 30 ngày đến tối đa 02 năm; cần làm thủ tục gia hạn trong vòng 15 ngày trước khi hết hạn.',
+  },
+  temporary_absence: {
+    noun: 'khai báo tạm vắng',
+    createTitle: 'Khai báo tạm vắng mới',
+    editTitle: 'Cập nhật khai báo tạm vắng',
+    emptyText: 'Chưa có khai báo tạm vắng nào.',
+    startLabel: 'Ngày bắt đầu tạm vắng *',
+    endLabel: 'Ngày dự kiến trở về',
+    reasonLabel: 'Lý do / Nơi đến tạm vắng',
+    reasonPlaceholder: 'Nhập lý do rời khỏi nơi cư trú và địa chỉ nơi đến (nếu có)',
+    ruleHint: 'Khai báo khi công dân rời khỏi nơi cư trú trong một khoảng thời gian nhất định.',
+  },
 }
 
 function formatDateVN(iso?: string) {
@@ -51,25 +90,48 @@ function formatDateVN(iso?: string) {
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso
 }
 
-const typeColors: Record<ResidenceType, BadgeColor> = {
-  permanent: 'indigo',
-  temporary: 'sky',
-  temporary_absence: 'purple',
+function diffDaysFromToday(isoDate: string): number | null {
+  const parts = isoDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+  const now = new Date()
+  const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const targetUTC = Date.UTC(parts[0], parts[1] - 1, parts[2])
+  return Math.round((targetUTC - todayUTC) / 86_400_000)
 }
 
-const statusColors: Record<ResidenceStatus, BadgeColor> = {
-  active: 'emerald',
-  expired: 'amber',
-  cancelled: 'red',
+function getEffectiveStatus(r: Residence): { label: string; color: BadgeColor } {
+  if (r.status === 'cancelled') {
+    return { label: 'Đã huỷ', color: 'red' }
+  }
+  if (r.status === 'expired') {
+    return { label: 'Hết hạn', color: 'amber' }
+  }
+  if (r.residence_type !== 'permanent' && r.end_date) {
+    const daysLeft = diffDaysFromToday(r.end_date)
+    if (daysLeft !== null) {
+      if (daysLeft < 0) {
+        return { label: 'Hết hạn', color: 'amber' }
+      }
+      if (daysLeft <= EXPIRING_SOON_DAYS) {
+        return {
+          label: daysLeft === 0 ? 'Sắp hết hạn (hôm nay)' : `Sắp hết hạn (còn ${daysLeft} ngày)`,
+          color: 'orange',
+        }
+      }
+    }
+  }
+  return { label: 'Còn hiệu lực', color: 'emerald' }
 }
 
-export function ResidenceTab() {
+export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
   const canCreate = useAuthStore((s) => s.hasPermission('residences:create'))
   const canUpdate = useAuthStore((s) => s.hasPermission('residences:update'))
   const canDelete = useAuthStore((s) => s.hasPermission('residences:delete'))
   const hasRowActions = canUpdate || canDelete
+  const meta = TYPE_META[fixedType]
+  const isPermanentTab = fixedType === 'permanent'
+
   const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
@@ -79,7 +141,7 @@ export function ResidenceTab() {
 
   const { data, isPending, isError } = useResidences({
     search,
-    residenceType: typeFilter || undefined,
+    residenceType: fixedType,
     status: statusFilter || undefined,
     page,
     pageSize,
@@ -102,7 +164,7 @@ export function ResidenceTab() {
       await runBulkDelete(
         selection.selectedIds,
         (id) => deleteMutation.mutateAsync(id),
-        'đăng ký cư trú',
+        meta.noun,
       )
       selection.clear()
     } finally {
@@ -116,7 +178,7 @@ export function ResidenceTab() {
       resident_id: '',
       household_id: '',
       hamlet_id: '',
-      residence_type: 'permanent',
+      residence_type: fixedType,
       address_detail: '',
       start_date: '',
       end_date: '',
@@ -124,6 +186,10 @@ export function ResidenceTab() {
       reason: '',
     },
   })
+
+  const watchedType = useWatch({ control: form.control, name: 'residence_type' }) ?? fixedType
+  const formMeta = TYPE_META[watchedType]
+  const isFormPermanent = watchedType === 'permanent'
 
   useEffect(() => {
     if (!modalOpen) return
@@ -135,7 +201,7 @@ export function ResidenceTab() {
         residence_type: editing.residence_type,
         address_detail: editing.address_detail,
         start_date: editing.start_date,
-        end_date: editing.end_date ?? '',
+        end_date: editing.residence_type === 'permanent' ? '' : (editing.end_date ?? ''),
         status: editing.status,
         reason: editing.reason ?? '',
       })
@@ -144,7 +210,7 @@ export function ResidenceTab() {
         resident_id: '',
         household_id: '',
         hamlet_id: '',
-        residence_type: 'permanent',
+        residence_type: fixedType,
         address_detail: '',
         start_date: new Date().toISOString().slice(0, 10),
         end_date: '',
@@ -152,15 +218,24 @@ export function ResidenceTab() {
         reason: '',
       })
     }
-  }, [modalOpen, editing, form])
+  }, [modalOpen, editing, fixedType, form])
 
   const onSubmit = (values: ResidenceFormValues) => {
+    const payload: ResidenceFormValues =
+      values.residence_type === 'permanent'
+        ? {
+            ...values,
+            end_date: '',
+            status: values.status === 'expired' ? 'active' : values.status,
+          }
+        : values
+
     if (editing) {
       updateMutation.mutate(
-        { id: editing.id, values },
+        { id: editing.id, values: payload },
         {
           onSuccess: () => {
-            toast.success('Đã cập nhật thông tin cư trú.')
+            toast.success(`Đã cập nhật ${formMeta.noun}.`)
             setModalOpen(false)
           },
           onError: (err) =>
@@ -168,9 +243,9 @@ export function ResidenceTab() {
         },
       )
     } else {
-      createMutation.mutate(values, {
+      createMutation.mutate(payload, {
         onSuccess: () => {
-          toast.success('Đã đăng ký cư trú thành công.')
+          toast.success(`Đã tạo ${formMeta.noun} thành công.`)
           setModalOpen(false)
         },
         onError: (err) =>
@@ -180,9 +255,9 @@ export function ResidenceTab() {
   }
 
   const handleDelete = (item: Residence) => {
-    if (!window.confirm(`Xoá thông tin cư trú của "${item.resident_name}"?`)) return
+    if (!window.confirm(`Xoá ${meta.noun} của "${item.resident_name}"?`)) return
     deleteMutation.mutate(item.id, {
-      onSuccess: () => toast.success(`Đã xoá đăng ký cư trú của "${item.resident_name}".`),
+      onSuccess: () => toast.success(`Đã xoá ${meta.noun} của "${item.resident_name}".`),
       onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Xoá thất bại'),
     })
   }
@@ -191,13 +266,14 @@ export function ResidenceTab() {
   const residents = residentData?.data ?? []
   const households = householdData?.data ?? []
 
-  const hasActiveFilters = Boolean(search || typeFilter || statusFilter)
+  const hasActiveFilters = Boolean(search || statusFilter)
+  const colSpan = (canDelete ? 1 : 0) + (hasRowActions ? 5 : 4)
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <div className="w-full sm:w-56">
+          <div className="w-full sm:w-60">
             <Input
               placeholder="Tìm họ tên, CCCD, địa chỉ..."
               value={search}
@@ -226,22 +302,7 @@ export function ResidenceTab() {
               }}
             />
           </div>
-          <div className="w-40">
-            <Select
-              aria-label="Lọc loại cư trú"
-              value={typeFilter}
-              onChange={(e) => {
-                setTypeFilter(e.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="">Tất cả hình thức</option>
-              <option value="permanent">Thường trú</option>
-              <option value="temporary">Tạm trú</option>
-              <option value="temporary_absence">Tạm vắng</option>
-            </Select>
-          </div>
-          <div className="w-40">
+          <div className="w-48">
             <Select
               aria-label="Lọc trạng thái cư trú"
               value={statusFilter}
@@ -252,7 +313,12 @@ export function ResidenceTab() {
             >
               <option value="">Tất cả trạng thái</option>
               <option value="active">Còn hiệu lực</option>
-              <option value="expired">Hết hạn</option>
+              {!isPermanentTab ? (
+                <>
+                  <option value="expiring_soon">Sắp hết hạn (≤ 15 ngày)</option>
+                  <option value="expired">Hết hạn</option>
+                </>
+              ) : null}
               <option value="cancelled">Đã huỷ</option>
             </Select>
           </div>
@@ -261,7 +327,6 @@ export function ResidenceTab() {
               type="button"
               onClick={() => {
                 setSearch('')
-                setTypeFilter('')
                 setStatusFilter('')
                 setPage(1)
               }}
@@ -324,9 +389,8 @@ export function ResidenceTab() {
                   </th>
                 ) : null}
                 <th className="px-4 py-3">Nhân khẩu</th>
-                <th className="px-4 py-3">Hình thức</th>
                 <th className="px-4 py-3">Địa chỉ cư trú</th>
-                <th className="px-4 py-3">Thời hạn</th>
+                <th className="px-4 py-3">{isPermanentTab ? 'Ngày đăng ký' : 'Thời hạn'}</th>
                 <th className="px-4 py-3">Trạng thái</th>
                 {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
@@ -334,97 +398,101 @@ export function ResidenceTab() {
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
-                    className="px-4 py-8 text-center text-slate-500"
-                  >
+                  <td colSpan={colSpan} className="px-4 py-8 text-center text-slate-500">
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
-                    className="px-4 py-8 text-center text-red-600"
-                  >
+                  <td colSpan={colSpan} className="px-4 py-8 text-center text-red-600">
                     Không tải được danh sách cư trú.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
-                    className="px-4 py-8 text-center text-slate-500"
-                  >
-                    Chưa có đăng ký cư trú nào.
+                  <td colSpan={colSpan} className="px-4 py-8 text-center text-slate-500">
+                    {meta.emptyText}
                   </td>
                 </tr>
               ) : (
-                data.data.map((r) => (
-                  <tr
-                    key={r.id}
-                    className={
-                      selection.selectedSet.has(r.id) ? 'bg-primary-50/40' : 'hover:bg-slate-50/70'
-                    }
-                  >
-                    {canDelete ? (
-                      <td className="px-4 py-3 text-center">
-                        <RowCheckbox
-                          checked={selection.selectedSet.has(r.id)}
-                          label={`Chọn cư trú của ${r.resident_name}`}
-                          onChange={() => selection.toggleOne(r.id)}
-                        />
-                      </td>
-                    ) : null}
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{r.resident_name}</p>
-                      {r.personal_id ? (
-                        <p className="font-mono text-[13px] text-slate-500">{r.personal_id}</p>
+                data.data.map((r) => {
+                  const effective = getEffectiveStatus(r)
+                  return (
+                    <tr
+                      key={r.id}
+                      className={
+                        selection.selectedSet.has(r.id)
+                          ? 'bg-primary-50/40'
+                          : 'hover:bg-slate-50/70'
+                      }
+                    >
+                      {canDelete ? (
+                        <td className="px-4 py-3 text-center">
+                          <RowCheckbox
+                            checked={selection.selectedSet.has(r.id)}
+                            label={`Chọn ${meta.noun} của ${r.resident_name}`}
+                            onChange={() => selection.toggleOne(r.id)}
+                          />
+                        </td>
                       ) : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge color={typeColors[r.residence_type]}>
-                        {typeLabels[r.residence_type]}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{r.hamlet_name}</p>
-                      <p className="text-[13px] text-slate-500">{r.address_detail}</p>
-                    </td>
-                    <td className="px-4 py-3 text-[13px] text-slate-700">
-                      <p>Từ: {formatDateVN(r.start_date)}</p>
-                      {r.end_date ? <p>Đến: {formatDateVN(r.end_date)}</p> : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge color={statusColors[r.status]} dot>
-                        {statusLabels[r.status]}
-                      </Badge>
-                    </td>
-                    {hasRowActions ? (
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          {canUpdate ? (
-                            <ActionIconButton
-                              icon="edit"
-                              label="Sửa đăng ký cư trú"
-                              onClick={() => {
-                                setEditing(r)
-                                setModalOpen(true)
-                              }}
-                            />
-                          ) : null}
-                          {canDelete ? (
-                            <ActionIconButton
-                              icon="delete"
-                              label="Xoá đăng ký cư trú"
-                              onClick={() => handleDelete(r)}
-                            />
-                          ) : null}
-                        </div>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-900">{r.resident_name}</p>
+                        {r.personal_id ? (
+                          <p className="font-mono text-[13px] text-slate-500">{r.personal_id}</p>
+                        ) : null}
                       </td>
-                    ) : null}
-                  </tr>
-                ))
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-slate-900">{r.hamlet_name}</p>
+                        <p className="text-[13px] text-slate-500">{r.address_detail}</p>
+                      </td>
+                      <td className="px-4 py-3 text-[13px] text-slate-700">
+                        {isPermanentTab ? (
+                          <>
+                            <p className="font-medium text-slate-800">{formatDateVN(r.start_date)}</p>
+                            <p className="text-xs text-slate-400">Không thời hạn</p>
+                          </>
+                        ) : (
+                          <>
+                            <p>Từ: {formatDateVN(r.start_date)}</p>
+                            {r.end_date ? (
+                              <p>Đến: {formatDateVN(r.end_date)}</p>
+                            ) : (
+                              <p className="text-xs text-slate-400">Chưa xác định ngày về</p>
+                            )}
+                          </>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge color={effective.color} dot>
+                          {effective.label}
+                        </Badge>
+                      </td>
+                      {hasRowActions ? (
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            {canUpdate ? (
+                              <ActionIconButton
+                                icon="edit"
+                                label={`Sửa ${meta.noun}`}
+                                onClick={() => {
+                                  setEditing(r)
+                                  setModalOpen(true)
+                                }}
+                              />
+                            ) : null}
+                            {canDelete ? (
+                              <ActionIconButton
+                                icon="delete"
+                                label={`Xoá ${meta.noun}`}
+                                onClick={() => handleDelete(r)}
+                              />
+                            ) : null}
+                          </div>
+                        </td>
+                      ) : null}
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
@@ -445,11 +513,15 @@ export function ResidenceTab() {
 
       <Modal
         open={modalOpen}
-        title={editing ? 'Cập nhật đăng ký cư trú' : 'Đăng ký cư trú mới'}
+        title={editing ? formMeta.editTitle : formMeta.createTitle}
         onClose={() => setModalOpen(false)}
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-800">
+            {formMeta.ruleHint}
+          </div>
+
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
               Đối tượng &amp; Địa điểm cư trú
@@ -469,17 +541,21 @@ export function ResidenceTab() {
             </Select>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select label="Hình thức cư trú *" {...form.register('residence_type')}>
+              <Select
+                label="Hình thức cư trú *"
+                disabled={!editing}
+                {...form.register('residence_type')}
+              >
                 <option value="permanent">Thường trú</option>
                 <option value="temporary">Tạm trú</option>
                 <option value="temporary_absence">Tạm vắng</option>
               </Select>
               <Select
-                label="Thôn / Tổ dân phố *"
+                label="Đơn vị địa bàn *"
                 error={form.formState.errors.hamlet_id?.message}
                 {...form.register('hamlet_id')}
               >
-                <option value="">-- Chọn thôn --</option>
+                <option value="">-- Chọn đơn vị địa bàn --</option>
                 {hamlets.map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.name}
@@ -498,7 +574,7 @@ export function ResidenceTab() {
 
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Thời hạn &amp; Chi tiết đăng ký
+              {isFormPermanent ? 'Thời gian & Chi tiết đăng ký' : 'Thời hạn & Chi tiết đăng ký'}
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Select label="Hộ gia đình (nếu có)" {...form.register('household_id')}>
@@ -511,42 +587,44 @@ export function ResidenceTab() {
               </Select>
               <Select label="Trạng thái" {...form.register('status')}>
                 <option value="active">Còn hiệu lực</option>
-                <option value="expired">Hết hạn</option>
+                {!isFormPermanent ? <option value="expired">Hết hạn</option> : null}
                 <option value="cancelled">Đã huỷ</option>
               </Select>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className={`grid grid-cols-1 gap-4 ${isFormPermanent ? '' : 'sm:grid-cols-2'}`}>
               <Controller
                 control={form.control}
                 name="start_date"
                 render={({ field }) => (
                   <DatePicker
-                    label="Ngày bắt đầu *"
+                    label={formMeta.startLabel}
                     value={field.value}
                     onChange={field.onChange}
                     error={form.formState.errors.start_date?.message}
                   />
                 )}
               />
-              <Controller
-                control={form.control}
-                name="end_date"
-                render={({ field }) => (
-                  <DatePicker
-                    label="Ngày kết thúc / hết hạn"
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={form.formState.errors.end_date?.message}
-                  />
-                )}
-              />
+              {!isFormPermanent ? (
+                <Controller
+                  control={form.control}
+                  name="end_date"
+                  render={({ field }) => (
+                    <DatePicker
+                      label={formMeta.endLabel}
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={form.formState.errors.end_date?.message}
+                    />
+                  )}
+                />
+              ) : null}
             </div>
 
             <Textarea
-              label="Lý do / Ghi chú"
+              label={formMeta.reasonLabel}
               rows={2}
-              placeholder="Nhập lý do đăng ký hoặc ghi chú thêm"
+              placeholder={formMeta.reasonPlaceholder}
               {...form.register('reason')}
             />
           </div>
@@ -556,7 +634,7 @@ export function ResidenceTab() {
               Huỷ
             </Button>
             <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
-              {editing ? 'Lưu thay đổi' : 'Đăng ký'}
+              {editing ? 'Lưu thay đổi' : 'Lưu đăng ký'}
             </Button>
           </div>
         </form>

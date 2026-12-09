@@ -62,10 +62,10 @@ func (r *dashboardRepository) GetStats(ctx context.Context) (domain.DashboardSta
 	}
 
 	today := time.Now().UTC().Format("2006-01-02")
-	in30Days := time.Now().UTC().AddDate(0, 0, 30).Format("2006-01-02")
+	in15Days := time.Now().UTC().AddDate(0, 0, domain.ResidenceExpiringSoonDays).Format("2006-01-02")
 	if err := applyScope(
 		db.Table("residences").
-			Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary' AND end_date IS NOT NULL AND end_date >= ? AND end_date <= ?", today, in30Days),
+			Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary' AND end_date IS NOT NULL AND end_date >= ? AND end_date <= ?", today, in15Days),
 		"hamlet_id",
 	).Count(&stats.ExpiringTemporaryResidences).Error; err != nil {
 		return stats, fmt.Errorf("count expiring temporary residences: %w", err)

@@ -452,13 +452,14 @@ export function useCreateResidence() {
           residence_type: values.residence_type,
           address_detail: values.address_detail,
           start_date: values.start_date,
-          end_date: values.end_date || null,
+          end_date: values.residence_type === 'permanent' ? null : values.end_date || null,
           status: values.status,
           reason: values.reason || null,
         }),
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['residences'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -475,13 +476,14 @@ export function useUpdateResidence() {
           residence_type: values.residence_type,
           address_detail: values.address_detail,
           start_date: values.start_date,
-          end_date: values.end_date || null,
+          end_date: values.residence_type === 'permanent' ? null : values.end_date || null,
           status: values.status,
           reason: values.reason || null,
         }),
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['residences'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -492,6 +494,7 @@ export function useDeleteResidence() {
     mutationFn: (id: string) => apiRequest(`/residences/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['residences'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }

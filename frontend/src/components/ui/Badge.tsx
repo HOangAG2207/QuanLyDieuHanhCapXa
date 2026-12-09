@@ -7,6 +7,7 @@ export type BadgeColor =
   | 'indigo'
   | 'purple'
   | 'amber'
+  | 'orange'
   | 'red'
   | 'slate'
 
@@ -41,6 +42,10 @@ const COLOR_CLASSES: Record<BadgeColor, { badge: string; dot: string }> = {
   amber: {
     badge: 'bg-amber-50 text-amber-800 ring-amber-600/20',
     dot: 'bg-amber-500',
+  },
+  orange: {
+    badge: 'bg-orange-50 text-orange-700 ring-orange-600/20',
+    dot: 'bg-orange-500',
   },
   red: {
     badge: 'bg-red-50 text-red-700 ring-red-600/20',

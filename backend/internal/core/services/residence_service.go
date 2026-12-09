@@ -36,11 +36,9 @@ func (s *residenceService) Create(ctx context.Context, input domain.CreateReside
 		!isValidResidenceType(input.ResidenceType) || !isValidResidenceStatus(status) {
 		return domain.Residence{}, domain.ErrInvalidInput
 	}
-	if input.ResidenceType == domain.ResidenceTypeTemporary && input.EndDate == nil {
-		return domain.Residence{}, domain.ErrInvalidInput
-	}
-	if input.EndDate != nil && input.EndDate.Before(input.StartDate) {
-		return domain.Residence{}, domain.ErrInvalidInput
+	endDate, err := validateResidenceBusinessRules(input.ResidenceType, status, input.StartDate, input.EndDate)
+	if err != nil {
+		return domain.Residence{}, err
 	}
 	if !domain.AreaScopeFromContext(ctx).Allows(input.HamletID) {
 		return domain.Residence{}, domain.ErrForbidden
@@ -59,7 +57,7 @@ func (s *residenceService) Create(ctx context.Context, input domain.CreateReside
 		ResidenceType: input.ResidenceType,
 		AddressDetail: addr,
 		StartDate:     input.StartDate,
-		EndDate:       input.EndDate,
+		EndDate:       endDate,
 		Status:        status,
 		Reason:        trimPtr(input.Reason),
 		CreatedAt:     now,
@@ -94,11 +92,9 @@ func (s *residenceService) Update(ctx context.Context, id uuid.UUID, input domai
 		!isValidResidenceType(input.ResidenceType) || !isValidResidenceStatus(status) {
 		return domain.Residence{}, domain.ErrInvalidInput
 	}
-	if input.ResidenceType == domain.ResidenceTypeTemporary && input.EndDate == nil {
-		return domain.Residence{}, domain.ErrInvalidInput
-	}
-	if input.EndDate != nil && input.EndDate.Before(input.StartDate) {
-		return domain.Residence{}, domain.ErrInvalidInput
+	endDate, err := validateResidenceBusinessRules(input.ResidenceType, status, input.StartDate, input.EndDate)
+	if err != nil {
+		return domain.Residence{}, err
 	}
 
 	existing, err := s.repo.FindByID(ctx, id)
@@ -116,7 +112,7 @@ func (s *residenceService) Update(ctx context.Context, id uuid.UUID, input domai
 	updated.ResidenceType = input.ResidenceType
 	updated.AddressDetail = addr
 	updated.StartDate = input.StartDate
-	updated.EndDate = input.EndDate
+	updated.EndDate = endDate
 	updated.Status = status
 	updated.Reason = trimPtr(input.Reason)
 	updated.UpdatedAt = time.Now().UTC()
@@ -210,6 +206,35 @@ func isValidResidenceType(t string) bool {
 
 func isValidResidenceStatus(st string) bool {
 	return st == domain.ResidenceStatusActive || st == domain.ResidenceStatusExpired || st == domain.ResidenceStatusCancelled
+}
+
+// validateResidenceBusinessRules enforces Vietnamese Residence Law rules:
+// - Permanent residence has no expiration date and cannot be marked expired.
+// - Temporary residence requires an end date between 30 days and 2 years from start date.
+// - Temporary absence allows an optional end date on or after start date.
+func validateResidenceBusinessRules(residenceType, status string, startDate time.Time, endDate *time.Time) (*time.Time, error) {
+	switch residenceType {
+	case domain.ResidenceTypePermanent:
+		if status == domain.ResidenceStatusExpired {
+			return nil, domain.ErrInvalidInput
+		}
+		return nil, nil
+	case domain.ResidenceTypeTemporary:
+		if endDate == nil {
+			return nil, domain.ErrInvalidInput
+		}
+		minEnd := startDate.AddDate(0, 0, 30)
+		maxEnd := startDate.AddDate(2, 0, 0)
+		if endDate.Before(minEnd) || endDate.After(maxEnd) {
+			return nil, domain.ErrInvalidInput
+		}
+		return endDate, nil
+	default:
+		if endDate != nil && endDate.Before(startDate) {
+			return nil, domain.ErrInvalidInput
+		}
+		return endDate, nil
+	}
 }
 
 func isValidChangeType(t string) bool {

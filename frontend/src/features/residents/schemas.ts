@@ -64,6 +64,12 @@ export const addMemberSchema = z.object({
 
 export type AddMemberFormValues = z.infer<typeof addMemberSchema>
 
+function parseIsoDateUTC(iso: string): Date | null {
+  const parts = iso.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+  return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]))
+}
+
 export const residenceSchema = z
   .object({
     resident_id: z.string().min(1, 'Vui lòng chọn nhân khẩu'),
@@ -76,9 +82,55 @@ export const residenceSchema = z
     status: z.enum(['active', 'expired', 'cancelled']),
     reason: z.string().trim().max(500).optional(),
   })
-  .refine((v) => v.residence_type !== 'temporary' || Boolean(v.end_date), {
-    message: 'Đăng ký tạm trú bắt buộc có ngày hết hạn',
-    path: ['end_date'],
+  .superRefine((v, ctx) => {
+    const start = parseIsoDateUTC(v.start_date)
+    if (!start) return
+
+    if (v.residence_type === 'temporary') {
+      if (!v.end_date) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Đăng ký tạm trú bắt buộc có ngày hết hạn',
+          path: ['end_date'],
+        })
+        return
+      }
+      const end = parseIsoDateUTC(v.end_date)
+      if (!end) return
+
+      const minEnd = new Date(start.getTime())
+      minEnd.setUTCDate(minEnd.getUTCDate() + 30)
+      if (end < minEnd) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Thời hạn tạm trú tối thiểu là 30 ngày',
+          path: ['end_date'],
+        })
+        return
+      }
+
+      const maxEnd = new Date(start.getTime())
+      maxEnd.setUTCFullYear(maxEnd.getUTCFullYear() + 2)
+      if (end > maxEnd) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Thời hạn tạm trú tối đa là 02 năm',
+          path: ['end_date'],
+        })
+      }
+      return
+    }
+
+    if (v.residence_type === 'temporary_absence' && v.end_date) {
+      const end = parseIsoDateUTC(v.end_date)
+      if (end && end < start) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu',
+          path: ['end_date'],
+        })
+      }
+    }
   })
 
 export type ResidenceFormValues = z.infer<typeof residenceSchema>

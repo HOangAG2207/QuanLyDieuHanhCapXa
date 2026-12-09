@@ -92,7 +92,7 @@ export function HomePage() {
         <StatCard
           label="Tạm trú sắp hết hạn"
           value={stats?.expiring_temporary_residences}
-          sublabel="Trong vòng 30 ngày tới"
+          sublabel="Trong vòng 15 ngày tới"
           highlight={(stats?.expiring_temporary_residences ?? 0) > 0}
         />
       </section>

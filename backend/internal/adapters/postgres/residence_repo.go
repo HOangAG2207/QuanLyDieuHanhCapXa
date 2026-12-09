@@ -41,7 +41,27 @@ func (r *residenceRepository) List(ctx context.Context, filter domain.ResidenceF
 		q = q.Where("residences.residence_type = ?", filter.ResidenceType)
 	}
 	if filter.Status != "" {
-		q = q.Where("residences.status = ?", filter.Status)
+		today := time.Now().UTC().Format("2006-01-02")
+		soonLimit := time.Now().UTC().AddDate(0, 0, domain.ResidenceExpiringSoonDays).Format("2006-01-02")
+		switch filter.Status {
+		case domain.ResidenceStatusExpiringSoon:
+			q = q.Where(
+				"residences.status = ? AND residences.end_date IS NOT NULL AND residences.end_date >= ? AND residences.end_date <= ?",
+				domain.ResidenceStatusActive, today, soonLimit,
+			)
+		case domain.ResidenceStatusExpired:
+			q = q.Where(
+				"(residences.status = ? OR (residences.status = ? AND residences.end_date IS NOT NULL AND residences.end_date < ?))",
+				domain.ResidenceStatusExpired, domain.ResidenceStatusActive, today,
+			)
+		case domain.ResidenceStatusActive:
+			q = q.Where(
+				"residences.status = ? AND (residences.end_date IS NULL OR residences.end_date >= ?)",
+				domain.ResidenceStatusActive, today,
+			)
+		default:
+			q = q.Where("residences.status = ?", filter.Status)
+		}
 	}
 
 	var total int64

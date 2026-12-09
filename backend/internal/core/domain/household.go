@@ -14,9 +14,13 @@ const (
 	ResidenceTypeTemporary        = "temporary"
 	ResidenceTypeTemporaryAbsence = "temporary_absence"
 
-	ResidenceStatusActive    = "active"
-	ResidenceStatusExpired   = "expired"
-	ResidenceStatusCancelled = "cancelled"
+	ResidenceStatusActive       = "active"
+	ResidenceStatusExpiringSoon = "expiring_soon"
+	ResidenceStatusExpired      = "expired"
+	ResidenceStatusCancelled    = "cancelled"
+
+	// ResidenceExpiringSoonDays is the legal renewal window (15 days before expiration).
+	ResidenceExpiringSoonDays = 15
 
 	ChangeTypeBirth          = "birth"
 	ChangeTypeDeath          = "death"
