@@ -32,10 +32,6 @@ export const schoolSchema = z.object({
   school_level: z.enum(['preschool', 'primary', 'secondary', 'high_school', 'continuing']),
   school_type: z.enum(['public', 'private']),
   address_detail: z.string().trim().max(300, 'Tối đa 300 ký tự').optional(),
-  principal_name: z.string().trim().max(150, 'Tối đa 150 ký tự').optional(),
-  phone: z.string().trim().max(20, 'Tối đa 20 ký tự').optional(),
-  email: z.union([z.literal(''), z.email('Email không hợp lệ')]).optional(),
-  is_active: z.boolean(),
   note: z.string().trim().max(1000, 'Tối đa 1000 ký tự').optional(),
 })
 

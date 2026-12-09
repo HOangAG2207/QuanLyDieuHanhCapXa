@@ -639,10 +639,10 @@ function schoolPayload(values: SchoolFormValues) {
     school_level: values.school_level,
     school_type: values.school_type,
     address_detail: values.address_detail || null,
-    principal_name: values.principal_name || null,
-    phone: values.phone || null,
-    email: values.email || null,
-    is_active: values.is_active,
+    principal_name: null,
+    phone: null,
+    email: null,
+    is_active: true,
     note: values.note || null,
   }
 }

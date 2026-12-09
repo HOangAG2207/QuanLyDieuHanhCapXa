@@ -63,7 +63,6 @@ export function SchoolsPage() {
   const [hamletFilter, setHamletFilter] = useState('')
   const [levelFilter, setLevelFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
@@ -71,7 +70,6 @@ export function SchoolsPage() {
   const [draftHamlet, setDraftHamlet] = useState('')
   const [draftLevel, setDraftLevel] = useState('')
   const [draftType, setDraftType] = useState('')
-  const [draftStatus, setDraftStatus] = useState('')
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<School | null>(null)
@@ -82,7 +80,6 @@ export function SchoolsPage() {
     hamletId: hamletFilter || undefined,
     schoolLevel: levelFilter || undefined,
     schoolType: typeFilter || undefined,
-    isActive: statusFilter || undefined,
     page,
     pageSize,
   })
@@ -120,10 +117,6 @@ export function SchoolsPage() {
       school_level: 'primary',
       school_type: 'public',
       address_detail: '',
-      principal_name: '',
-      phone: '',
-      email: '',
-      is_active: true,
       note: '',
     },
   })
@@ -138,10 +131,6 @@ export function SchoolsPage() {
         school_level: editing.school_level,
         school_type: editing.school_type,
         address_detail: editing.address_detail ?? '',
-        principal_name: editing.principal_name ?? '',
-        phone: editing.phone ?? '',
-        email: editing.email ?? '',
-        is_active: editing.is_active,
         note: editing.note ?? '',
       })
     } else {
@@ -152,10 +141,6 @@ export function SchoolsPage() {
         school_level: 'primary',
         school_type: 'public',
         address_detail: '',
-        principal_name: '',
-        phone: '',
-        email: '',
-        is_active: true,
         note: '',
       })
     }
@@ -200,17 +185,13 @@ export function SchoolsPage() {
   )
 
   const activeFilterCount =
-    (hamletFilter ? 1 : 0) +
-    (levelFilter ? 1 : 0) +
-    (typeFilter ? 1 : 0) +
-    (statusFilter ? 1 : 0)
+    (hamletFilter ? 1 : 0) + (levelFilter ? 1 : 0) + (typeFilter ? 1 : 0)
   const hasActiveFilters = Boolean(search) || activeFilterCount > 0
 
   const openFilterModal = () => {
     setDraftHamlet(hamletFilter)
     setDraftLevel(levelFilter)
     setDraftType(typeFilter)
-    setDraftStatus(statusFilter)
     setFilterModalOpen(true)
   }
 
@@ -218,7 +199,6 @@ export function SchoolsPage() {
     setHamletFilter(draftHamlet)
     setLevelFilter(draftLevel)
     setTypeFilter(draftType)
-    setStatusFilter(draftStatus)
     setPage(1)
     setFilterModalOpen(false)
   }
@@ -228,7 +208,6 @@ export function SchoolsPage() {
     setHamletFilter('')
     setLevelFilter('')
     setTypeFilter('')
-    setStatusFilter('')
     setPage(1)
   }
 
@@ -241,7 +220,7 @@ export function SchoolsPage() {
     )
   }
 
-  const colSpan = (canDelete ? 1 : 0) + 7
+  const colSpan = (canDelete ? 1 : 0) + 5
 
   return (
     <div className="space-y-5">
@@ -258,7 +237,7 @@ export function SchoolsPage() {
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <div className="w-full sm:w-72">
               <Input
-                placeholder="Tìm mã trường, tên trường, hiệu trưởng..."
+                placeholder="Tìm mã trường, tên trường, địa chỉ..."
                 value={search}
                 leftIcon={
                   <svg
@@ -402,21 +381,6 @@ export function SchoolsPage() {
                 </button>
               </span>
             ) : null}
-            {statusFilter ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                Trạng thái: {statusFilter === 'true' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('')
-                    setPage(1)
-                  }}
-                  className="ml-0.5 cursor-pointer text-slate-400 hover:text-slate-700"
-                >
-                  ×
-                </button>
-              </span>
-            ) : null}
           </div>
         ) : null}
       </div>
@@ -449,8 +413,6 @@ export function SchoolsPage() {
                 <th className="px-4 py-3">Tên trường &amp; Địa chỉ</th>
                 <th className="px-4 py-3">Cấp học</th>
                 <th className="px-4 py-3">Loại hình</th>
-                <th className="px-4 py-3">Hiệu trưởng / Liên hệ</th>
-                <th className="px-4 py-3">Trạng thái</th>
                 <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
@@ -507,15 +469,6 @@ export function SchoolsPage() {
                     <td className="px-4 py-3">
                       <Badge color={s.school_type === 'public' ? 'blue' : 'orange'}>
                         {TYPE_LABELS[s.school_type]}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-[13px] text-slate-700">
-                      <p className="font-medium text-slate-800">{s.principal_name ?? '—'}</p>
-                      {s.phone ? <p className="text-slate-500">{s.phone}</p> : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge color={s.is_active ? 'emerald' : 'slate'} dot>
-                        {s.is_active ? 'Hoạt động' : 'Ngừng hoạt động'}
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -614,7 +567,7 @@ export function SchoolsPage() {
 
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Địa chỉ &amp; Liên hệ
+              Địa chỉ &amp; Ghi chú
             </p>
             <Select label="Đơn vị địa bàn" {...form.register('hamlet_id')}>
               <option value="">-- Chọn đơn vị địa bàn --</option>
@@ -632,41 +585,12 @@ export function SchoolsPage() {
               {...form.register('address_detail')}
             />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Input
-                label="Hiệu trưởng"
-                placeholder="Họ tên hiệu trưởng"
-                {...form.register('principal_name')}
-              />
-              <Input
-                label="Điện thoại"
-                placeholder="VD: 02963851001"
-                {...form.register('phone')}
-              />
-              <Input
-                label="Email"
-                type="email"
-                placeholder="truong@angiang.edu.vn"
-                error={form.formState.errors.email?.message}
-                {...form.register('email')}
-              />
-            </div>
-
             <Textarea
               label="Ghi chú"
               rows={2}
               placeholder="Thông tin chuẩn quốc gia, quy mô lớp học..."
               {...form.register('note')}
             />
-
-            <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm font-medium text-slate-700">
-              <input
-                type="checkbox"
-                className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                {...form.register('is_active')}
-              />
-              Đang hoạt động
-            </label>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
@@ -703,32 +627,15 @@ export function SchoolsPage() {
                 <Badge color={viewing.school_type === 'public' ? 'blue' : 'orange'}>
                   {TYPE_LABELS[viewing.school_type]}
                 </Badge>
-                <Badge color={viewing.is_active ? 'emerald' : 'slate'} dot>
-                  {viewing.is_active ? 'Hoạt động' : 'Ngừng hoạt động'}
-                </Badge>
               </div>
             </div>
 
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-xl border border-slate-200/80 bg-white p-4 sm:grid-cols-2">
-              <div>
+              <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-slate-500">Đơn vị địa bàn</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
                   {viewing.hamlet_name ?? '—'}
                 </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Hiệu trưởng</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">
-                  {viewing.principal_name ?? '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Số điện thoại</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">{viewing.phone ?? '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Email</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">{viewing.email ?? '—'}</dd>
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-slate-500">Địa chỉ</dt>
@@ -812,16 +719,6 @@ export function SchoolsPage() {
                 <option value="private">Tư thục</option>
               </Select>
             </div>
-
-            <Select
-              label="Trạng thái"
-              value={draftStatus}
-              onChange={(e) => setDraftStatus(e.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="true">Đang hoạt động</option>
-              <option value="false">Ngừng hoạt động</option>
-            </Select>
           </div>
 
           <div className="flex items-center justify-between gap-2 border-t border-slate-200 pt-4">
@@ -831,7 +728,6 @@ export function SchoolsPage() {
                 setDraftHamlet('')
                 setDraftLevel('')
                 setDraftType('')
-                setDraftStatus('')
               }}
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
             >
