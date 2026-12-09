@@ -195,6 +195,31 @@ CREATE TABLE IF NOT EXISTS relationship_types (
     is_active  boolean      NOT NULL DEFAULT true
 );
 
+CREATE TABLE IF NOT EXISTS schools (
+    id             uuid         PRIMARY KEY,
+    hamlet_id      uuid         REFERENCES hamlets (id),
+    code           varchar(50)  NOT NULL,
+    name           varchar(250) NOT NULL,
+    school_level   varchar(30)  NOT NULL CHECK (school_level IN ('preschool', 'primary', 'secondary', 'high_school', 'continuing')),
+    school_type    varchar(20)  NOT NULL DEFAULT 'public' CHECK (school_type IN ('public', 'private')),
+    address_detail varchar(300),
+    principal_name varchar(150),
+    phone          varchar(20),
+    email          varchar(150),
+    is_active      boolean      NOT NULL DEFAULT true,
+    note           text,
+    created_at     timestamptz  NOT NULL DEFAULT now(),
+    updated_at     timestamptz  NOT NULL DEFAULT now(),
+    created_by     uuid         REFERENCES users (id),
+    updated_by     uuid         REFERENCES users (id),
+    deleted_at     timestamptz
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_schools_code_active
+    ON schools (code) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_schools_hamlet_id ON schools (hamlet_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_schools_level ON schools (school_level) WHERE deleted_at IS NULL;
+
 -- -----------------------------------------------------------------------------
 -- C. DÂN CƯ - HỘ GIA ĐÌNH - CƯ TRÚ
 -- -----------------------------------------------------------------------------
@@ -354,6 +379,11 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
     ('019b0000-0001-7000-8000-000000000048', 'religions:update',           'religions',          'update',         'Cập nhật tôn giáo'),
     ('019b0000-0001-7000-8000-000000000050', 'religions:delete',           'religions',          'delete',         'Xoá tôn giáo'),
 
+    ('019b0000-0001-7000-8000-000000000055', 'schools:read',               'schools',            'read',           'Xem danh sách trường học trong tỉnh'),
+    ('019b0000-0001-7000-8000-000000000056', 'schools:create',             'schools',            'create',         'Thêm mới trường học'),
+    ('019b0000-0001-7000-8000-000000000057', 'schools:update',             'schools',            'update',         'Cập nhật thông tin trường học'),
+    ('019b0000-0001-7000-8000-000000000058', 'schools:delete',             'schools',            'delete',         'Xoá trường học'),
+
     ('019b0000-0001-7000-8000-000000000010', 'residents:read',             'residents',          'read',           'Xem thông tin nhân khẩu'),
     ('019b0000-0001-7000-8000-000000000029', 'residents:create',           'residents',          'create',         'Thêm mới nhân khẩu'),
     ('019b0000-0001-7000-8000-000000000030', 'residents:update',           'residents',          'update',         'Cập nhật thông tin nhân khẩu'),
@@ -383,7 +413,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'departments:read', 'users:read', 'roles:read', 'audit_logs:read',
-    'areas:read', 'ethnicities:read', 'religions:read',
+    'areas:read', 'ethnicities:read', 'religions:read', 'schools:read',
     'residents:read', 'households:read', 'population_changes:read', 'residences:read'
 ) WHERE r.code = 'leader'
 ON CONFLICT DO NOTHING;
@@ -392,6 +422,7 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'departments:read',
     'areas:read', 'ethnicities:read', 'religions:read',
+    'schools:read', 'schools:create', 'schools:update', 'schools:delete',
     'residents:read', 'residents:create', 'residents:update', 'residents:delete',
     'households:read', 'households:create', 'households:update', 'households:delete',
     'population_changes:read', 'population_changes:create', 'population_changes:update', 'population_changes:delete',

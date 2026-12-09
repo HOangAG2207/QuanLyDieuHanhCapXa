@@ -80,6 +80,21 @@ func (r *fakeCatalogRepo) DeleteReligion(_ context.Context, _ uuid.UUID) error  
 func (r *fakeCatalogRepo) ListRelationshipTypes(_ context.Context) ([]domain.CatalogItem, error) {
 	return nil, nil
 }
+func (r *fakeCatalogRepo) ListSchools(_ context.Context, _ domain.SchoolFilter) ([]domain.School, int64, error) {
+	return nil, 0, nil
+}
+func (r *fakeCatalogRepo) FindSchoolByID(_ context.Context, _ uuid.UUID) (domain.School, error) {
+	return domain.School{}, domain.ErrNotFound
+}
+func (r *fakeCatalogRepo) CreateSchool(_ context.Context, _ domain.School, _ uuid.UUID) error {
+	return nil
+}
+func (r *fakeCatalogRepo) UpdateSchool(_ context.Context, _ domain.School, _ uuid.UUID) error {
+	return nil
+}
+func (r *fakeCatalogRepo) SoftDeleteSchool(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ time.Time) error {
+	return nil
+}
 
 func TestCatalogService_HierarchyAndAreaScope(t *testing.T) {
 	repo := newFakeCatalogRepo()

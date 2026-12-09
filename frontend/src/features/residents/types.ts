@@ -20,6 +20,27 @@ export type CatalogItem = {
   is_active: boolean
 }
 
+export type SchoolLevel = 'preschool' | 'primary' | 'secondary' | 'high_school' | 'continuing'
+export type SchoolType = 'public' | 'private'
+
+export type School = {
+  id: string
+  hamlet_id?: string
+  hamlet_name?: string
+  code: string
+  name: string
+  school_level: SchoolLevel
+  school_type: SchoolType
+  address_detail?: string
+  principal_name?: string
+  phone?: string
+  email?: string
+  is_active: boolean
+  note?: string
+  created_at: string
+  updated_at: string
+}
+
 export type Gender = 'male' | 'female'
 export type ResidentStatus = 'active' | 'deceased' | 'moved_out'
 

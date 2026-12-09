@@ -34,6 +34,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   areas: 'Đơn vị địa bàn',
   ethnicities: 'Dân tộc',
   religions: 'Tôn giáo',
+  schools: 'Trường học',
   residents: 'Nhân khẩu',
   households: 'Hộ gia đình',
   population_changes: 'Khai sinh/tử',
@@ -53,7 +54,7 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   {
     id: 'catalogs',
     title: 'Danh mục chung',
-    resources: ['areas', 'ethnicities', 'religions'],
+    resources: ['areas', 'ethnicities', 'religions', 'schools'],
   },
   {
     id: 'population',

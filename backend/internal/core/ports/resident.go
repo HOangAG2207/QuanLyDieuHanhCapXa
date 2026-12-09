@@ -36,6 +36,12 @@ type CatalogRepository interface {
 	DeleteReligion(ctx context.Context, id uuid.UUID) error
 
 	ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error)
+
+	ListSchools(ctx context.Context, filter domain.SchoolFilter) ([]domain.School, int64, error)
+	FindSchoolByID(ctx context.Context, id uuid.UUID) (domain.School, error)
+	CreateSchool(ctx context.Context, school domain.School, actorID uuid.UUID) error
+	UpdateSchool(ctx context.Context, school domain.School, actorID uuid.UUID) error
+	SoftDeleteSchool(ctx context.Context, id uuid.UUID, actorID uuid.UUID, deletedAt time.Time) error
 }
 
 // CatalogService is the driving port for hamlets and reference catalogs.
@@ -57,6 +63,11 @@ type CatalogService interface {
 	DeleteReligion(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 
 	ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error)
+
+	ListSchools(ctx context.Context, filter domain.SchoolFilter) ([]domain.School, int64, error)
+	CreateSchool(ctx context.Context, input domain.SchoolInput, actorID uuid.UUID, ip string) (domain.School, error)
+	UpdateSchool(ctx context.Context, id uuid.UUID, input domain.SchoolInput, actorID uuid.UUID, ip string) (domain.School, error)
+	DeleteSchool(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 }
 
 // ResidentRepository is the driven port for resident persistence.

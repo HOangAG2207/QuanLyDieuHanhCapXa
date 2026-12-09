@@ -9,6 +9,7 @@ import type {
   PopulationChangeFormValues,
   ResidenceFormValues,
   ResidentFormValues,
+  SchoolFormValues,
 } from './schemas'
 import type {
   CatalogItem,
@@ -17,6 +18,7 @@ import type {
   PopulationChange,
   Residence,
   Resident,
+  School,
 } from './types'
 
 function buildQuery(params: Record<string, string | number | undefined>) {
@@ -597,6 +599,88 @@ export function useDeletePopulationChange() {
       void qc.invalidateQueries({ queryKey: ['population-changes'] })
       void qc.invalidateQueries({ queryKey: ['residents'] })
       void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
+    },
+  })
+}
+
+// ---- Schools ----
+
+export function useSchools(params: {
+  search?: string
+  hamletId?: string
+  schoolLevel?: string
+  schoolType?: string
+  isActive?: string
+  page: number
+  pageSize: number
+}) {
+  return useQuery({
+    queryKey: ['schools', params],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<School>>(
+        `/catalogs/schools${buildQuery({
+          search: params.search,
+          hamlet_id: params.hamletId,
+          school_level: params.schoolLevel,
+          school_type: params.schoolType,
+          is_active: params.isActive,
+          page: params.page,
+          page_size: params.pageSize,
+        })}`,
+      ),
+  })
+}
+
+function schoolPayload(values: SchoolFormValues) {
+  return {
+    hamlet_id: values.hamlet_id || null,
+    code: values.code,
+    name: values.name,
+    school_level: values.school_level,
+    school_type: values.school_type,
+    address_detail: values.address_detail || null,
+    principal_name: values.principal_name || null,
+    phone: values.phone || null,
+    email: values.email || null,
+    is_active: values.is_active,
+    note: values.note || null,
+  }
+}
+
+export function useCreateSchool() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: SchoolFormValues) =>
+      apiRequest<{ data: School }>('/catalogs/schools', {
+        method: 'POST',
+        body: JSON.stringify(schoolPayload(values)),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['schools'] })
+    },
+  })
+}
+
+export function useUpdateSchool() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: SchoolFormValues }) =>
+      apiRequest<{ data: School }>(`/catalogs/schools/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(schoolPayload(values)),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['schools'] })
+    },
+  })
+}
+
+export function useDeleteSchool() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/catalogs/schools/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['schools'] })
     },
   })
 }

@@ -25,6 +25,22 @@ export const catalogItemSchema = z.object({
 
 export type CatalogItemFormValues = z.infer<typeof catalogItemSchema>
 
+export const schoolSchema = z.object({
+  hamlet_id: z.string().optional(),
+  code: z.string().trim().min(1, 'Vui lòng nhập mã trường').max(50, 'Tối đa 50 ký tự'),
+  name: z.string().trim().min(2, 'Tên trường tối thiểu 2 ký tự').max(250, 'Tối đa 250 ký tự'),
+  school_level: z.enum(['preschool', 'primary', 'secondary', 'high_school', 'continuing']),
+  school_type: z.enum(['public', 'private']),
+  address_detail: z.string().trim().max(300, 'Tối đa 300 ký tự').optional(),
+  principal_name: z.string().trim().max(150, 'Tối đa 150 ký tự').optional(),
+  phone: z.string().trim().max(20, 'Tối đa 20 ký tự').optional(),
+  email: z.union([z.literal(''), z.email('Email không hợp lệ')]).optional(),
+  is_active: z.boolean(),
+  note: z.string().trim().max(1000, 'Tối đa 1000 ký tự').optional(),
+})
+
+export type SchoolFormValues = z.infer<typeof schoolSchema>
+
 export const residentSchema = z.object({
   hamlet_id: z.string().min(1, 'Vui lòng chọn đơn vị địa bàn quản lý'),
   personal_id: z

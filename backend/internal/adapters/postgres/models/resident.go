@@ -57,6 +57,30 @@ type RelationshipTypeModel struct {
 
 func (RelationshipTypeModel) TableName() string { return "relationship_types" }
 
+// SchoolModel maps to the schools table.
+type SchoolModel struct {
+	ID            uuid.UUID    `gorm:"type:uuid;primaryKey"`
+	HamletID      *uuid.UUID   `gorm:"column:hamlet_id"`
+	Hamlet        *HamletModel `gorm:"foreignKey:HamletID;references:ID"`
+	Code          string       `gorm:"column:code"`
+	Name          string       `gorm:"column:name"`
+	SchoolLevel   string       `gorm:"column:school_level"`
+	SchoolType    string       `gorm:"column:school_type"`
+	AddressDetail *string      `gorm:"column:address_detail"`
+	PrincipalName *string      `gorm:"column:principal_name"`
+	Phone         *string      `gorm:"column:phone"`
+	Email         *string      `gorm:"column:email"`
+	IsActive      bool         `gorm:"column:is_active"`
+	Note          *string      `gorm:"column:note"`
+	CreatedAt     time.Time    `gorm:"column:created_at"`
+	UpdatedAt     time.Time    `gorm:"column:updated_at"`
+	CreatedBy     *uuid.UUID   `gorm:"column:created_by"`
+	UpdatedBy     *uuid.UUID   `gorm:"column:updated_by"`
+	DeletedAt     *time.Time   `gorm:"column:deleted_at"`
+}
+
+func (SchoolModel) TableName() string { return "schools" }
+
 // ResidentModel maps to the residents table.
 type ResidentModel struct {
 	ID          uuid.UUID       `gorm:"type:uuid;primaryKey"`
