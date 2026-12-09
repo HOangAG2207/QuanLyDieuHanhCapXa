@@ -123,51 +123,18 @@ func (r *populationChangeRepository) Create(ctx context.Context, ch domain.Popul
 	})
 }
 
-// applyMoveOut marks the resident moved out, cancels active residence registrations and ends
-// their household membership. Moving out the head of a household that still has other members
-// is rejected: the household needs a new head first.
+// applyMoveOut marks the resident moved out and releases their residences and household
+// membership.
 func applyMoveOut(tx *gorm.DB, ch domain.PopulationChange, actorID uuid.UUID) error {
-	var headed []models.HouseholdModel
-	if err := tx.Where("head_resident_id = ? AND deleted_at IS NULL", ch.ResidentID).Find(&headed).Error; err != nil {
-		return mapDBError(err)
-	}
-	for _, hh := range headed {
-		var others int64
-		if err := tx.Model(&models.HouseholdMemberModel{}).
-			Where("household_id = ? AND resident_id <> ? AND is_current = true", hh.ID, ch.ResidentID).
-			Count(&others).Error; err != nil {
-			return mapDBError(err)
-		}
-		if others > 0 {
-			return domain.Conflict("Nhân khẩu đang là chủ hộ có thành viên khác. Hãy đổi chủ hộ trước khi ghi nhận chuyển đi")
-		}
-		// The head was the only member: the household is dissolved.
-		if err := tx.Model(&models.HouseholdModel{}).Where("id = ?", hh.ID).
-			Updates(map[string]any{"head_resident_id": nil, "status": domain.HouseholdStatusDissolved,
-				"updated_at": ch.CreatedAt, "updated_by": actorID}).Error; err != nil {
-			return mapDBError(err)
-		}
-	}
-
-	if err := tx.Model(&models.ResidentModel{}).
-		Where("id = ? AND deleted_at IS NULL", ch.ResidentID).
-		Updates(map[string]any{"status": domain.ResidentStatusMovedOut, "updated_at": ch.CreatedAt, "updated_by": actorID}).Error; err != nil {
-		return mapDBError(err)
-	}
-	if err := tx.Model(&models.ResidenceModel{}).
-		Where("resident_id = ? AND status = ? AND deleted_at IS NULL", ch.ResidentID, domain.ResidenceStatusActive).
-		Updates(map[string]any{
-			"status":     domain.ResidenceStatusCancelled,
-			"end_date":   ch.EffectiveDate,
-			"reason":     "Xoá đăng ký cư trú do chuyển đi",
-			"updated_at": ch.CreatedAt,
-			"updated_by": actorID,
-		}).Error; err != nil {
-		return mapDBError(err)
-	}
-	return mapDBError(tx.Model(&models.HouseholdMemberModel{}).
-		Where("resident_id = ? AND is_current = true", ch.ResidentID).
-		Updates(map[string]any{"is_current": false, "left_at": ch.EffectiveDate, "updated_at": ch.CreatedAt, "updated_by": actorID}).Error)
+	return releaseResident(tx, residentRelease{
+		ResidentID:    ch.ResidentID,
+		Status:        domain.ResidentStatusMovedOut,
+		Date:          ch.EffectiveDate,
+		ResidenceNote: "Xoá đăng ký cư trú do chuyển đi",
+		HeadConflict:  "Nhân khẩu đang là chủ hộ có thành viên khác. Hãy đổi chủ hộ trước khi ghi nhận chuyển đi",
+		At:            ch.CreatedAt,
+		ActorID:       actorID,
+	})
 }
 
 func (r *populationChangeRepository) Update(ctx context.Context, ch domain.PopulationChange) error {

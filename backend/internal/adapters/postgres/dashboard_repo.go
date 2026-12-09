@@ -71,21 +71,19 @@ func (r *dashboardRepository) GetStats(ctx context.Context) (domain.DashboardSta
 		return stats, fmt.Errorf("count expiring temporary residences: %w", err)
 	}
 
-	// Until the Tư pháp – Hộ tịch module provides registration records, births are residents
-	// born in the current year and deaths are residents marked deceased.
-	if err := applyScope(
-		db.Table("residents").
-			Where("deleted_at IS NULL AND date_of_birth >= date_trunc('year', CURRENT_DATE)"),
-		"hamlet_id",
-	).Count(&stats.BirthRecords).Error; err != nil {
-		return stats, fmt.Errorf("count births this year: %w", err)
+	// Khai sinh / khai tử registered in the civil status book this year.
+	countCivil := func(regType string, dst *int64) error {
+		return applyScope(
+			db.Table("civil_registrations").
+				Where("deleted_at IS NULL AND registration_type = ? AND registered_date >= date_trunc('year', CURRENT_DATE)", regType),
+			"hamlet_id",
+		).Count(dst).Error
 	}
-	if err := applyScope(
-		db.Table("residents").
-			Where("deleted_at IS NULL AND status = ?", domain.ResidentStatusDeceased),
-		"hamlet_id",
-	).Count(&stats.DeathRecords).Error; err != nil {
-		return stats, fmt.Errorf("count deceased residents: %w", err)
+	if err := countCivil(domain.CivilTypeBirth, &stats.BirthRecords); err != nil {
+		return stats, fmt.Errorf("count birth registrations: %w", err)
+	}
+	if err := countCivil(domain.CivilTypeDeath, &stats.DeathRecords); err != nil {
+		return stats, fmt.Errorf("count death registrations: %w", err)
 	}
 
 	return stats, nil

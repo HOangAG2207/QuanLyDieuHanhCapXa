@@ -22,6 +22,8 @@ func dateUTC(y, m, d int) time.Time {
 
 func resetDemoResidentTables(ctx context.Context, logger *slog.Logger, db *gorm.DB) error {
 	tables := []string{
+		"civil_registration_parties",
+		"civil_registrations",
 		"resident_welfares",
 		"population_changes",
 		"residences",
@@ -536,12 +538,14 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		return fmt.Errorf("close membership of moved-out resident: %w", err)
 	}
 
-	// 10. Social welfare entitlements and population changes. Birth/death records belong to
-	// the Tư pháp – Hộ tịch module and are seeded there.
+	// 10. Social welfare entitlements, population changes and the civil status book.
 	if err := seedDemoWelfares(ctx, db, resIDs, now, actorID); err != nil {
 		return err
 	}
 	if err := seedDemoChanges(ctx, db, resIDs, hhIDs, today, now, actorID); err != nil {
+		return err
+	}
+	if err := seedDemoCivil(ctx, db, resIDs, today, now, actorID); err != nil {
 		return err
 	}
 

@@ -1,9 +1,10 @@
 -- =============================================================================
 -- Hệ thống quản lý điều hành cấp xã - Schema giai đoạn 1 (PostgreSQL 17)
--- Gồm 24 bảng:
+-- Gồm 26 bảng:
 --   A. Tổ chức, Người dùng & Phân quyền (10 bảng, gồm system_settings, user_hamlets)
 --   B. Danh mục dùng chung (7 bảng, gồm hamlets đa cấp và trường học)
 --   C. Cư dân - Hộ gia đình - Cư trú - Biến động (7 bảng, gồm welfare_types, resident_welfares)
+--   E. Tư pháp - Hộ tịch (2 bảng: civil_registrations, civil_registration_parties)
 -- Script idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING), an toàn khi chạy lại.
 -- =============================================================================
 
@@ -425,6 +426,63 @@ CREATE INDEX IF NOT EXISTS idx_population_changes_resident_id ON population_chan
 CREATE INDEX IF NOT EXISTS idx_population_changes_effective_date ON population_changes (effective_date DESC);
 
 -- -----------------------------------------------------------------------------
+-- E. TƯ PHÁP - HỘ TỊCH
+-- -----------------------------------------------------------------------------
+-- Sổ hộ tịch: khai sinh, khai tử, kết hôn, xác nhận tình trạng hôn nhân,
+-- nhận cha mẹ con, giám hộ, thay đổi / cải chính / bổ sung hộ tịch.
+-- Thông tin riêng theo từng loại lưu trong details (JSONB).
+CREATE TABLE IF NOT EXISTS civil_registrations (
+    id                uuid         PRIMARY KEY,
+    registration_type varchar(30)  NOT NULL CHECK (registration_type IN (
+                          'birth', 'death', 'marriage', 'marital_status',
+                          'parent_child', 'guardianship', 'civil_status_change')),
+    registration_no   varchar(50)  NOT NULL,  -- số đăng ký
+    book_no           varchar(50),            -- quyển số
+    registered_date   date         NOT NULL,
+    hamlet_id         uuid         REFERENCES hamlets (id), -- đơn vị địa bàn (phạm vi quản lý)
+    signer_name       varchar(150),
+    signer_position   varchar(150),
+    note              text,
+    details           jsonb        NOT NULL DEFAULT '{}'::jsonb,
+    created_at        timestamptz  NOT NULL DEFAULT now(),
+    updated_at        timestamptz  NOT NULL DEFAULT now(),
+    created_by        uuid,
+    updated_by        uuid,
+    deleted_at        timestamptz
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_civil_registrations_no_active
+    ON civil_registrations (registration_type, registration_no)
+    WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_civil_registrations_type_date ON civil_registrations (registration_type, registered_date DESC);
+CREATE INDEX IF NOT EXISTS idx_civil_registrations_hamlet_id ON civil_registrations (hamlet_id);
+
+-- Người liên quan trong một việc hộ tịch (mỗi vai trò tối đa 1 người).
+-- Thông tin cá nhân là bản ghi tại thời điểm đăng ký; resident_id liên kết nhân khẩu nếu có.
+CREATE TABLE IF NOT EXISTS civil_registration_parties (
+    id               uuid         PRIMARY KEY,
+    registration_id  uuid         NOT NULL REFERENCES civil_registrations (id) ON DELETE CASCADE,
+    role             varchar(20)  NOT NULL CHECK (role IN (
+                         'child', 'father', 'mother', 'declarant', 'deceased', 'husband', 'wife',
+                         'requester', 'parent', 'guardian', 'ward', 'subject')),
+    resident_id      uuid         REFERENCES residents (id),
+    full_name        varchar(150) NOT NULL,
+    date_of_birth    date,
+    gender           varchar(10)  CHECK (gender IN ('male', 'female')),
+    personal_id      varchar(12)  CHECK (personal_id IS NULL OR personal_id ~ '^[0-9]{12}$'),
+    ethnicity_id     uuid         REFERENCES ethnicities (id),
+    nationality      varchar(100),
+    address          varchar(300),
+    relationship     varchar(100), -- quan hệ với người được đăng ký
+    previous_status  varchar(20),  -- trạng thái trước khi đăng ký, dùng để hoàn tác khi xoá
+    created_resident boolean      NOT NULL DEFAULT false, -- nhân khẩu được tạo từ khai sinh
+    sort_order       smallint     NOT NULL DEFAULT 0,
+    CONSTRAINT uq_civil_party_role UNIQUE (registration_id, role)
+);
+
+CREATE INDEX IF NOT EXISTS idx_civil_parties_resident_id ON civil_registration_parties (resident_id);
+
+-- -----------------------------------------------------------------------------
 -- D. DỮ LIỆU KHỞI TẠO (SEED CƠ BẢN)
 -- -----------------------------------------------------------------------------
 
@@ -501,6 +559,11 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
     ('019b0000-0001-7000-8000-000000000069', 'welfare_types:update',       'welfare_types',      'update',         'Cập nhật diện an sinh xã hội'),
     ('019b0000-0001-7000-8000-000000000070', 'welfare_types:delete',       'welfare_types',      'delete',         'Xoá diện an sinh xã hội'),
 
+    ('019b0000-0001-7000-8000-000000000071', 'civil_registrations:read',   'civil_registrations', 'read',           'Xem sổ hộ tịch (khai sinh, khai tử, kết hôn, ...)'),
+    ('019b0000-0001-7000-8000-000000000072', 'civil_registrations:create', 'civil_registrations', 'create',         'Đăng ký hộ tịch mới'),
+    ('019b0000-0001-7000-8000-000000000073', 'civil_registrations:update', 'civil_registrations', 'update',         'Cập nhật thông tin đăng ký hộ tịch'),
+    ('019b0000-0001-7000-8000-000000000074', 'civil_registrations:delete', 'civil_registrations', 'delete',         'Xoá đăng ký hộ tịch'),
+
     ('019b0000-0001-7000-8000-000000000014', 'residences:read',            'residences',         'read',           'Xem đăng ký thường trú / tạm trú / tạm vắng'),
     ('019b0000-0001-7000-8000-000000000035', 'residences:create',          'residences',         'create',         'Đăng ký mới thường trú / tạm trú / tạm vắng'),
     ('019b0000-0001-7000-8000-000000000036', 'residences:update',          'residences',         'update',         'Cập nhật thông tin cư trú'),
@@ -518,7 +581,8 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'areas:read', 'ethnicities:read', 'religions:read',
     'schools:read', 'school_levels:read', 'school_types:read',
     'welfare_types:read',
-    'residents:read', 'households:read', 'population_changes:read', 'residences:read'
+    'residents:read', 'households:read', 'population_changes:read', 'residences:read',
+    'civil_registrations:read'
 ) WHERE r.code = 'leader'
 ON CONFLICT DO NOTHING;
 
@@ -531,7 +595,8 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'residents:read', 'residents:create', 'residents:update', 'residents:delete',
     'households:read', 'households:create', 'households:update', 'households:delete',
     'population_changes:read', 'population_changes:create', 'population_changes:update', 'population_changes:delete',
-    'residences:read', 'residences:create', 'residences:update', 'residences:delete'
+    'residences:read', 'residences:create', 'residences:update', 'residences:delete',
+    'civil_registrations:read', 'civil_registrations:create', 'civil_registrations:update', 'civil_registrations:delete'
 ) WHERE r.code = 'officer'
 ON CONFLICT DO NOTHING;
 

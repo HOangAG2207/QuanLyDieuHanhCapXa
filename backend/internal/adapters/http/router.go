@@ -25,6 +25,7 @@ type Handlers struct {
 	Households    *handlers.HouseholdHandler
 	Residences    *handlers.ResidenceHandler
 	Changes       *handlers.PopulationChangeHandler
+	Civil         *handlers.CivilRegistrationHandler
 	Dashboard     *handlers.DashboardHandler
 	Settings      *handlers.SettingsHandler
 	Events        *handlers.EventHandler
@@ -164,6 +165,15 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			changes.POST("", middleware.RequirePermission("population_changes:create"), h.Changes.Create)
 			changes.PUT("/:id", middleware.RequirePermission("population_changes:update"), h.Changes.Update)
 			changes.DELETE("/:id", middleware.RequirePermission("population_changes:delete"), h.Changes.Delete)
+		}
+
+		civil := protected.Group("/civil-registrations")
+		{
+			civil.GET("", middleware.RequirePermission("civil_registrations:read"), h.Civil.List)
+			civil.GET("/:id", middleware.RequirePermission("civil_registrations:read"), h.Civil.Get)
+			civil.POST("", middleware.RequirePermission("civil_registrations:create"), h.Civil.Create)
+			civil.PUT("/:id", middleware.RequirePermission("civil_registrations:update"), h.Civil.Update)
+			civil.DELETE("/:id", middleware.RequirePermission("civil_registrations:delete"), h.Civil.Delete)
 		}
 
 		protected.GET("/dashboard/stats", h.Dashboard.Stats)
