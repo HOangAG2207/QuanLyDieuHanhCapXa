@@ -4,10 +4,9 @@ import { useAuthStore } from '../../../stores/authStore'
 import { useDashboardStats } from '../../system/api'
 import { HouseholdTab } from '../components/HouseholdTab'
 import { PopulationChangeTab } from '../components/PopulationChangeTab'
-import { ResidenceTab } from '../components/ResidenceTab'
 import { ResidentTab } from '../components/ResidentTab'
 
-type TabKey = 'residents' | 'households' | 'residences' | 'changes'
+type TabKey = 'residents' | 'households' | 'changes'
 
 export function ResidentsPage() {
   const user = useAuthStore((s) => s.user)
@@ -15,7 +14,6 @@ export function ResidentsPage() {
   const managedHamlets = user?.managed_hamlets ?? []
   const canReadResidents = useAuthStore((s) => s.hasPermission('residents:read'))
   const canReadHouseholds = useAuthStore((s) => s.hasPermission('households:read'))
-  const canReadResidences = useAuthStore((s) => s.hasPermission('residences:read'))
 
   const { data: stats } = useDashboardStats()
 
@@ -73,30 +71,6 @@ export function ResidentsPage() {
       ),
     },
     {
-      key: 'residences',
-      label: 'Cư trú',
-      visible: canReadResidences,
-      count: stats
-        ? stats.permanent_residences + stats.temporary_residences + stats.temporary_absences
-        : undefined,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <rect width="18" height="14" x="3" y="5" rx="2" />
-          <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
-        </svg>
-      ),
-    },
-    {
       key: 'changes',
       label: 'Biến động',
       visible: canReadResidents,
@@ -126,10 +100,10 @@ export function ResidentsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Dân cư – Hộ gia đình – Cư trú</h2>
+          <h2 className="text-xl font-bold text-slate-900">Quản lý nhân khẩu</h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            Quản lý nhân khẩu, hộ gia đình, đăng ký thường trú/tạm trú/tạm vắng, biến động và đơn vị
-            địa bàn 3 cấp.
+            Quản lý thông tin nhân khẩu, hộ gia đình và biến động dân cư theo đơn vị địa bàn quản
+            lý.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -308,7 +282,6 @@ export function ResidentsPage() {
 
       {tab === 'residents' && canReadResidents ? <ResidentTab /> : null}
       {tab === 'households' && canReadHouseholds ? <HouseholdTab /> : null}
-      {tab === 'residences' && canReadResidences ? <ResidenceTab /> : null}
       {tab === 'changes' && canReadResidents ? <PopulationChangeTab /> : null}
     </div>
   )

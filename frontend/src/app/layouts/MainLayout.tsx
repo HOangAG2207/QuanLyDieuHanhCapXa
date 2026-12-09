@@ -81,7 +81,7 @@ const navGroups: NavGroup[] = [
     items: [
       {
         to: '/residents',
-        label: 'Dân cư - Hộ gia đình',
+        label: 'Nhân khẩu',
         permission: 'residents:read',
         icon: (
           <svg
@@ -98,6 +98,26 @@ const navGroups: NavGroup[] = [
             <circle cx="9" cy="7" r="4" />
             <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        ),
+      },
+      {
+        to: '/residences',
+        label: 'Cư trú',
+        permission: 'residences:read',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <rect width="18" height="14" x="3" y="5" rx="2" />
+            <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
           </svg>
         ),
       },
