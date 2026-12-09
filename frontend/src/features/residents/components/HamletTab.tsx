@@ -258,7 +258,7 @@ export function HamletTab() {
                 <option value="">Tất cả đơn vị cấp trên</option>
                 {parentFilterOptions.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.name} (Cấp {u.level}){u.is_active ? '' : ' !'}
+                    {u.name} (Cấp {u.level})
                   </option>
                 ))}
               </Select>
@@ -492,7 +492,7 @@ export function HamletTab() {
                 <option value="">-- Chọn đơn vị cấp trên --</option>
                 {eligibleParents.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({p.code}){p.is_active ? '' : ' !'}
+                    {p.name} ({p.code})
                   </option>
                 ))}
               </Select>

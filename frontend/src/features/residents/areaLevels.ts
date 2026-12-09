@@ -126,14 +126,13 @@ export function buildHamletTreeList(items: Hamlet[]): TreeHamletNode[] {
   return result
 }
 
-export function formatHamletDisplayName(name: string, isActive?: boolean): string {
-  return isActive === false ? `${name} !` : name
+export function formatHamletDisplayName(name: string, _isActive?: boolean): string {
+  return name
 }
 
 export function formatHamletOptionLabel(h: Hamlet, depth: number): string {
   const indent = depth > 0 ? `${'— '.repeat(depth)}` : ''
-  const suffix = h.is_active ? '' : ' !'
-  return `${indent}${h.name} (Cấp ${h.level})${suffix}`
+  return `${indent}${h.name} (Cấp ${h.level})`
 }
 
 /**
