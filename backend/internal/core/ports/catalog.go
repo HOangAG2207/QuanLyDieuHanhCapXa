@@ -43,7 +43,11 @@ type CatalogRepository interface {
 	UpdateReligion(ctx context.Context, item domain.CatalogItem) error
 	DeleteReligion(ctx context.Context, id uuid.UUID) error
 
-	ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error)
+	ListRelationshipTypes(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	FindRelationshipTypeByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error)
+	CreateRelationshipType(ctx context.Context, item domain.CatalogItem) error
+	UpdateRelationshipType(ctx context.Context, item domain.CatalogItem) error
+	DeleteRelationshipType(ctx context.Context, id uuid.UUID) error
 
 	ListWelfareTypes(ctx context.Context, includeInactive bool) ([]domain.WelfareType, error)
 	CreateWelfareType(ctx context.Context, item domain.WelfareType) error
@@ -87,7 +91,10 @@ type CatalogService interface {
 	UpdateReligion(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
 	DeleteReligion(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 
-	ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error)
+	ListRelationshipTypes(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	CreateRelationshipType(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	UpdateRelationshipType(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	DeleteRelationshipType(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 
 	ListWelfareTypes(ctx context.Context, includeInactive bool) ([]domain.WelfareType, error)
 	CreateWelfareType(ctx context.Context, input domain.WelfareTypeInput, actorID uuid.UUID, ip string) (domain.WelfareType, error)

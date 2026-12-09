@@ -9,6 +9,7 @@ import { PopulationChangePage } from '../features/population/pages/PopulationCha
 import { ResidencePage } from '../features/population/pages/ResidencePage'
 import { ResidentDetailPage } from '../features/population/pages/ResidentDetailPage'
 import { ResidentListPage } from '../features/population/pages/ResidentListPage'
+import { RelationshipTypePage } from '../features/population/pages/RelationshipTypePage'
 import { WelfareTypePage } from '../features/population/pages/WelfareTypePage'
 import { SchoolsPage } from '../features/residents/pages/SchoolsPage'
 import { SimpleCatalogPage } from '../features/residents/pages/SimpleCatalogPage'
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
           { path: 'catalogs/religions', element: <SimpleCatalogPage kind="religions" /> },
           { path: 'catalogs/schools', element: <SchoolsPage /> },
           { path: 'catalogs/welfare-types', element: <WelfareTypePage /> },
+          { path: 'catalogs/relationship-types', element: <RelationshipTypePage /> },
           { path: 'users', element: <OrgManagementPage /> },
           { path: 'audit-logs', element: <AuditLogsPage /> },
           { path: 'settings', element: <SettingsPage /> },

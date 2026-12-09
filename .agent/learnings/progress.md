@@ -165,6 +165,7 @@
   - Chưa làm: kiểm thử thao tác trên trình duyệt (chờ người dùng); smoke-test ghi/xoá danh mục an sinh qua API bị chặn vì đụng dữ liệu seed, nên chỉ kiểm tra GET.
 - **2026-12-09** - Vai trò: chỉ superAdmin không xoá được; leader, officer và vai trò tuỳ biến xoá được (D-026). Backend `role_service.go` và test, frontend `RoleTab.tsx`.
 - **2026-12-09** - Giao diện: bỏ lọc trạng thái chọn sẵn ("đang hoạt động") ở Nhân khẩu, Hộ gia đình, Cư trú; mở trang là hiện tất cả. Đổi toàn bộ chữ "đơn vị địa bàn" thành "đơn vị hành chính" (frontend, thông báo lỗi backend, comment init.sql).
+- **2026-12-09** - Tách "Quan hệ với chủ hộ" thành mục riêng trong Danh mục chung (D-027): trang `/catalogs/relationship-types` (thêm/sửa/xoá/ngừng dùng, thứ tự), quyền `relationship_types:read/create/update/delete` (seed init.sql + đã thêm vào DB local, leader/officer có quyền xem). Backend: `relationship_type_{repo,service,handler}.go`, test `TestCatalogService_SystemRelationshipTypesAreProtected`. Kiểm tra: go vet/test, tsc, lint, build pass; route mới đã đăng ký. Chưa smoke-test CRUD qua API vì token dev đã hết hạn — cần kiểm tra trên trình duyệt.
 
 ## Đang làm
 - Không có. Đã xong cả 5 bước làm lại Cư dân – Hộ gia đình và Tư pháp – Hộ tịch.

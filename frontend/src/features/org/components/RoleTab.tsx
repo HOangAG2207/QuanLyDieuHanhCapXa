@@ -42,6 +42,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   population_changes: 'Biến động dân cư',
   civil_registrations: 'Đăng ký hộ tịch',
   welfare_types: 'Diện an sinh xã hội',
+  relationship_types: 'Quan hệ với chủ hộ',
   residences: 'Cư trú',
   users: 'Người dùng',
   roles: 'Vai trò & Phân quyền',
@@ -63,7 +64,7 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   {
     id: 'catalogs',
     title: 'Danh mục chung',
-    resources: ['areas', 'ethnicities', 'religions', 'schools', 'school_levels', 'school_types', 'welfare_types'],
+    resources: ['areas', 'ethnicities', 'religions', 'schools', 'school_levels', 'school_types', 'welfare_types', 'relationship_types'],
   },
   {
     id: 'population',

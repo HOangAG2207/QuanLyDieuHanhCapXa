@@ -23,6 +23,7 @@ const RESOURCE_QUERY_KEYS: Record<string, ReadonlyArray<readonly string[]>> = {
   population_changes: [['population-changes'], ['residents'], ['households'], ['residences'], ['system', 'dashboard-stats']],
   civil_registrations: [['civil-registrations'], ['residents'], ['households'], ['residences'], ['system', 'dashboard-stats']],
   welfare_types: [['catalogs', 'welfare-types']],
+  relationship_types: [['catalogs', 'relationship-types'], ['households'], ['residents']],
   settings: [['system', 'public-settings']],
 }
 

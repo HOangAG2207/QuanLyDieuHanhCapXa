@@ -301,3 +301,9 @@ export type PopulationChangePayload = {
 }
 
 export type CatalogOption = { id: string; code: string; name: string; is_active: boolean }
+
+/** Quan hệ với chủ hộ. sort_order is omitted by the API when it is 0. */
+export type RelationshipType = CatalogOption & { sort_order?: number }
+
+/** Codes the household rules rely on: they cannot be deleted, re-coded or deactivated. */
+export const SYSTEM_RELATIONSHIP_CODES = ['head', 'other']

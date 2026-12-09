@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { apiRequest } from '../../lib/apiClient'
 import type { PaginatedResponse } from '../org/types'
 import type {
-  CatalogOption,
+  RelationshipType,
   Household,
   HouseholdPayload,
   PopulationChange,
@@ -92,12 +92,43 @@ export function useDeleteWelfareType() {
   })
 }
 
-export function useRelationshipTypes() {
+export function useRelationshipTypes(includeInactive = false) {
   return useQuery({
-    queryKey: ['catalogs', 'relationship-types'],
+    queryKey: ['catalogs', 'relationship-types', { includeInactive }],
     queryFn: async () =>
-      (await apiRequest<{ data: CatalogOption[] }>('/catalogs/relationship-types')).data,
+      (
+        await apiRequest<{ data: RelationshipType[] }>(
+          `/catalogs/relationship-types${includeInactive ? '?include_inactive=true' : ''}`,
+        )
+      ).data,
     staleTime: 10 * 60_000,
+  })
+}
+
+export type RelationshipTypePayload = { code: string; name: string; sort_order: number; is_active: boolean }
+
+/** Catalog changes also refresh household and resident views that show the relationship name. */
+export function useSaveRelationshipType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: RelationshipTypePayload }) =>
+      apiRequest<{ data: RelationshipType }>(
+        id ? `/catalogs/relationship-types/${id}` : '/catalogs/relationship-types',
+        { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'relationship-types'] })
+      void qc.invalidateQueries({ queryKey: ['households'] })
+      void qc.invalidateQueries({ queryKey: ['residents'] })
+    },
+  })
+}
+
+export function useDeleteRelationshipType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/catalogs/relationship-types/${id}`, { method: 'DELETE' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['catalogs', 'relationship-types'] }),
   })
 }
 

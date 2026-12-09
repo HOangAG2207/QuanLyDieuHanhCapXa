@@ -161,3 +161,9 @@ Mẫu:
   - superAdmin vẫn không sửa được (như cũ).
   - Frontend (RoleTab) cho chọn và xoá mọi vai trò trừ superAdmin. Hộp xác nhận xoá cảnh báo rằng các tài khoản đang được gán vai trò sẽ mất quyền.
 - **Hệ quả:** xoá vai trò là xoá cứng, kéo theo xoá `user_roles` và `role_permissions` (ON DELETE CASCADE). Nếu chạy lại `init.sql`, leader và officer sẽ được tạo lại cùng quyền mặc định.
+
+## D-027: "Quan hệ với chủ hộ" là danh mục chung quản lý được  (2026-12-09)
+- Bảng `relationship_types` có CRUD riêng, quyền `relationship_types:*`, menu trong Danh mục chung.
+- Mã `head` (chủ hộ) và `other` (gán khi đổi chủ hộ) là quan hệ hệ thống: không xoá, không đổi mã, không ngừng dùng; chỉ đổi tên/thứ tự.
+- Quan hệ đã gán cho thành viên hộ (kể cả lịch sử) không xoá được, chỉ ngừng sử dụng.
+- API GET vẫn mở cho `households:read`/`residents:read` để form thêm thành viên dùng được; bỏ `areas:read` vì không cần.

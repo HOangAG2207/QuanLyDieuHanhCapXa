@@ -23,6 +23,7 @@ const (
 const (
 	RelationshipHead  = "head"
 	RelationshipChild = "child"
+	RelationshipOther = "other"
 )
 
 // IsValidHouseholdStatus reports whether st is a supported household status.

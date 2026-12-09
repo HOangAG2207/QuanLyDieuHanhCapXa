@@ -258,24 +258,6 @@ func (r *catalogRepository) DeleteReligion(ctx context.Context, id uuid.UUID) er
 	return nil
 }
 
-func (r *catalogRepository) ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error) {
-	var rows []models.RelationshipTypeModel
-	if err := r.db.WithContext(ctx).Where("is_active = true").Order("sort_order ASC, name ASC").Find(&rows).Error; err != nil {
-		return nil, fmt.Errorf("list relationship types: %w", err)
-	}
-	out := make([]domain.CatalogItem, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, domain.CatalogItem{
-			ID:        row.ID,
-			Code:      row.Code,
-			Name:      row.Name,
-			SortOrder: row.SortOrder,
-			IsActive:  row.IsActive,
-		})
-	}
-	return out, nil
-}
-
 func toDomainHamlet(m models.HamletModel) domain.Hamlet {
 	var parentName *string
 	if m.Parent != nil {

@@ -326,17 +326,3 @@ func (h *CatalogHandler) DeleteReligion(c *gin.Context) {
 	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "religions"})
 	response.OK(c, gin.H{"message": "Xoá tôn giáo thành công"})
 }
-
-func (h *CatalogHandler) ListRelationshipTypes(c *gin.Context) {
-	items, err := h.svc.ListRelationshipTypes(c.Request.Context())
-	if err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
-		return
-	}
-	out := make([]dto.CatalogItemResponse, 0, len(items))
-	for _, it := range items {
-		out = append(out, dto.ToCatalogItemResponse(it))
-	}
-	response.OK(c, out)
-}

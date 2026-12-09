@@ -358,7 +358,3 @@ func (s *catalogService) DeleteReligion(ctx context.Context, id uuid.UUID, actor
 	})
 	return nil
 }
-
-func (s *catalogService) ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error) {
-	return s.repo.ListRelationshipTypes(ctx)
-}

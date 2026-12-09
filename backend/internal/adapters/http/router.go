@@ -120,7 +120,10 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			catalogs.PUT("/school-types/:id", middleware.RequirePermission("school_types:update"), h.Catalogs.UpdateSchoolType)
 			catalogs.DELETE("/school-types/:id", middleware.RequirePermission("school_types:delete"), h.Catalogs.DeleteSchoolType)
 
-			catalogs.GET("/relationship-types", middleware.RequireAnyPermission("households:read", "residents:read", "areas:read"), h.Catalogs.ListRelationshipTypes)
+			catalogs.GET("/relationship-types", middleware.RequireAnyPermission("relationship_types:read", "households:read", "residents:read"), h.Catalogs.ListRelationshipTypes)
+			catalogs.POST("/relationship-types", middleware.RequirePermission("relationship_types:create"), h.Catalogs.CreateRelationshipType)
+			catalogs.PUT("/relationship-types/:id", middleware.RequirePermission("relationship_types:update"), h.Catalogs.UpdateRelationshipType)
+			catalogs.DELETE("/relationship-types/:id", middleware.RequirePermission("relationship_types:delete"), h.Catalogs.DeleteRelationshipType)
 
 			catalogs.GET("/welfare-types", middleware.RequireAnyPermission("welfare_types:read", "residents:read"), h.Catalogs.ListWelfareTypes)
 			catalogs.POST("/welfare-types", middleware.RequirePermission("welfare_types:create"), h.Catalogs.CreateWelfareType)

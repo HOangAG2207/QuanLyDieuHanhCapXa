@@ -248,7 +248,7 @@ func (r *householdRepository) switchHead(tx *gorm.DB, h domain.Household, previo
 		}
 	}
 	if previousHeadID != nil {
-		otherRel, err := relationshipIDByCode(tx, "other")
+		otherRel, err := relationshipIDByCode(tx, domain.RelationshipOther)
 		if err != nil {
 			return err
 		}

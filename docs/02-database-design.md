@@ -119,7 +119,7 @@ erDiagram
 - `ethnicities` (Dân tộc): `id`, `code` (UNIQUE), `name`, `is_active`.
 - `religions` (Tôn giáo): `id`, `code` (UNIQUE), `name`, `is_active`.
 - `welfare_types` (Diện an sinh xã hội): `id`, `code` (UNIQUE), `name`, `has_level` (cần ghi mức độ, vd khuyết tật nặng / đặc biệt nặng), `sort_order`, `is_active`. Diện đã được dùng chỉ được ngừng sử dụng, không xoá.
-- `relationship_types` (Quan hệ với chủ hộ): `id`, `code` (UNIQUE, vd `head`, `spouse`, `child`, `parent`...), `name`, `sort_order`, `is_active`.
+- `relationship_types` (Quan hệ với chủ hộ): `id`, `code` (UNIQUE, vd `head`, `spouse`, `child`, `parent`...), `name`, `sort_order`, `is_active`. Quản lý ở Danh mục chung; `head` và `other` là mã hệ thống (không xoá/đổi mã/ngừng dùng), quan hệ đã dùng chỉ ngừng sử dụng.
 - `feedback_categories` (Lĩnh vực phản ánh): `id`, `code` (UNIQUE, vd `infrastructure`, `environment`, `security`, `admin_procedure`...), `name`, `default_department_id` (FK → `departments`), `default_due_days` (int, vd 7 ngày), `is_active`.
 
 ---

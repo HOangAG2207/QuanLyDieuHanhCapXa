@@ -111,3 +111,11 @@ func ToWelfareTypeResponse(w domain.WelfareType) WelfareTypeResponse {
 		IsActive:  w.IsActive,
 	}
 }
+
+// RelationshipTypeRequest creates or updates a "quan hệ với chủ hộ" catalog row.
+type RelationshipTypeRequest struct {
+	Code      string `json:"code" binding:"required,min=1,max=50"`
+	Name      string `json:"name" binding:"required,min=1,max=150"`
+	SortOrder int    `json:"sort_order"`
+	IsActive  *bool  `json:"is_active"`
+}

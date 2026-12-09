@@ -559,6 +559,11 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
     ('019b0000-0001-7000-8000-000000000069', 'welfare_types:update',       'welfare_types',      'update',         'Cập nhật diện an sinh xã hội'),
     ('019b0000-0001-7000-8000-000000000070', 'welfare_types:delete',       'welfare_types',      'delete',         'Xoá diện an sinh xã hội'),
 
+    ('019b0000-0001-7000-8000-000000000075', 'relationship_types:read',    'relationship_types', 'read',           'Xem danh mục quan hệ với chủ hộ'),
+    ('019b0000-0001-7000-8000-000000000076', 'relationship_types:create',  'relationship_types', 'create',         'Thêm mới quan hệ với chủ hộ'),
+    ('019b0000-0001-7000-8000-000000000077', 'relationship_types:update',  'relationship_types', 'update',         'Cập nhật quan hệ với chủ hộ'),
+    ('019b0000-0001-7000-8000-000000000078', 'relationship_types:delete',  'relationship_types', 'delete',         'Xoá quan hệ với chủ hộ'),
+
     ('019b0000-0001-7000-8000-000000000071', 'civil_registrations:read',   'civil_registrations', 'read',           'Xem sổ hộ tịch (khai sinh, khai tử, kết hôn, ...)'),
     ('019b0000-0001-7000-8000-000000000072', 'civil_registrations:create', 'civil_registrations', 'create',         'Đăng ký hộ tịch mới'),
     ('019b0000-0001-7000-8000-000000000073', 'civil_registrations:update', 'civil_registrations', 'update',         'Cập nhật thông tin đăng ký hộ tịch'),
@@ -580,7 +585,7 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'users:read', 'roles:read', 'audit_logs:read',
     'areas:read', 'ethnicities:read', 'religions:read',
     'schools:read', 'school_levels:read', 'school_types:read',
-    'welfare_types:read',
+    'welfare_types:read', 'relationship_types:read',
     'residents:read', 'households:read', 'population_changes:read', 'residences:read',
     'civil_registrations:read'
 ) WHERE r.code = 'leader'
@@ -588,7 +593,7 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
-    'areas:read', 'ethnicities:read', 'religions:read', 'welfare_types:read',
+    'areas:read', 'ethnicities:read', 'religions:read', 'welfare_types:read', 'relationship_types:read',
     'schools:read', 'schools:create', 'schools:update', 'schools:delete',
     'school_levels:read', 'school_levels:create', 'school_levels:update', 'school_levels:delete',
     'school_types:read', 'school_types:create', 'school_types:update', 'school_types:delete',
