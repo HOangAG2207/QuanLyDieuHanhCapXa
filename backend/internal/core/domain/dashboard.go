@@ -15,7 +15,9 @@ type DashboardStats struct {
 	PermanentResidences         int64
 	TemporaryResidences         int64
 	TemporaryAbsences           int64
-	ExpiringTemporaryResidences int64 // active temporary residences expiring within 30 days
+	ExpiringTemporaryResidences int64 // active temporary residences expiring within 15 days
+	BirthRecords                int64
+	DeathRecords                int64
 }
 
 // AuditLogItem is a read-only projection of an audit_logs row with actor details.

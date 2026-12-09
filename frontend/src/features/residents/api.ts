@@ -280,6 +280,7 @@ export function useCreateResident() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['residents'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -294,6 +295,7 @@ export function useUpdateResident() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['residents'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -304,6 +306,7 @@ export function useDeleteResident() {
     mutationFn: (id: string) => apiRequest(`/residents/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['residents'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -357,6 +360,7 @@ export function useCreateHousehold() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['households'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -378,6 +382,7 @@ export function useUpdateHousehold() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['households'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -388,6 +393,7 @@ export function useDeleteHousehold() {
     mutationFn: (id: string) => apiRequest(`/households/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['households'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -546,6 +552,8 @@ export function useCreatePopulationChange() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['population-changes'] })
+      void qc.invalidateQueries({ queryKey: ['residents'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -567,6 +575,8 @@ export function useUpdatePopulationChange() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['population-changes'] })
+      void qc.invalidateQueries({ queryKey: ['residents'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }
@@ -577,6 +587,8 @@ export function useDeletePopulationChange() {
     mutationFn: (id: string) => apiRequest(`/population-changes/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['population-changes'] })
+      void qc.invalidateQueries({ queryKey: ['residents'] })
+      void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })
 }

@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { Badge } from '../../../components/ui/Badge'
 import { useAuthStore } from '../../../stores/authStore'
+import { useDashboardStats } from '../../system/api'
 import { VitalEventTab, type VitalEventType } from '../components/VitalEventTab'
 
 type TabItem = {
   key: VitalEventType
   label: string
+  count?: number
   icon: ReactNode
 }
 
@@ -14,6 +16,7 @@ export function VitalEventsPage() {
   const isAdmin = user?.roles.includes('superAdmin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
   const canRead = useAuthStore((s) => s.hasPermission('population_changes:read'))
+  const { data: stats } = useDashboardStats()
   const [tab, setTab] = useState<VitalEventType>('birth')
 
   if (!canRead) {
@@ -29,6 +32,7 @@ export function VitalEventsPage() {
     {
       key: 'birth',
       label: 'Khai sinh',
+      count: stats?.birth_records,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -51,6 +55,7 @@ export function VitalEventsPage() {
     {
       key: 'death',
       label: 'Khai tử',
+      count: stats?.death_records,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -117,6 +122,15 @@ export function VitalEventsPage() {
             >
               {t.icon}
               <span>{t.label}</span>
+              {t.count !== undefined ? (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    active ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {t.count.toLocaleString('vi-VN')}
+                </span>
+              ) : null}
             </button>
           )
         })}

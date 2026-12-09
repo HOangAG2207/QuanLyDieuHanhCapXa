@@ -161,7 +161,8 @@ func (r *residenceRepository) SoftDelete(ctx context.Context, id uuid.UUID, acto
 
 func (r *residenceRepository) ListPopulationChanges(ctx context.Context, filter domain.PopulationChangeFilter) ([]domain.PopulationChange, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.PopulationChangeModel{}).
-		Joins("JOIN residents ON residents.id = population_changes.resident_id")
+		Joins("JOIN residents ON residents.id = population_changes.resident_id").
+		Where("residents.deleted_at IS NULL")
 	var err error
 	q, err = applyHamletScopeAndFilter(ctx, r.db, q, "residents.hamlet_id", filter.HamletID)
 	if err != nil {
@@ -225,7 +226,23 @@ func (r *residenceRepository) CreatePopulationChange(ctx context.Context, ch dom
 		CreatedAt:     ch.CreatedAt,
 		CreatedBy:     &actorID,
 	}
-	return mapDBError(r.db.WithContext(ctx).Create(&m).Error)
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&m).Error; err != nil {
+			return mapDBError(err)
+		}
+		if ch.ChangeType == domain.ChangeTypeDeath {
+			if err := tx.Model(&models.ResidentModel{}).
+				Where("id = ? AND deleted_at IS NULL", ch.ResidentID).
+				Updates(map[string]any{
+					"status":     domain.ResidentStatusDeceased,
+					"updated_at": ch.CreatedAt,
+					"updated_by": actorID,
+				}).Error; err != nil {
+				return mapDBError(err)
+			}
+		}
+		return nil
+	})
 }
 
 func (r *residenceRepository) FindPopulationChangeByID(ctx context.Context, id uuid.UUID) (domain.PopulationChange, error) {
@@ -284,10 +301,30 @@ func (r *residenceRepository) DeletePopulationChange(ctx context.Context, id uui
 			return domain.ErrForbidden
 		}
 	}
-	if err := r.db.WithContext(ctx).Delete(&models.PopulationChangeModel{}, "id = ?", id).Error; err != nil {
-		return mapDBError(err)
-	}
-	return nil
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Delete(&models.PopulationChangeModel{}, "id = ?", id).Error; err != nil {
+			return mapDBError(err)
+		}
+		if existing.ChangeType == domain.ChangeTypeDeath {
+			var remaining int64
+			if err := tx.Model(&models.PopulationChangeModel{}).
+				Where("resident_id = ? AND change_type = ?", existing.ResidentID, domain.ChangeTypeDeath).
+				Count(&remaining).Error; err != nil {
+				return mapDBError(err)
+			}
+			if remaining == 0 {
+				if err := tx.Model(&models.ResidentModel{}).
+					Where("id = ? AND deleted_at IS NULL AND status = ?", existing.ResidentID, domain.ResidentStatusDeceased).
+					Updates(map[string]any{
+						"status":     domain.ResidentStatusActive,
+						"updated_at": time.Now().UTC(),
+					}).Error; err != nil {
+					return mapDBError(err)
+				}
+			}
+		}
+		return nil
+	})
 }
 
 func toDomainResidence(m models.ResidenceModel) domain.Residence {

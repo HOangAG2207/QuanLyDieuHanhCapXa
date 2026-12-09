@@ -371,6 +371,8 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 
 		{"HO-009", "r28", "head", dateUTC(1995, 9, 1)},
 		{"HO-009", "r09", "grandchild", dateUTC(2010, 4, 1)},
+
+		{"HO-010", "r21", "head", dateUTC(2016, 3, 1)},
 	}
 	for _, md := range memberDefs {
 		var cnt int64
@@ -430,7 +432,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 			{ResidentID: resIDs["r09"], HouseholdID: hhPtr("HO-009"), HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary", AddressDetail: "Số 114, Đường Trần Hưng Đạo, TDP Trung tâm", StartDate: today.AddDate(0, -5, 0), EndDate: ptrDate(today.AddDate(0, 0, 14)), Status: "active", Reason: strPtr("Tạm trú đi học THPT")},
 			// 2 expired
 			{ResidentID: resIDs["r20"], HamletID: hamletIDs["THON-2"], ResidenceType: "temporary", AddressDetail: "Nhà trọ Bình An, Thôn 2", StartDate: today.AddDate(-1, -4, 0), EndDate: ptrDate(today.AddDate(0, -2, 0)), Status: "expired", Reason: strPtr("Hết thời hạn hợp đồng thuê trọ")},
-			{ResidentID: resIDs["r23"], HamletID: hamletIDs["THON-3"], ResidenceType: "temporary", AddressDetail: "Số 18, Đường Nam Sơn, Thôn 3", StartDate: today.AddDate(-1, 0, 0), EndDate: ptrDate(today.AddDate(0, 0, -5)), Status: "active", Reason: strPtr("Quá hạn chưa gia hạn")},
+			{ResidentID: resIDs["r23"], HamletID: hamletIDs["THON-3"], ResidenceType: "temporary", AddressDetail: "Số 18, Đường Nam Sơn, Thôn 3", StartDate: today.AddDate(-1, 0, 0), EndDate: ptrDate(today.AddDate(0, 0, -5)), Status: "expired", Reason: strPtr("Quá hạn chưa gia hạn")},
 			// 1 cancelled
 			{ResidentID: resIDs["r21"], HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary", AddressDetail: "Số 40, Phố Chợ, TDP Trung tâm", StartDate: today.AddDate(-1, -2, 0), EndDate: ptrDate(today.AddDate(0, 2, 0)), Status: "cancelled", Reason: strPtr("Đã chuyển khỏi địa bàn trước hạn")},
 
@@ -454,7 +456,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		}
 	}
 
-	// 8. Population Changes (14 records: 5 birth, 4 death, 2 move_in, 1 move_out, 1 split_household, 1 merge_household)
+	// 8. Vital Events (9 records: 5 birth, 4 death)
 	var existingChanges int64
 	db.WithContext(ctx).Model(&models.PopulationChangeModel{}).Count(&existingChanges)
 	if existingChanges == 0 {
@@ -472,13 +474,6 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 			{ResidentID: resIDs["r30"], HouseholdID: hhPtr("HO-005"), ChangeType: "death", EffectiveDate: today.AddDate(0, -2, 0), ReferenceNo: strPtr("KT-2026-007"), Note: strPtr("Khai tử đúng hạn")},
 			{ResidentID: resIDs["r31"], HouseholdID: hhPtr("HO-007"), ChangeType: "death", EffectiveDate: today.AddDate(-1, -1, 0), ReferenceNo: strPtr("KT-2025-018"), Note: strPtr("Khai tử tại Thôn 3")},
 			{ResidentID: resIDs["r32"], HouseholdID: hhPtr("HO-009"), ChangeType: "death", EffectiveDate: today.AddDate(0, -1, 0), ReferenceNo: strPtr("KT-2026-011"), Note: strPtr("Khai tử tại TDP Trung tâm")},
-
-			// Other changes
-			{ResidentID: resIDs["r20"], ChangeType: "move_in", EffectiveDate: today.AddDate(0, -6, 0), ReferenceNo: strPtr("CD-2026-014"), Note: strPtr("Chuyển đến làm việc và đăng ký tạm trú")},
-			{ResidentID: resIDs["r23"], ChangeType: "move_in", EffectiveDate: today.AddDate(0, -2, 0), ReferenceNo: strPtr("CD-2026-022"), Note: strPtr("Chuyển đến thuê nhà tại TDP Trung tâm")},
-			{ResidentID: resIDs["r21"], HouseholdID: hhPtr("HO-010"), ChangeType: "move_out", EffectiveDate: today.AddDate(0, -1, 0), ReferenceNo: strPtr("DI-2026-003"), Note: strPtr("Chuyển cư trú sang địa phương khác")},
-			{ResidentID: resIDs["r18"], HouseholdID: hhPtr("HO-008"), ChangeType: "split_household", EffectiveDate: dateUTC(2020, 8, 1), ReferenceNo: strPtr("TH-2020-009"), Note: strPtr("Tách hộ lập gia đình riêng")},
-			{ResidentID: resIDs["r27"], HouseholdID: hhPtr("HO-007"), ChangeType: "merge_household", EffectiveDate: dateUTC(2015, 6, 1), ReferenceNo: strPtr("NH-2015-005"), Note: strPtr("Nhập hộ sống cùng con trai")},
 		}
 		for i := range changes {
 			id, _ := uuid.NewV7()

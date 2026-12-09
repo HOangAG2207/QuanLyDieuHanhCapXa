@@ -12,6 +12,8 @@ export type DashboardStats = {
   temporary_residences: number
   temporary_absences: number
   expiring_temporary_residences: number
+  birth_records: number
+  death_records: number
 }
 
 export type AuditLogItem = {

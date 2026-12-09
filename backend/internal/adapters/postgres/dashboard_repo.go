@@ -42,22 +42,22 @@ func (r *dashboardRepository) GetStats(ctx context.Context) (domain.DashboardSta
 		return q
 	}
 
-	if err := applyScope(db.Table("residents").Where("deleted_at IS NULL AND status = 'active'"), "hamlet_id").Count(&stats.TotalResidents).Error; err != nil {
+	if err := applyScope(db.Table("residents").Where("deleted_at IS NULL"), "hamlet_id").Count(&stats.TotalResidents).Error; err != nil {
 		return stats, fmt.Errorf("count residents: %w", err)
 	}
-	if err := applyScope(db.Table("households").Where("deleted_at IS NULL AND status = 'active'"), "hamlet_id").Count(&stats.TotalHouseholds).Error; err != nil {
+	if err := applyScope(db.Table("households").Where("deleted_at IS NULL"), "hamlet_id").Count(&stats.TotalHouseholds).Error; err != nil {
 		return stats, fmt.Errorf("count households: %w", err)
 	}
 	if err := applyScope(db.Table("hamlets").Where("deleted_at IS NULL AND is_active = true"), "id").Count(&stats.TotalHamlets).Error; err != nil {
 		return stats, fmt.Errorf("count hamlets: %w", err)
 	}
-	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'permanent'"), "hamlet_id").Count(&stats.PermanentResidences).Error; err != nil {
+	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND residence_type = 'permanent'"), "hamlet_id").Count(&stats.PermanentResidences).Error; err != nil {
 		return stats, fmt.Errorf("count permanent residences: %w", err)
 	}
-	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary'"), "hamlet_id").Count(&stats.TemporaryResidences).Error; err != nil {
+	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND residence_type = 'temporary'"), "hamlet_id").Count(&stats.TemporaryResidences).Error; err != nil {
 		return stats, fmt.Errorf("count temporary residences: %w", err)
 	}
-	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND status = 'active' AND residence_type = 'temporary_absence'"), "hamlet_id").Count(&stats.TemporaryAbsences).Error; err != nil {
+	if err := applyScope(db.Table("residences").Where("deleted_at IS NULL AND residence_type = 'temporary_absence'"), "hamlet_id").Count(&stats.TemporaryAbsences).Error; err != nil {
 		return stats, fmt.Errorf("count temporary absences: %w", err)
 	}
 
@@ -69,6 +69,23 @@ func (r *dashboardRepository) GetStats(ctx context.Context) (domain.DashboardSta
 		"hamlet_id",
 	).Count(&stats.ExpiringTemporaryResidences).Error; err != nil {
 		return stats, fmt.Errorf("count expiring temporary residences: %w", err)
+	}
+
+	if err := applyScope(
+		db.Table("population_changes").
+			Joins("JOIN residents ON residents.id = population_changes.resident_id").
+			Where("residents.deleted_at IS NULL AND population_changes.change_type = ?", domain.ChangeTypeBirth),
+		"residents.hamlet_id",
+	).Count(&stats.BirthRecords).Error; err != nil {
+		return stats, fmt.Errorf("count birth records: %w", err)
+	}
+	if err := applyScope(
+		db.Table("population_changes").
+			Joins("JOIN residents ON residents.id = population_changes.resident_id").
+			Where("residents.deleted_at IS NULL AND population_changes.change_type = ?", domain.ChangeTypeDeath),
+		"residents.hamlet_id",
+	).Count(&stats.DeathRecords).Error; err != nil {
+		return stats, fmt.Errorf("count death records: %w", err)
 	}
 
 	return stats, nil

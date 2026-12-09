@@ -17,6 +17,8 @@ type DashboardStatsResponse struct {
 	TemporaryResidences         int64 `json:"temporary_residences"`
 	TemporaryAbsences           int64 `json:"temporary_absences"`
 	ExpiringTemporaryResidences int64 `json:"expiring_temporary_residences"`
+	BirthRecords                int64 `json:"birth_records"`
+	DeathRecords                int64 `json:"death_records"`
 }
 
 func ToDashboardStatsResponse(s domain.DashboardStats) DashboardStatsResponse {
@@ -29,6 +31,8 @@ func ToDashboardStatsResponse(s domain.DashboardStats) DashboardStatsResponse {
 		TemporaryResidences:         s.TemporaryResidences,
 		TemporaryAbsences:           s.TemporaryAbsences,
 		ExpiringTemporaryResidences: s.ExpiringTemporaryResidences,
+		BirthRecords:                s.BirthRecords,
+		DeathRecords:                s.DeathRecords,
 	}
 }
 
