@@ -138,10 +138,23 @@
   - SSE: thêm `civil_registrations` và `welfare_types`; biến động và cư trú làm mới thêm `households`.
   - Xoá màn hình cũ trong `features/residents` (các tab Resident/Household/Residence/PopulationChange/VitalEvent cùng 4 trang); `residents/` chỉ còn danh mục (thôn, dân tộc, tôn giáo, trường) và phần api, schemas, types liên quan.
   - `npm run build` và `npm run lint` đều sạch.
+- **2026-12-09** - Làm lại **Tư pháp – Hộ tịch**, Bước 4/5: Frontend (D-025):
+  - Module mới `frontend/src/features/civil-status/` (`types`, `labels`, `api`, `PartyFields`/`partyDraft`, `CivilForm`, `CivilDetail`, trang `CivilRegistrationPage`).
+  - Trang **Sổ hộ tịch** `/civil-registrations`:
+    - Tab theo 7 loại việc (`?type=`), lọc theo đơn vị và khoảng ngày, tìm theo số đăng ký, họ tên hoặc CCCD.
+    - Xem chi tiết qua `?open=<id>`; khi xoá có cảnh báo về các hiệu ứng sẽ được hoàn tác.
+  - Form đăng ký: phần nội dung và danh sách người liên quan thay đổi theo loại việc. Mỗi người liên quan có thể **chọn nhân khẩu** (backend tự điền thông tin) hoặc **nhập tay**. Trẻ khai sinh mặc định nhập tay (hệ thống tạo hồ sơ mới); giới tính cha/mẹ, chồng/vợ được cố định.
+  - Menu: thêm nhóm "Tư pháp – Hộ tịch" với mục "Sổ hộ tịch".
+  - Ma trận quyền: tách lại theo nhóm Cư dân – Hộ gia đình, Tư pháp – Hộ tịch (`civil_registrations`); thêm `welfare_types` vào Danh mục chung.
+  - Dashboard: thêm mục "Hộ tịch năm nay" (khai sinh, khai tử, kết hôn); backend thêm `marriage_records`.
+  - Trang chi tiết nhân khẩu, tab Lịch sử: dùng chung module hộ tịch, có link mở đăng ký.
+  - Sửa luật ở backend:
+    - Người đi đăng ký được trùng với một bên khác (ví dụ cha đi khai sinh cho con), nhưng không được là chính trẻ được khai sinh hay người chết.
+    - Trẻ khai sinh chưa có hồ sơ lấy đơn vị theo mẹ, nếu không có thì theo cha.
+  - Đã kiểm tra: `npm run build`/`lint` sạch; `go vet`/`test` pass; smoke-test API tạo, sửa và xoá khai sinh (có hoàn tác hồ sơ trẻ), dữ liệu thử đã dọn.
 
 ## Đang làm
-- Làm lại 2 nhóm **Cư dân – Hộ gia đình** và **Tư pháp – Hộ tịch** theo 5 bước. Đã xong Bước 1, 2 và 3.
+- Làm lại 2 nhóm **Cư dân – Hộ gia đình** và **Tư pháp – Hộ tịch** theo 5 bước. Đã xong Bước 1–4.
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-- Bước 4: Frontend Hộ tịch (`features/civil-status/`), cập nhật menu, ma trận quyền và dashboard.
-- Bước 5: Kiểm tra toàn bộ, bỏ màn hình Khai sinh/tử cũ, cập nhật `.agent`.
+- Bước 5: Kiểm tra toàn bộ trên trình duyệt, rà soát quyền theo vai trò, dọn dẹp (màn hình Khai sinh/tử cũ đã bỏ ở Bước 3); cân nhắc trang danh mục "Diện an sinh xã hội" (đã có API và quyền `welfare_types`, chưa có màn hình).

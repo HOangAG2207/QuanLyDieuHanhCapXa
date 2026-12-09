@@ -2,6 +2,9 @@ import { Badge } from '../../../components/ui/Badge'
 import { useAuthStore } from '../../../stores/authStore'
 import { useDashboardStats, useHealth } from '../api'
 
+/** Civil status counts cover the current calendar year (computed on the server). */
+const CURRENT_YEAR = new Date().getFullYear()
+
 function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span
@@ -54,7 +57,7 @@ export function HomePage() {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Tổng quan địa bàn</h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            Thống kê nhanh dân cư – hộ gia đình – cư trú theo phạm vi đơn vị quản lý và trạng thái
+            Thống kê nhanh dân cư – hộ gia đình – cư trú – hộ tịch theo phạm vi đơn vị quản lý và trạng thái
             hệ thống.
           </p>
         </div>
@@ -95,6 +98,15 @@ export function HomePage() {
           sublabel="Trong vòng 15 ngày tới"
           highlight={(stats?.expiring_temporary_residences ?? 0) > 0}
         />
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold text-slate-700 uppercase">Hộ tịch năm {CURRENT_YEAR}</h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard label="Đăng ký khai sinh" value={stats?.birth_records} />
+          <StatCard label="Đăng ký khai tử" value={stats?.death_records} />
+          <StatCard label="Đăng ký kết hôn" value={stats?.marriage_records} />
+        </div>
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-white p-5">

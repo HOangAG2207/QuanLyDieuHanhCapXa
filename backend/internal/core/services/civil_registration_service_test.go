@@ -173,8 +173,8 @@ func TestCivil_BirthCreatesResidentAndFillsSnapshot(t *testing.T) {
 	if reg.Details.DeathPlace != nil {
 		t.Error("details of other types must be dropped")
 	}
-	if reg.HamletID != nil {
-		t.Error("an unlinked child gives no area")
+	if reg.HamletID == nil || *reg.HamletID != f.hamlet {
+		t.Error("an unlinked child takes the area of the linked mother")
 	}
 }
 
@@ -385,4 +385,36 @@ func TestAgeOn(t *testing.T) {
 	if got := domain.AgeOn(dob, date(2026, 12, 10)); got != 20 {
 		t.Errorf("on birthday: want 20, got %d", got)
 	}
+}
+
+func TestCivil_DeclarantMayBeAParty(t *testing.T) {
+	f := newCivilFixture()
+	ctx := context.Background()
+	birth := func(parties ...domain.CivilPartyInput) domain.CivilRegistrationInput {
+		in := baseInput(domain.CivilTypeBirth, parties...)
+		in.Details.BirthPlace = ptr("Trạm Y tế")
+		return in
+	}
+	newborn := domain.CivilPartyInput{Role: domain.PartyChild, FullName: "Bé", DateOfBirth: ptr(date(2026, 11, 1)), Gender: ptr(domain.GenderFemale)}
+
+	// The father registering his own child's birth is the usual case.
+	reg, err := f.svc.Create(ctx, birth(newborn, linked(domain.PartyFather, f.father.ID), linked(domain.PartyDeclarant, f.father.ID)), uuid.New(), "")
+	if err != nil {
+		t.Fatalf("father as declarant: %v", err)
+	}
+	if reg.HamletID == nil || *reg.HamletID != f.hamlet {
+		t.Error("a newborn without a record should take the parent's area")
+	}
+
+	// But nobody declares their own birth or death.
+	self := birth(linked(domain.PartyChild, f.child.ID), linked(domain.PartyDeclarant, f.child.ID))
+	self.RegistrationNo = "02/2026"
+	_, err = f.svc.Create(ctx, self, uuid.New(), "")
+	assertRuleError(t, err, domain.ErrInvalidInput, "cùng một người")
+
+	death := baseInput(domain.CivilTypeDeath, linked(domain.PartyDeceased, f.mother.ID), linked(domain.PartyDeclarant, f.mother.ID))
+	death.Details.DeathDate = ptr(date(2026, 11, 30))
+	death.Details.DeathPlace = ptr("Tại nhà")
+	_, err = f.svc.Create(ctx, death, uuid.New(), "")
+	assertRuleError(t, err, domain.ErrInvalidInput, "cùng một người")
 }

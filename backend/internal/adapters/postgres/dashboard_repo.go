@@ -85,6 +85,9 @@ func (r *dashboardRepository) GetStats(ctx context.Context) (domain.DashboardSta
 	if err := countCivil(domain.CivilTypeDeath, &stats.DeathRecords); err != nil {
 		return stats, fmt.Errorf("count death registrations: %w", err)
 	}
+	if err := countCivil(domain.CivilTypeMarriage, &stats.MarriageRecords); err != nil {
+		return stats, fmt.Errorf("count marriage registrations: %w", err)
+	}
 
 	return stats, nil
 }

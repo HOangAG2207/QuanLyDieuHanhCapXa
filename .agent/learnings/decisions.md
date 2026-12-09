@@ -143,3 +143,13 @@ Mẫu:
   - Nhân khẩu có trang chi tiết riêng `/residents/:id` thay cho modal.
   - `features/residents` chỉ giữ danh mục (thôn, dân tộc, tôn giáo, trường) vì nhiều nơi khác đang import.
 - **Hệ quả:** mọi mutation trong population đều làm mới các key `residents`, `households`, `residences`, `population-changes`, `civil-registrations` và dashboard, để các màn hình luôn khớp nhau khi một nghiệp vụ có hiệu ứng chéo.
+
+## D-025: Người liên quan hộ tịch: chọn nhân khẩu hoặc nhập tay; người đi khai được trùng một bên  (2026-12-09)
+- **Bối cảnh:** sổ hộ tịch ghi cả người không có hồ sơ trên địa bàn (cha/mẹ ở nơi khác, người đi khai hộ). Mặt khác, rất thường gặp trường hợp cha đi khai sinh cho con.
+- **Quyết định:**
+  - Mỗi người liên quan có 2 chế độ:
+    - Liên kết nhân khẩu: frontend chỉ gửi `resident_id`, backend tự điền thông tin của người đó.
+    - Nhập tay.
+  - Người đi đăng ký (`declarant`) được trùng với bên khác, nhưng không được là chính người được khai sinh hay người chết. Các vai trò khác vẫn phải là những người khác nhau.
+  - Khai sinh cho trẻ chưa có hồ sơ mà không chọn đơn vị: lấy đơn vị theo mẹ, nếu không có thì theo cha.
+- **Hệ quả:** form khoá liên kết của người con khi hồ sơ được tạo từ chính đăng ký khai sinh (`created_resident`). Muốn đổi thì xoá đăng ký rồi đăng ký lại.

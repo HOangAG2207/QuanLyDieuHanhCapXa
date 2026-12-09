@@ -239,9 +239,17 @@ func (s *civilRegistrationService) prepare(ctx context.Context, input domain.Civ
 	}
 
 	// The registration belongs to the area of the person it is about, unless one is given.
+	// A newborn without a record yet takes the area of the mother, else of the father.
 	if d.in.HamletID == nil {
-		if main := d.residents[domain.MainPartyRole(in.RegistrationType)]; main != nil {
-			d.in.HamletID = main.HamletID
+		roles := []string{domain.MainPartyRole(in.RegistrationType)}
+		if in.RegistrationType == domain.CivilTypeBirth {
+			roles = append(roles, domain.PartyMother, domain.PartyFather)
+		}
+		for _, role := range roles {
+			if r := d.residents[role]; r != nil && r.HamletID != nil {
+				d.in.HamletID = r.HamletID
+				break
+			}
 		}
 	}
 	if d.in.HamletID != nil && !domain.AreaScopeFromContext(ctx).AllowsPtr(d.in.HamletID) {
@@ -282,10 +290,14 @@ func (s *civilRegistrationService) loadParties(ctx context.Context, d *civilDraf
 		}
 
 		if p.ResidentID != nil {
-			if other, dup := linked[*p.ResidentID]; dup {
-				return domain.Invalid(fmt.Sprintf("%s và %s không thể là cùng một người", d.label(other), strings.ToLower(d.label(role))))
+			// The declarant is often one of the parties (the father registering a birth, a
+			// person asking for their own correction), so only the other roles must differ.
+			if role != domain.PartyDeclarant {
+				if other, dup := linked[*p.ResidentID]; dup {
+					return domain.Invalid(fmt.Sprintf("%s và %s không thể là cùng một người", d.label(other), strings.ToLower(d.label(role))))
+				}
+				linked[*p.ResidentID] = role
 			}
-			linked[*p.ResidentID] = role
 			r, err := s.residents.FindByID(ctx, *p.ResidentID)
 			if err != nil {
 				if errors.Is(err, domain.ErrNotFound) {
@@ -318,6 +330,13 @@ func (s *civilRegistrationService) loadParties(ctx context.Context, d *civilDraf
 	for _, rule := range domain.CivilPartyRules(d.in.RegistrationType) {
 		if rule.Required && d.parties[rule.Role] == nil {
 			return domain.Invalid(fmt.Sprintf("Vui lòng nhập thông tin %s", strings.ToLower(rule.Label)))
+		}
+	}
+	// A newborn cannot register their own birth, nor a deceased person their own death.
+	if t := d.in.RegistrationType; t == domain.CivilTypeBirth || t == domain.CivilTypeDeath {
+		main, decl := d.parties[domain.MainPartyRole(t)], d.parties[domain.PartyDeclarant]
+		if main != nil && decl != nil && main.ResidentID != nil && decl.ResidentID != nil && *main.ResidentID == *decl.ResidentID {
+			return domain.Invalid(fmt.Sprintf("%s và %s không thể là cùng một người", d.label(main.Role), strings.ToLower(d.label(decl.Role))))
 		}
 	}
 	return nil

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { LoginPage } from '../features/auth/pages/LoginPage'
+import { CivilRegistrationPage } from '../features/civil-status/pages/CivilRegistrationPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { OrgManagementPage } from '../features/org/pages/OrgManagementPage'
 import { AreasPage } from '../features/residents/pages/AreasPage'
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
           { path: 'households', element: <HouseholdListPage /> },
           { path: 'residences', element: <ResidencePage /> },
           { path: 'population-changes', element: <PopulationChangePage /> },
+          { path: 'civil-registrations', element: <CivilRegistrationPage /> },
           { path: 'areas', element: <AreasPage /> },
           { path: 'catalogs/ethnicities', element: <SimpleCatalogPage kind="ethnicities" /> },
           { path: 'catalogs/religions', element: <SimpleCatalogPage kind="religions" /> },

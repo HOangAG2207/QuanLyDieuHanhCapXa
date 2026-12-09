@@ -39,7 +39,9 @@ const RESOURCE_LABELS: Record<string, string> = {
   school_types: 'Loại hình trường',
   residents: 'Nhân khẩu',
   households: 'Hộ gia đình',
-  population_changes: 'Khai sinh/tử',
+  population_changes: 'Biến động dân cư',
+  civil_registrations: 'Đăng ký hộ tịch',
+  welfare_types: 'Diện an sinh xã hội',
   residences: 'Cư trú',
   users: 'Người dùng',
   roles: 'Vai trò & Phân quyền',
@@ -61,17 +63,17 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   {
     id: 'catalogs',
     title: 'Danh mục chung',
-    resources: ['areas', 'ethnicities', 'religions', 'schools', 'school_levels', 'school_types'],
+    resources: ['areas', 'ethnicities', 'religions', 'schools', 'school_levels', 'school_types', 'welfare_types'],
+  },
+  {
+    id: 'population',
+    title: 'Cư dân – Hộ gia đình',
+    resources: ['residents', 'households', 'residences', 'population_changes'],
   },
   {
     id: 'civil-status',
     title: 'Tư pháp – Hộ tịch',
-    resources: ['residents', 'population_changes'],
-  },
-  {
-    id: 'residence-household',
-    title: 'Cư trú – Hộ gia đình',
-    resources: ['households', 'residences'],
+    resources: ['civil_registrations'],
   },
   {
     id: 'admin',

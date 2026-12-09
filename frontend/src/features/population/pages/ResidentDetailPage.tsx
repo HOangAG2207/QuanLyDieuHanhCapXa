@@ -1,12 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
-import { ApiError, apiRequest } from '../../../lib/apiClient'
+import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
+import { useCivilRegistrations } from '../../civil-status/api'
+import { civilTypeColors, civilTypeLabels, roleLabel } from '../../civil-status/labels'
 import { useDeleteWelfare, useResident } from '../api'
 import {
   changeTypeColors,
@@ -369,39 +370,6 @@ function HouseholdTab({ r }: { r: Resident }) {
   )
 }
 
-type CivilSummary = {
-  id: string
-  registration_type: string
-  registration_no: string
-  registered_date: string
-  parties: { role: string; resident_id?: string; full_name: string }[]
-}
-
-const civilTypeLabels: Record<string, string> = {
-  birth: 'Khai sinh',
-  death: 'Khai tử',
-  marriage: 'Kết hôn',
-  marital_status: 'Xác nhận tình trạng hôn nhân',
-  parent_child: 'Nhận cha, mẹ, con',
-  guardianship: 'Giám hộ',
-  civil_status_change: 'Thay đổi, cải chính hộ tịch',
-}
-
-const partyRoleLabels: Record<string, string> = {
-  child: 'người con / người được khai sinh',
-  father: 'cha',
-  mother: 'mẹ',
-  declarant: 'người đi đăng ký',
-  deceased: 'người chết',
-  husband: 'bên chồng',
-  wife: 'bên vợ',
-  requester: 'người được xác nhận',
-  parent: 'người nhận cha/mẹ',
-  guardian: 'người giám hộ',
-  ward: 'người được giám hộ',
-  subject: 'người được cải chính',
-}
-
 function TimelineItem({ date, badge, children }: { date: string; badge: ReactNode; children: ReactNode }) {
   return (
     <li className="relative border-l-2 border-slate-200 pb-4 pl-5 last:pb-0">
@@ -417,12 +385,8 @@ function TimelineItem({ date, badge, children }: { date: string; badge: ReactNod
 
 function HistoryTab({ r }: { r: Resident }) {
   const canReadCivil = useAuthStore((s) => s.hasPermission('civil_registrations:read'))
-  const { data: civil } = useQuery({
-    queryKey: ['civil-registrations', 'by-resident', r.id],
-    enabled: canReadCivil,
-    queryFn: async () =>
-      (await apiRequest<{ data: CivilSummary[] }>(`/civil-registrations?resident_id=${r.id}&page_size=100`)).data,
-  })
+  const { data: civilPage } = useCivilRegistrations({ residentId: r.id, page: 1, pageSize: 100 }, canReadCivil)
+  const civil = civilPage?.data
   const changes = r.population_changes ?? []
 
   return (
@@ -457,10 +421,12 @@ function HistoryTab({ r }: { r: Resident }) {
                 const role = c.parties.find((p) => p.resident_id === r.id)?.role
                 const others = c.parties.filter((p) => p.resident_id !== r.id).map((p) => p.full_name)
                 return (
-                  <TimelineItem key={c.id} date={c.registered_date} badge={<Badge color="purple">{civilTypeLabels[c.registration_type] ?? c.registration_type}</Badge>}>
+                  <TimelineItem key={c.id} date={c.registered_date} badge={<Badge color={civilTypeColors[c.registration_type]}>{civilTypeLabels[c.registration_type]}</Badge>}>
                     <p>
-                      Số {c.registration_no}
-                      {role ? ` · với vai trò ${partyRoleLabels[role] ?? role}` : ''}
+                      <Link to={`/civil-registrations?open=${c.id}`} className="font-medium text-primary-700 hover:underline">
+                        Số {c.registration_no}
+                      </Link>
+                      {role ? ` · ${roleLabel(c, role).toLowerCase()}` : ''}
                     </p>
                     {others.length > 0 ? <p className="text-xs text-slate-500">Cùng: {others.join(', ')}</p> : null}
                   </TimelineItem>
