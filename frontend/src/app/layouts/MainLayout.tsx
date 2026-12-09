@@ -354,47 +354,53 @@ export function MainLayout() {
   }
 
   const renderNavGroups = (options: { hidden?: boolean; onItemClick?: () => void }) => (
-    <nav className="flex-1 space-y-3.5 overflow-y-auto p-3">
-      {visibleGroups.map((group, idx) => (
-        <div
-          key={group.id}
-          className={`space-y-1 ${idx > 0 ? 'border-t border-white/10 pt-3' : ''}`}
-        >
-          <p className="px-2.5 pt-0.5 pb-0.5 text-[11px] font-semibold tracking-wider text-amber-300/80 uppercase">
+    <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+      {visibleGroups.map((group) => (
+        <div key={group.id} className="space-y-1">
+          <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-amber-300/80 uppercase">
             {group.title}
           </p>
 
           <div className="flex flex-col gap-0.5">
-            {group.items.map((item) =>
-              item.disabled ? (
-                <span
-                  key={item.to}
-                  className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/40"
-                  title="Sắp có"
-                >
-                  {item.icon}
-                  <span className="truncate">{item.label}</span>
-                </span>
-              ) : (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end
-                  tabIndex={options.hidden ? -1 : undefined}
-                  onClick={options.onItemClick}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                      isActive
-                        ? 'bg-white/15 font-medium text-white shadow-xs'
-                        : 'text-white/85 hover:bg-white/10 hover:text-white'
-                    }`
-                  }
-                >
-                  {item.icon}
-                  <span className="truncate">{item.label}</span>
-                </NavLink>
-              ),
-            )}
+            {group.items.map((item, itemIdx) => {
+              const hasNext = itemIdx < group.items.length - 1
+              return (
+                <div key={item.to} className="relative">
+                  {hasNext ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-[29px] left-[18.5px] h-[16px] w-px bg-white/20"
+                    />
+                  ) : null}
+                  {item.disabled ? (
+                    <span
+                      className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/40"
+                      title="Sắp có"
+                    >
+                      {item.icon}
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                  ) : (
+                    <NavLink
+                      to={item.to}
+                      end
+                      tabIndex={options.hidden ? -1 : undefined}
+                      onClick={options.onItemClick}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                          isActive
+                            ? 'bg-white/15 font-medium text-white shadow-xs'
+                            : 'text-white/85 hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      {item.icon}
+                      <span className="truncate">{item.label}</span>
+                    </NavLink>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
       ))}
