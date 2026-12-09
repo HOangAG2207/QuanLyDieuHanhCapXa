@@ -52,6 +52,14 @@ func (r *fakeResidenceRepo) CreatePopulationChange(_ context.Context, ch domain.
 	r.changes[ch.ID] = ch
 	return nil
 }
+func (r *fakeResidenceRepo) UpdatePopulationChange(_ context.Context, ch domain.PopulationChange) error {
+	r.changes[ch.ID] = ch
+	return nil
+}
+func (r *fakeResidenceRepo) DeletePopulationChange(_ context.Context, id uuid.UUID) error {
+	delete(r.changes, id)
+	return nil
+}
 func (r *fakeResidenceRepo) FindPopulationChangeByID(_ context.Context, id uuid.UUID) (domain.PopulationChange, error) {
 	v, ok := r.changes[id]
 	if !ok {

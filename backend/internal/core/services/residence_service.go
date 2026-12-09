@@ -200,6 +200,59 @@ func (s *residenceService) CreatePopulationChange(ctx context.Context, input dom
 	return created, nil
 }
 
+func (s *residenceService) UpdatePopulationChange(ctx context.Context, id uuid.UUID, input domain.UpdatePopulationChangeInput, actorID uuid.UUID, ip string) (domain.PopulationChange, error) {
+	if input.EffectiveDate.IsZero() || !isValidChangeType(input.ChangeType) {
+		return domain.PopulationChange{}, domain.ErrInvalidInput
+	}
+	existing, err := s.repo.FindPopulationChangeByID(ctx, id)
+	if err != nil {
+		return domain.PopulationChange{}, err
+	}
+	updated := existing
+	updated.HouseholdID = input.HouseholdID
+	updated.ChangeType = input.ChangeType
+	updated.EffectiveDate = input.EffectiveDate
+	updated.ReferenceNo = trimPtr(input.ReferenceNo)
+	updated.Note = trimPtr(input.Note)
+
+	if err := s.repo.UpdatePopulationChange(ctx, updated); err != nil {
+		return domain.PopulationChange{}, err
+	}
+	reloaded, err := s.repo.FindPopulationChangeByID(ctx, id)
+	if err != nil {
+		return domain.PopulationChange{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "update",
+		ResourceType: "population_change",
+		ResourceID:   &reloaded.ID,
+		OldData:      existing,
+		NewData:      reloaded,
+		IPAddress:    ip,
+	})
+	return reloaded, nil
+}
+
+func (s *residenceService) DeletePopulationChange(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
+	existing, err := s.repo.FindPopulationChangeByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.DeletePopulationChange(ctx, id); err != nil {
+		return err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID:      actorID,
+		Action:       "delete",
+		ResourceType: "population_change",
+		ResourceID:   &id,
+		OldData:      existing,
+		IPAddress:    ip,
+	})
+	return nil
+}
+
 func isValidResidenceType(t string) bool {
 	return t == domain.ResidenceTypePermanent || t == domain.ResidenceTypeTemporary || t == domain.ResidenceTypeTemporaryAbsence
 }

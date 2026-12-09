@@ -239,6 +239,57 @@ func (r *residenceRepository) FindPopulationChangeByID(ctx context.Context, id u
 	return toDomainPopulationChange(m), nil
 }
 
+func (r *residenceRepository) UpdatePopulationChange(ctx context.Context, ch domain.PopulationChange) error {
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.FullAccess {
+		var res models.ResidentModel
+		if err := r.db.WithContext(ctx).Select("id, hamlet_id").Where("id = ? AND deleted_at IS NULL", ch.ResidentID).First(&res).Error; err != nil {
+			return mapDBError(err)
+		}
+		if !scope.AllowsPtr(res.HamletID) {
+			return domain.ErrForbidden
+		}
+	}
+	res := r.db.WithContext(ctx).
+		Model(&models.PopulationChangeModel{}).
+		Where("id = ?", ch.ID).
+		Updates(map[string]any{
+			"household_id":   ch.HouseholdID,
+			"change_type":    ch.ChangeType,
+			"effective_date": ch.EffectiveDate,
+			"reference_no":   ch.ReferenceNo,
+			"note":           ch.Note,
+		})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *residenceRepository) DeletePopulationChange(ctx context.Context, id uuid.UUID) error {
+	var existing models.PopulationChangeModel
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&existing).Error; err != nil {
+		return mapDBError(err)
+	}
+	scope := domain.AreaScopeFromContext(ctx)
+	if !scope.FullAccess {
+		var res models.ResidentModel
+		if err := r.db.WithContext(ctx).Select("id, hamlet_id").Where("id = ? AND deleted_at IS NULL", existing.ResidentID).First(&res).Error; err != nil {
+			return mapDBError(err)
+		}
+		if !scope.AllowsPtr(res.HamletID) {
+			return domain.ErrForbidden
+		}
+	}
+	if err := r.db.WithContext(ctx).Delete(&models.PopulationChangeModel{}, "id = ?", id).Error; err != nil {
+		return mapDBError(err)
+	}
+	return nil
+}
+
 func toDomainResidence(m models.ResidenceModel) domain.Residence {
 	var resName, hamletName string
 	var pid, hhCode *string

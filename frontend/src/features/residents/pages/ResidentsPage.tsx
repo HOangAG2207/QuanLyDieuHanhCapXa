@@ -3,10 +3,9 @@ import { Badge } from '../../../components/ui/Badge'
 import { useAuthStore } from '../../../stores/authStore'
 import { useDashboardStats } from '../../system/api'
 import { HouseholdTab } from '../components/HouseholdTab'
-import { PopulationChangeTab } from '../components/PopulationChangeTab'
 import { ResidentTab } from '../components/ResidentTab'
 
-type TabKey = 'residents' | 'households' | 'changes'
+type TabKey = 'residents' | 'households'
 
 export function ResidentsPage() {
   const user = useAuthStore((s) => s.user)
@@ -14,7 +13,6 @@ export function ResidentsPage() {
   const managedHamlets = user?.managed_hamlets ?? []
   const canReadResidents = useAuthStore((s) => s.hasPermission('residents:read'))
   const canReadHouseholds = useAuthStore((s) => s.hasPermission('households:read'))
-  const canReadChanges = useAuthStore((s) => s.hasPermission('population_changes:read'))
 
   const { data: stats } = useDashboardStats()
 
@@ -71,27 +69,6 @@ export function ResidentsPage() {
         </svg>
       ),
     },
-    {
-      key: 'changes',
-      label: 'Biến động',
-      visible: canReadChanges,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
-          <path d="m19 9-5 5-4-4-3 3" />
-        </svg>
-      ),
-    },
   ]
 
   const visibleTabs = tabs.filter((t) => t.visible)
@@ -103,8 +80,7 @@ export function ResidentsPage() {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Quản lý nhân khẩu</h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            Quản lý thông tin nhân khẩu, hộ gia đình và biến động dân cư theo đơn vị địa bàn quản
-            lý.
+            Quản lý thông tin nhân khẩu và hộ gia đình theo đơn vị địa bàn quản lý.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -245,7 +221,6 @@ export function ResidentsPage() {
 
       {tab === 'residents' && canReadResidents ? <ResidentTab /> : null}
       {tab === 'households' && canReadHouseholds ? <HouseholdTab /> : null}
-      {tab === 'changes' && canReadChanges ? <PopulationChangeTab /> : null}
     </div>
   )
 }

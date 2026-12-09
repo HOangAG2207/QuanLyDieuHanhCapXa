@@ -136,6 +136,8 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 		{
 			changes.GET("", middleware.RequirePermission("population_changes:read"), h.Residences.ListPopulationChanges)
 			changes.POST("", middleware.RequirePermission("population_changes:create"), h.Residences.CreatePopulationChange)
+			changes.PUT("/:id", middleware.RequirePermission("population_changes:update"), h.Residences.UpdatePopulationChange)
+			changes.DELETE("/:id", middleware.RequirePermission("population_changes:delete"), h.Residences.DeletePopulationChange)
 		}
 
 		protected.GET("/dashboard/stats", h.Dashboard.Stats)

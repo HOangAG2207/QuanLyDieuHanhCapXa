@@ -6,6 +6,7 @@ import { AreasPage } from '../features/residents/pages/AreasPage'
 import { ResidencesPage } from '../features/residents/pages/ResidencesPage'
 import { ResidentsPage } from '../features/residents/pages/ResidentsPage'
 import { SimpleCatalogPage } from '../features/residents/pages/SimpleCatalogPage'
+import { VitalEventsPage } from '../features/residents/pages/VitalEventsPage'
 import { AuditLogsPage } from '../features/system/pages/AuditLogsPage'
 import { HomePage } from '../features/system/pages/HomePage'
 import { SettingsPage } from '../features/system/pages/SettingsPage'
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: 'residents', element: <ResidentsPage /> },
           { path: 'residences', element: <ResidencesPage /> },
+          { path: 'vital-events', element: <VitalEventsPage /> },
           { path: 'areas', element: <AreasPage /> },
           { path: 'catalogs/ethnicities', element: <SimpleCatalogPage kind="ethnicities" /> },
           { path: 'catalogs/religions', element: <SimpleCatalogPage kind="religions" /> },

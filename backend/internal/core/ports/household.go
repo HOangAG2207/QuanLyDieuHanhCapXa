@@ -40,6 +40,8 @@ type ResidenceRepository interface {
 
 	ListPopulationChanges(ctx context.Context, filter domain.PopulationChangeFilter) ([]domain.PopulationChange, int64, error)
 	CreatePopulationChange(ctx context.Context, ch domain.PopulationChange, actorID uuid.UUID) error
+	UpdatePopulationChange(ctx context.Context, ch domain.PopulationChange) error
+	DeletePopulationChange(ctx context.Context, id uuid.UUID) error
 	FindPopulationChangeByID(ctx context.Context, id uuid.UUID) (domain.PopulationChange, error)
 }
 
@@ -51,4 +53,6 @@ type ResidenceService interface {
 
 	ListPopulationChanges(ctx context.Context, filter domain.PopulationChangeFilter) ([]domain.PopulationChange, int64, error)
 	CreatePopulationChange(ctx context.Context, input domain.CreatePopulationChangeInput, actorID uuid.UUID, ip string) (domain.PopulationChange, error)
+	UpdatePopulationChange(ctx context.Context, id uuid.UUID, input domain.UpdatePopulationChangeInput, actorID uuid.UUID, ip string) (domain.PopulationChange, error)
+	DeletePopulationChange(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 }

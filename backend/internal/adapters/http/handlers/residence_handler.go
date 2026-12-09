@@ -222,6 +222,54 @@ func (h *ResidenceHandler) CreatePopulationChange(c *gin.Context) {
 	response.Created(c, dto.ToPopulationChangeResponse(created))
 }
 
+func (h *ResidenceHandler) UpdatePopulationChange(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã hồ sơ hộ tịch không hợp lệ")
+		return
+	}
+	var req dto.CreatePopulationChangeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu khai sinh / khai tử không hợp lệ")
+		return
+	}
+	effDate, err := time.Parse("2006-01-02", req.EffectiveDate)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Ngày đăng ký phải theo định dạng YYYY-MM-DD")
+		return
+	}
+
+	claims, _ := middleware.GetAuthClaims(c)
+	updated, err := h.svc.UpdatePopulationChange(c.Request.Context(), id, domain.UpdatePopulationChangeInput{
+		HouseholdID:   req.HouseholdID,
+		ChangeType:    req.ChangeType,
+		EffectiveDate: effDate,
+		ReferenceNo:   req.ReferenceNo,
+		Note:          req.Note,
+	}, claims.UserID, c.ClientIP())
+	if err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, dto.ToPopulationChangeResponse(updated))
+}
+
+func (h *ResidenceHandler) DeletePopulationChange(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã hồ sơ hộ tịch không hợp lệ")
+		return
+	}
+	claims, _ := middleware.GetAuthClaims(c)
+	if err := h.svc.DeletePopulationChange(c.Request.Context(), id, claims.UserID, c.ClientIP()); err != nil {
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	response.OK(c, gin.H{"deleted": true})
+}
+
 func parseOptionalDate(raw *string) (*time.Time, error) {
 	if raw == nil || *raw == "" {
 		return nil, nil

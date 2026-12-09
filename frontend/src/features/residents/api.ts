@@ -549,3 +549,34 @@ export function useCreatePopulationChange() {
     },
   })
 }
+
+export function useUpdatePopulationChange() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: PopulationChangeFormValues }) =>
+      apiRequest<{ data: PopulationChange }>(`/population-changes/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          resident_id: values.resident_id,
+          household_id: values.household_id || null,
+          change_type: values.change_type,
+          effective_date: values.effective_date,
+          reference_no: values.reference_no || null,
+          note: values.note || null,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['population-changes'] })
+    },
+  })
+}
+
+export function useDeletePopulationChange() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/population-changes/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['population-changes'] })
+    },
+  })
+}

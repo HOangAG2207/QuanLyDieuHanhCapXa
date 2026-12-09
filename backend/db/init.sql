@@ -364,8 +364,10 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
     ('019b0000-0001-7000-8000-000000000033', 'households:update',          'households',         'update',         'Cập nhật hộ và quản lý thành viên vào/rời hộ'),
     ('019b0000-0001-7000-8000-000000000034', 'households:delete',          'households',         'delete',         'Xoá hộ gia đình'),
 
-    ('019b0000-0001-7000-8000-000000000051', 'population_changes:read',    'population_changes', 'read',           'Xem lịch sử biến động nhân khẩu'),
-    ('019b0000-0001-7000-8000-000000000052', 'population_changes:create',  'population_changes', 'create',         'Ghi nhận biến động nhân khẩu'),
+    ('019b0000-0001-7000-8000-000000000051', 'population_changes:read',    'population_changes', 'read',           'Xem hồ sơ khai sinh / khai tử'),
+    ('019b0000-0001-7000-8000-000000000052', 'population_changes:create',  'population_changes', 'create',         'Đăng ký mới khai sinh / khai tử'),
+    ('019b0000-0001-7000-8000-000000000053', 'population_changes:update',  'population_changes', 'update',         'Cập nhật hồ sơ khai sinh / khai tử'),
+    ('019b0000-0001-7000-8000-000000000054', 'population_changes:delete',  'population_changes', 'delete',         'Xoá hồ sơ khai sinh / khai tử'),
 
     ('019b0000-0001-7000-8000-000000000014', 'residences:read',            'residences',         'read',           'Xem đăng ký thường trú / tạm trú / tạm vắng'),
     ('019b0000-0001-7000-8000-000000000035', 'residences:create',          'residences',         'create',         'Đăng ký mới thường trú / tạm trú / tạm vắng'),
@@ -392,7 +394,7 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'areas:read', 'ethnicities:read', 'religions:read',
     'residents:read', 'residents:create', 'residents:update', 'residents:delete',
     'households:read', 'households:create', 'households:update', 'households:delete',
-    'population_changes:read', 'population_changes:create',
+    'population_changes:read', 'population_changes:create', 'population_changes:update', 'population_changes:delete',
     'residences:read', 'residences:create', 'residences:update', 'residences:delete'
 ) WHERE r.code = 'officer'
 ON CONFLICT DO NOTHING;

@@ -176,3 +176,11 @@ type CreatePopulationChangeInput struct {
 	ReferenceNo   *string
 	Note          *string
 }
+
+type UpdatePopulationChangeInput struct {
+	HouseholdID   *uuid.UUID
+	ChangeType    string
+	EffectiveDate time.Time
+	ReferenceNo   *string
+	Note          *string
+}
