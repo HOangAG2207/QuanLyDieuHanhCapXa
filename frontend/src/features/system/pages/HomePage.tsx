@@ -81,7 +81,7 @@ export function HomePage() {
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Nhân khẩu đang cư trú" value={stats?.total_residents} />
         <StatCard label="Hộ gia đình hoạt động" value={stats?.total_households} />
-        <StatCard label="Đơn vị địa bàn" value={stats?.total_hamlets} />
+        <StatCard label="Đơn vị hành chính" value={stats?.total_hamlets} />
         <StatCard label="Cán bộ, công chức" value={stats?.total_users} />
       </section>
 

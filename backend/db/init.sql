@@ -2,7 +2,7 @@
 -- Hệ thống quản lý điều hành cấp xã - Schema giai đoạn 1 (PostgreSQL 17)
 -- Gồm 19 bảng:
 --   A. Tổ chức, Người dùng & Phân quyền (10 bảng, gồm system_settings, user_hamlets)
---   B. Danh mục dùng chung (4 bảng, gồm hamlets hỗ trợ cây đơn vị địa bàn đa cấp)
+--   B. Danh mục dùng chung (4 bảng, gồm hamlets hỗ trợ cây đơn vị hành chính đa cấp)
 --   C. Dân cư - Hộ gia đình - Cư trú (5 bảng)
 -- Script idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING), an toàn khi chạy lại.
 -- =============================================================================
@@ -381,10 +381,10 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
     ('019b0000-0001-7000-8000-000000000007', 'audit_logs:read',            'audit_logs',         'read',           'Xem nhật ký hoạt động hệ thống'),
     ('019b0000-0001-7000-8000-000000000049', 'settings:update',            'settings',           'update',         'Cấu hình giao diện đăng nhập và thông tin hệ thống'),
 
-    ('019b0000-0001-7000-8000-000000000038', 'areas:read',                 'areas',              'read',           'Xem danh mục đơn vị địa bàn'),
-    ('019b0000-0001-7000-8000-000000000039', 'areas:create',               'areas',              'create',         'Thêm mới đơn vị địa bàn'),
-    ('019b0000-0001-7000-8000-000000000040', 'areas:update',               'areas',              'update',         'Cập nhật đơn vị địa bàn'),
-    ('019b0000-0001-7000-8000-000000000041', 'areas:delete',               'areas',              'delete',         'Xoá đơn vị địa bàn'),
+    ('019b0000-0001-7000-8000-000000000038', 'areas:read',                 'areas',              'read',           'Xem danh mục đơn vị hành chính'),
+    ('019b0000-0001-7000-8000-000000000039', 'areas:create',               'areas',              'create',         'Thêm mới đơn vị hành chính'),
+    ('019b0000-0001-7000-8000-000000000040', 'areas:update',               'areas',              'update',         'Cập nhật đơn vị hành chính'),
+    ('019b0000-0001-7000-8000-000000000041', 'areas:delete',               'areas',              'delete',         'Xoá đơn vị hành chính'),
 
     ('019b0000-0001-7000-8000-000000000042', 'ethnicities:read',           'ethnicities',        'read',           'Xem danh mục dân tộc'),
     ('019b0000-0001-7000-8000-000000000043', 'ethnicities:create',         'ethnicities',        'create',         'Thêm mới dân tộc'),

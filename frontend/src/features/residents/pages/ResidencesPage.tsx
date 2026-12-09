@@ -102,7 +102,7 @@ export function ResidencesPage() {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Quản lý cư trú</h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            Quản lý đăng ký thường trú, tạm trú và khai báo tạm vắng theo đơn vị địa bàn quản lý.
+            Quản lý đăng ký thường trú, tạm trú và khai báo tạm vắng theo đơn vị hành chính quản lý.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

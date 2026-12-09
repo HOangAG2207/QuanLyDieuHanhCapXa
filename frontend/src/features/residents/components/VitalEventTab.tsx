@@ -290,7 +290,7 @@ export function VitalEventTab({ eventType }: { eventType: VitalEventType }) {
       return
     }
     if (!newHamletId) {
-      setBirthFormError('Vui lòng chọn đơn vị địa bàn quản lý.')
+      setBirthFormError('Vui lòng chọn đơn vị hành chính quản lý.')
       return
     }
     if (registerPermanent && !hhId) {
@@ -693,11 +693,11 @@ export function VitalEventTab({ eventType }: { eventType: VitalEventType }) {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select
-                  label="Đơn vị địa bàn *"
+                  label="Đơn vị hành chính *"
                   value={newHamletId}
                   onChange={(e) => setNewHamletId(e.target.value)}
                 >
-                  <option value="">-- Chọn đơn vị địa bàn --</option>
+                  <option value="">-- Chọn đơn vị hành chính --</option>
                   {activeHamletTree.map(({ hamlet: h, depth }) => (
                     <option key={h.id} value={h.id}>
                       {formatHamletOptionLabel(h, depth)}

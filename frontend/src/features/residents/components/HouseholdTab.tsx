@@ -267,14 +267,14 @@ export function HouseholdTab() {
           </div>
           <div className="w-48">
             <Select
-              aria-label="Lọc theo đơn vị địa bàn"
+              aria-label="Lọc theo đơn vị hành chính"
               value={hamletFilter}
               onChange={(e) => {
                 setHamletFilter(e.target.value)
                 setPage(1)
               }}
             >
-              <option value="">Tất cả đơn vị địa bàn</option>
+              <option value="">Tất cả đơn vị hành chính</option>
               {selectableHamlets.map((h) => (
                 <option key={h.id} value={h.id}>
                   {formatHamletDisplayName(h.name, h.is_active)}

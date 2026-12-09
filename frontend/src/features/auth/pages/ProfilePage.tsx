@@ -213,7 +213,7 @@ export function ProfilePage() {
               </h3>
             </div>
             <p className="mb-3 text-xs text-slate-500">
-              Dữ liệu dân cư và thống kê hiển thị theo các đơn vị địa bàn được phân công.
+              Dữ liệu dân cư và thống kê hiển thị theo các đơn vị hành chính được phân công.
             </p>
             <div className="flex flex-wrap gap-1.5">
               {isAdmin ? (
@@ -328,7 +328,7 @@ export function ProfilePage() {
 
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
               Các thông tin về <strong>Tên đăng nhập, Phòng ban, Vai trò</strong> và{' '}
-              <strong>Đơn vị địa bàn quản lý</strong> do quản trị hệ thống phân công. Nếu cần điều
+              <strong>Đơn vị hành chính quản lý</strong> do quản trị hệ thống phân công. Nếu cần điều
               chỉnh, vui lòng liên hệ quản trị viên.
             </div>
 

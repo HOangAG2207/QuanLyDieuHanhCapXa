@@ -160,7 +160,7 @@ func (h *CatalogHandler) DeleteHamlet(c *gin.Context) {
 		return
 	}
 	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "hamlets"})
-	response.OK(c, gin.H{"message": "Xoá đơn vị địa bàn thành công"})
+	response.OK(c, gin.H{"message": "Xoá đơn vị hành chính thành công"})
 }
 
 func (h *CatalogHandler) ListEthnicities(c *gin.Context) {

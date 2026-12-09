@@ -567,11 +567,11 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
                 <option value="temporary_absence">Tạm vắng</option>
               </Select>
               <Select
-                label="Đơn vị địa bàn *"
+                label="Đơn vị hành chính *"
                 error={form.formState.errors.hamlet_id?.message}
                 {...form.register('hamlet_id')}
               >
-                <option value="">-- Chọn đơn vị địa bàn --</option>
+                <option value="">-- Chọn đơn vị hành chính --</option>
                 {selectableHamlets.map((h) => (
                   <option key={h.id} value={h.id}>
                     {formatHamletDisplayName(h.name, h.is_active)}

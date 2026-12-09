@@ -752,8 +752,8 @@ export function SchoolsPage() {
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
               Địa chỉ &amp; Ghi chú
             </p>
-            <Select label="Đơn vị địa bàn" {...form.register('hamlet_id')}>
-              <option value="">-- Chọn đơn vị địa bàn --</option>
+            <Select label="Đơn vị hành chính" {...form.register('hamlet_id')}>
+              <option value="">-- Chọn đơn vị hành chính --</option>
               {selectableHamletTree.map(({ hamlet: h, depth }) => (
                 <option key={h.id} value={h.id}>
                   {formatHamletOptionLabel(h, depth)}
@@ -815,7 +815,7 @@ export function SchoolsPage() {
 
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-xl border border-slate-200/80 bg-white p-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <dt className="text-xs font-medium text-slate-500">Đơn vị địa bàn</dt>
+                <dt className="text-xs font-medium text-slate-500">Đơn vị hành chính</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
                   {viewing.hamlet_name
                     ? formatHamletDisplayName(
@@ -871,11 +871,11 @@ export function SchoolsPage() {
         <div className="space-y-4">
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <Select
-              label="Đơn vị địa bàn"
+              label="Đơn vị hành chính"
               value={draftHamlet}
               onChange={(e) => setDraftHamlet(e.target.value)}
             >
-              <option value="">Tất cả đơn vị địa bàn</option>
+              <option value="">Tất cả đơn vị hành chính</option>
               {hamletTree.map(({ hamlet: h, depth }) => (
                 <option key={h.id} value={h.id}>
                   {formatHamletOptionLabel(h, depth)}

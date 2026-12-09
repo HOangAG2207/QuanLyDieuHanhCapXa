@@ -106,7 +106,7 @@ const navGroups: NavGroup[] = [
     items: [
       {
         to: '/areas',
-        label: 'Đơn vị địa bàn',
+        label: 'Đơn vị hành chính',
         permission: 'areas:read',
         icon: (
           <svg

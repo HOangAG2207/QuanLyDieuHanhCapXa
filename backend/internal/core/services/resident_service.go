@@ -31,7 +31,7 @@ func (s *residentService) GetByID(ctx context.Context, id uuid.UUID) (domain.Res
 	if err != nil {
 		return domain.Resident{}, err
 	}
-	if !domain.AreaScopeFromContext(ctx).AllowsPtr(res.HamletID) {
+	if res.HamletID != nil && !domain.AreaScopeFromContext(ctx).AllowsPtr(res.HamletID) {
 		return domain.Resident{}, domain.ErrForbidden
 	}
 	return res, nil
@@ -48,7 +48,7 @@ func (s *residentService) Create(ctx context.Context, input domain.CreateResiden
 	if fullName == "" || input.DateOfBirth.IsZero() || !isValidGender(input.Gender) || !isValidResidentStatus(status) || !isValidPersonalID(personalID) {
 		return domain.Resident{}, domain.ErrInvalidInput
 	}
-	if !domain.AreaScopeFromContext(ctx).AllowsPtr(input.HamletID) {
+	if input.HamletID != nil && !domain.AreaScopeFromContext(ctx).AllowsPtr(input.HamletID) {
 		return domain.Resident{}, domain.ErrForbidden
 	}
 
@@ -114,12 +114,17 @@ func (s *residentService) Update(ctx context.Context, id uuid.UUID, input domain
 		return domain.Resident{}, err
 	}
 	scope := domain.AreaScopeFromContext(ctx)
-	if !scope.AllowsPtr(existing.HamletID) || !scope.AllowsPtr(input.HamletID) {
+	if existing.HamletID != nil && !scope.AllowsPtr(existing.HamletID) {
+		return domain.Resident{}, domain.ErrForbidden
+	}
+	if input.HamletID != nil && !scope.AllowsPtr(input.HamletID) {
 		return domain.Resident{}, domain.ErrForbidden
 	}
 
 	updated := existing
-	updated.HamletID = input.HamletID
+	if input.HamletID != nil {
+		updated.HamletID = input.HamletID
+	}
 	updated.PersonalID = personalID
 	updated.FullName = fullName
 	updated.DateOfBirth = input.DateOfBirth

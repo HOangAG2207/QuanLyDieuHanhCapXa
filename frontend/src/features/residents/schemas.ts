@@ -5,8 +5,8 @@ export const hamletSchema = z
     parent_id: z.string().optional(),
     level: z.number().int().min(1, 'Cấp đơn vị tối thiểu là 1'),
     unit_type: z.string().trim().min(1, 'Vui lòng chọn loại đơn vị').max(50),
-    code: z.string().trim().min(1, 'Vui lòng nhập mã đơn vị địa bàn').max(50),
-    name: z.string().trim().min(2, 'Tên đơn vị địa bàn tối thiểu 2 ký tự').max(200),
+    code: z.string().trim().min(1, 'Vui lòng nhập mã đơn vị hành chính').max(50),
+    name: z.string().trim().min(2, 'Tên đơn vị hành chính tối thiểu 2 ký tự').max(200),
     sort_order: z.number().int().min(0),
     is_active: z.boolean(),
   })
@@ -47,7 +47,7 @@ export const schoolCatalogItemSchema = z.object({
 export type SchoolCatalogItemFormValues = z.infer<typeof schoolCatalogItemSchema>
 
 export const residentSchema = z.object({
-  hamlet_id: z.string().min(1, 'Vui lòng chọn đơn vị địa bàn quản lý'),
+  hamlet_id: z.string().optional(),
   personal_id: z
     .string()
     .trim()

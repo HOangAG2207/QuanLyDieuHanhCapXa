@@ -145,7 +145,22 @@ func (r *residenceRepository) Create(ctx context.Context, res domain.Residence, 
 			CreatedBy:     &actorID,
 			UpdatedBy:     &actorID,
 		}
-		return mapDBError(tx.Create(&m).Error)
+		if err := tx.Create(&m).Error; err != nil {
+			return mapDBError(err)
+		}
+		// Keep resident's administrative unit synchronized with their active permanent residence.
+		if res.ResidenceType == domain.ResidenceTypePermanent && res.Status == domain.ResidenceStatusActive {
+			if err := tx.Model(&models.ResidentModel{}).
+				Where("id = ? AND deleted_at IS NULL", res.ResidentID).
+				Updates(map[string]any{
+					"hamlet_id":  res.HamletID,
+					"updated_at": res.UpdatedAt,
+					"updated_by": actorID,
+				}).Error; err != nil {
+				return mapDBError(err)
+			}
+		}
+		return nil
 	})
 }
 
@@ -175,7 +190,7 @@ func (r *residenceRepository) Update(ctx context.Context, res domain.Residence, 
 			}
 		}
 
-		err := tx.
+		if err := tx.
 			Model(&models.ResidenceModel{}).
 			Where("id = ? AND deleted_at IS NULL", res.ID).
 			Updates(map[string]any{
@@ -189,8 +204,21 @@ func (r *residenceRepository) Update(ctx context.Context, res domain.Residence, 
 				"reason":         res.Reason,
 				"updated_at":     res.UpdatedAt,
 				"updated_by":     actorID,
-			}).Error
-		return mapDBError(err)
+			}).Error; err != nil {
+			return mapDBError(err)
+		}
+		if res.ResidenceType == domain.ResidenceTypePermanent && res.Status == domain.ResidenceStatusActive {
+			if err := tx.Model(&models.ResidentModel{}).
+				Where("id = ? AND deleted_at IS NULL", res.ResidentID).
+				Updates(map[string]any{
+					"hamlet_id":  res.HamletID,
+					"updated_at": res.UpdatedAt,
+					"updated_by": actorID,
+				}).Error; err != nil {
+				return mapDBError(err)
+			}
+		}
+		return nil
 	})
 }
 

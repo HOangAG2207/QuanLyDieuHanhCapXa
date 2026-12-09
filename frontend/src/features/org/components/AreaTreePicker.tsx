@@ -404,7 +404,7 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
 
       {/* Collapsible Tree Box */}
       {hamlets.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-500">Chưa có đơn vị địa bàn nào.</p>
+        <p className="py-6 text-center text-sm text-slate-500">Chưa có đơn vị hành chính nào.</p>
       ) : visible.size === 0 ? (
         <p className="rounded-lg border border-slate-200 bg-slate-50/70 py-6 text-center text-sm text-slate-500">
           Không tìm thấy đơn vị phù hợp.

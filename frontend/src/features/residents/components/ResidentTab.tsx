@@ -31,7 +31,6 @@ import {
 import {
   buildHamletTreeList,
   buildInactiveHamletIds,
-  filterSelectableHamlets,
   formatHamletDisplayName,
   formatHamletOptionLabel,
 } from '../areaLevels'
@@ -138,10 +137,6 @@ export function ResidentTab() {
   })
   const { data: hamletsData } = useHamlets({ page: 1, pageSize: 200 })
   const hamletTree = useMemo(() => buildHamletTreeList(hamletsData?.data ?? []), [hamletsData])
-  const selectableHamletTree = useMemo(
-    () => buildHamletTreeList(filterSelectableHamlets(hamletsData?.data ?? [], editing?.hamlet_id)),
-    [hamletsData, editing?.hamlet_id],
-  )
   const inactiveHamletIds = useMemo(
     () => buildInactiveHamletIds(hamletsData?.data ?? []),
     [hamletsData],
@@ -461,7 +456,7 @@ export function ResidentTab() {
                 Đơn vị: {selectedHamletName}
                 <button
                   type="button"
-                  aria-label="Bỏ lọc đơn vị địa bàn"
+                  aria-label="Bỏ lọc đơn vị hành chính"
                   onClick={() => {
                     setHamletFilter('')
                     setPage(1)
@@ -679,18 +674,12 @@ export function ResidentTab() {
               Thông tin nhân thân
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select
-                label="Đơn vị địa bàn quản lý *"
-                error={errors.hamlet_id?.message}
-                {...register('hamlet_id')}
-              >
-                <option value="">-- Chọn đơn vị địa bàn --</option>
-                {selectableHamletTree.map(({ hamlet: h, depth }) => (
-                  <option key={h.id} value={h.id}>
-                    {formatHamletOptionLabel(h, depth)}
-                  </option>
-                ))}
-              </Select>
+              <Input
+                label="Họ và tên *"
+                placeholder="Nhập họ và tên đầy đủ"
+                error={errors.full_name?.message}
+                {...register('full_name')}
+              />
               <Input
                 label="Số định danh / CCCD (12 số)"
                 placeholder="Để trống nếu chưa cấp"
@@ -699,12 +688,6 @@ export function ResidentTab() {
                 {...register('personal_id')}
               />
             </div>
-            <Input
-              label="Họ và tên *"
-              placeholder="Nhập họ và tên đầy đủ"
-              error={errors.full_name?.message}
-              {...register('full_name')}
-            />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Controller
@@ -828,7 +811,9 @@ export function ResidentTab() {
                       !detail.hamlet_id || !inactiveHamletIds.has(detail.hamlet_id),
                     )}
                   </Badge>
-                ) : null}
+                ) : (
+                  <Badge color="slate">Chưa đăng ký thường trú</Badge>
+                )}
                 {detail.status === 'deceased' ? (
                   <Badge color="slate" dot>
                     Đã khai tử
@@ -939,7 +924,7 @@ export function ResidentTab() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs font-medium text-slate-500">Đơn vị địa bàn</dt>
+                    <dt className="text-xs font-medium text-slate-500">Đơn vị hành chính</dt>
                     <dd className="mt-0.5 font-medium text-slate-900">
                       {detail.current_household.hamlet_name
                         ? formatHamletDisplayName(
@@ -1096,11 +1081,11 @@ export function ResidentTab() {
         <div className="space-y-4">
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <Select
-              label="Đơn vị địa bàn"
+              label="Đơn vị hành chính"
               value={draftHamlet}
               onChange={(e) => setDraftHamlet(e.target.value)}
             >
-              <option value="">Tất cả đơn vị địa bàn</option>
+              <option value="">Tất cả đơn vị hành chính</option>
               {hamletTree.map(({ hamlet: h, depth }) => (
                 <option key={h.id} value={h.id}>
                   {formatHamletOptionLabel(h, depth)}

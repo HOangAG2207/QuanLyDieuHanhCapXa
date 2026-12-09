@@ -31,7 +31,7 @@ import {
 import type { Permission, Role } from '../types'
 
 const RESOURCE_LABELS: Record<string, string> = {
-  areas: 'Đơn vị địa bàn',
+  areas: 'Đơn vị hành chính',
   ethnicities: 'Dân tộc',
   religions: 'Tôn giáo',
   schools: 'Trường học',

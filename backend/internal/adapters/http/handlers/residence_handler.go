@@ -99,6 +99,7 @@ func (h *ResidenceHandler) Create(c *gin.Context) {
 		return
 	}
 	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residences"})
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residents"})
 	response.Created(c, dto.ToResidenceResponse(created))
 }
 
@@ -142,6 +143,7 @@ func (h *ResidenceHandler) Update(c *gin.Context) {
 		return
 	}
 	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residences"})
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residents"})
 	response.OK(c, dto.ToResidenceResponse(updated))
 }
 

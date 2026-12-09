@@ -25,10 +25,20 @@ func NewResidentRepository(db *gorm.DB) ports.ResidentRepository {
 
 func (r *residentRepository) List(ctx context.Context, filter domain.ResidentFilter) ([]domain.Resident, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.ResidentModel{}).Where("deleted_at IS NULL")
-	var err error
-	q, err = applyHamletScopeAndFilter(ctx, r.db, q, "hamlet_id", filter.HamletID)
-	if err != nil {
-		return nil, 0, err
+	scope := domain.AreaScopeFromContext(ctx)
+	if filter.HamletID != nil {
+		var err error
+		q, err = applyHamletScopeAndFilter(ctx, r.db, q, "hamlet_id", filter.HamletID)
+		if err != nil {
+			return nil, 0, err
+		}
+	} else if !scope.FullAccess {
+		// Allow scoped officers to also see newly created residents who do not yet have a permanent residence.
+		if len(scope.HamletIDs) == 0 {
+			q = q.Where("hamlet_id IS NULL")
+		} else {
+			q = q.Where("(hamlet_id IN ? OR hamlet_id IS NULL)", scope.HamletIDs)
+		}
 	}
 
 	if search := strings.TrimSpace(filter.Search); search != "" {

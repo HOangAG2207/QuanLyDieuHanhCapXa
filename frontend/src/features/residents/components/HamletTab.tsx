@@ -68,7 +68,7 @@ export function HamletTab() {
       await runBulkDelete(
         selection.selectedIds,
         (id) => deleteMutation.mutateAsync(id),
-        'đơn vị địa bàn',
+        'đơn vị hành chính',
       )
       selection.clear()
     } finally {
@@ -326,7 +326,7 @@ export function HamletTab() {
                   </th>
                 ) : null}
                 <th className="px-4 py-3">Mã</th>
-                <th className="px-4 py-3">Tên đơn vị địa bàn</th>
+                <th className="px-4 py-3">Tên đơn vị hành chính</th>
                 <th className="px-4 py-3">Cấp đơn vị</th>
                 <th className="px-4 py-3">Đơn vị cấp trên</th>
                 <th className="px-4 py-3">Hoạt động</th>
@@ -349,7 +349,7 @@ export function HamletTab() {
                     colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-red-600"
                   >
-                    Không tải được danh sách đơn vị địa bàn.
+                    Không tải được danh sách đơn vị hành chính.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
@@ -358,7 +358,7 @@ export function HamletTab() {
                     colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
-                    Chưa có đơn vị địa bàn nào trong phạm vi quản lý.
+                    Chưa có đơn vị hành chính nào trong phạm vi quản lý.
                   </td>
                 </tr>
               ) : (
@@ -411,14 +411,14 @@ export function HamletTab() {
                             {canUpdate ? (
                               <ActionIconButton
                                 icon="edit"
-                                label="Sửa đơn vị địa bàn"
+                                label="Sửa đơn vị hành chính"
                                 onClick={() => openEdit(h)}
                               />
                             ) : null}
                             {canDelete ? (
                               <ActionIconButton
                                 icon="delete"
-                                label="Xoá đơn vị địa bàn"
+                                label="Xoá đơn vị hành chính"
                                 onClick={() => handleDelete(h)}
                               />
                             ) : null}
@@ -449,7 +449,7 @@ export function HamletTab() {
 
       <Modal
         open={modalOpen}
-        title={editing ? 'Cập nhật đơn vị địa bàn' : 'Thêm đơn vị địa bàn mới'}
+        title={editing ? 'Cập nhật đơn vị hành chính' : 'Thêm đơn vị hành chính mới'}
         onClose={() => setModalOpen(false)}
         maxWidthClass="max-w-2xl"
       >
@@ -507,7 +507,7 @@ export function HamletTab() {
               />
               <div className="sm:col-span-2">
                 <Input
-                  label="Tên đơn vị địa bàn *"
+                  label="Tên đơn vị hành chính *"
                   placeholder="VD: Phường Long Xuyên / Khóm 1"
                   error={errors.name?.message}
                   {...register('name')}
