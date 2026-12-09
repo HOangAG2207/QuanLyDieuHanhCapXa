@@ -614,6 +614,7 @@ export function useSchools(params: {
   isActive?: string
   page: number
   pageSize: number
+  enabled?: boolean
 }) {
   return useQuery({
     queryKey: ['schools', params],
@@ -629,6 +630,7 @@ export function useSchools(params: {
           page_size: params.pageSize,
         })}`,
       ),
+    enabled: params.enabled ?? true,
   })
 }
 
@@ -688,7 +690,7 @@ export function useDeleteSchool() {
 
 // ---- School Levels & School Types ----
 
-export function useSchoolLevels(includeInactive = false) {
+export function useSchoolLevels(includeInactive = false, enabled = true) {
   return useQuery({
     queryKey: ['catalogs', 'school-levels', { includeInactive }],
     queryFn: async () =>
@@ -698,6 +700,7 @@ export function useSchoolLevels(includeInactive = false) {
         )
       ).data,
     staleTime: 60_000,
+    enabled,
   })
 }
 
@@ -739,7 +742,7 @@ export function useDeleteSchoolLevel() {
   })
 }
 
-export function useSchoolTypes(includeInactive = false) {
+export function useSchoolTypes(includeInactive = false, enabled = true) {
   return useQuery({
     queryKey: ['catalogs', 'school-types', { includeInactive }],
     queryFn: async () =>
@@ -749,6 +752,7 @@ export function useSchoolTypes(includeInactive = false) {
         )
       ).data,
     staleTime: 60_000,
+    enabled,
   })
 }
 

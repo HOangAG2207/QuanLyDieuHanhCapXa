@@ -106,15 +106,15 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			catalogs.PUT("/schools/:id", middleware.RequirePermission("schools:update"), h.Catalogs.UpdateSchool)
 			catalogs.DELETE("/schools/:id", middleware.RequirePermission("schools:delete"), h.Catalogs.DeleteSchool)
 
-			catalogs.GET("/school-levels", middleware.RequirePermission("schools:read"), h.Catalogs.ListSchoolLevels)
-			catalogs.POST("/school-levels", middleware.RequirePermission("schools:create"), h.Catalogs.CreateSchoolLevel)
-			catalogs.PUT("/school-levels/:id", middleware.RequirePermission("schools:update"), h.Catalogs.UpdateSchoolLevel)
-			catalogs.DELETE("/school-levels/:id", middleware.RequirePermission("schools:delete"), h.Catalogs.DeleteSchoolLevel)
+			catalogs.GET("/school-levels", middleware.RequireAnyPermission("school_levels:read", "schools:read"), h.Catalogs.ListSchoolLevels)
+			catalogs.POST("/school-levels", middleware.RequirePermission("school_levels:create"), h.Catalogs.CreateSchoolLevel)
+			catalogs.PUT("/school-levels/:id", middleware.RequirePermission("school_levels:update"), h.Catalogs.UpdateSchoolLevel)
+			catalogs.DELETE("/school-levels/:id", middleware.RequirePermission("school_levels:delete"), h.Catalogs.DeleteSchoolLevel)
 
-			catalogs.GET("/school-types", middleware.RequirePermission("schools:read"), h.Catalogs.ListSchoolTypes)
-			catalogs.POST("/school-types", middleware.RequirePermission("schools:create"), h.Catalogs.CreateSchoolType)
-			catalogs.PUT("/school-types/:id", middleware.RequirePermission("schools:update"), h.Catalogs.UpdateSchoolType)
-			catalogs.DELETE("/school-types/:id", middleware.RequirePermission("schools:delete"), h.Catalogs.DeleteSchoolType)
+			catalogs.GET("/school-types", middleware.RequireAnyPermission("school_types:read", "schools:read"), h.Catalogs.ListSchoolTypes)
+			catalogs.POST("/school-types", middleware.RequirePermission("school_types:create"), h.Catalogs.CreateSchoolType)
+			catalogs.PUT("/school-types/:id", middleware.RequirePermission("school_types:update"), h.Catalogs.UpdateSchoolType)
+			catalogs.DELETE("/school-types/:id", middleware.RequirePermission("school_types:delete"), h.Catalogs.DeleteSchoolType)
 
 			catalogs.GET("/relationship-types", middleware.RequireAnyPermission("households:read", "residents:read", "areas:read"), h.Catalogs.ListRelationshipTypes)
 		}

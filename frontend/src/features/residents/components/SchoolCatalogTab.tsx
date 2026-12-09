@@ -46,9 +46,10 @@ const CONFIG = {
 
 export function SchoolCatalogTab({ kind }: { kind: 'levels' | 'types' }) {
   const cfg = CONFIG[kind]
-  const canCreate = useAuthStore((s) => s.hasPermission('schools:create'))
-  const canUpdate = useAuthStore((s) => s.hasPermission('schools:update'))
-  const canDelete = useAuthStore((s) => s.hasPermission('schools:delete'))
+  const permPrefix = kind === 'levels' ? 'school_levels' : 'school_types'
+  const canCreate = useAuthStore((s) => s.hasPermission(`${permPrefix}:create`))
+  const canUpdate = useAuthStore((s) => s.hasPermission(`${permPrefix}:update`))
+  const canDelete = useAuthStore((s) => s.hasPermission(`${permPrefix}:delete`))
   const hasRowActions = canUpdate || canDelete
 
   const [search, setSearch] = useState('')
@@ -56,8 +57,8 @@ export function SchoolCatalogTab({ kind }: { kind: 'levels' | 'types' }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<CatalogItem | null>(null)
 
-  const levelsQuery = useSchoolLevels(true)
-  const typesQuery = useSchoolTypes(true)
+  const levelsQuery = useSchoolLevels(true, kind === 'levels')
+  const typesQuery = useSchoolTypes(true, kind === 'types')
   const query = kind === 'levels' ? levelsQuery : typesQuery
 
   const createLevel = useCreateSchoolLevel()

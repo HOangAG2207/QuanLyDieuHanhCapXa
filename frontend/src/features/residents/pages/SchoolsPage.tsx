@@ -55,13 +55,22 @@ function getTypeColor(code: string): BadgeColor {
 }
 
 export function SchoolsPage() {
-  const canRead = useAuthStore((s) => s.hasPermission('schools:read'))
+  const canReadSchools = useAuthStore((s) => s.hasPermission('schools:read'))
+  const canReadLevels = useAuthStore((s) => s.hasPermission('school_levels:read'))
+  const canReadTypes = useAuthStore((s) => s.hasPermission('school_types:read'))
+  const canReadAny = canReadSchools || canReadLevels || canReadTypes
+
   const canCreate = useAuthStore((s) => s.hasPermission('schools:create'))
   const canUpdate = useAuthStore((s) => s.hasPermission('schools:update'))
   const canDelete = useAuthStore((s) => s.hasPermission('schools:delete'))
   const hasRowActions = canUpdate || canDelete
 
-  const [tab, setTab] = useState<SchoolPageTab>('schools')
+  const defaultTab: SchoolPageTab = canReadSchools
+    ? 'schools'
+    : canReadLevels
+      ? 'levels'
+      : 'types'
+  const [tab, setTab] = useState<SchoolPageTab>(defaultTab)
   const [search, setSearch] = useState('')
   const [hamletFilter, setHamletFilter] = useState('')
   const [levelFilter, setLevelFilter] = useState('')
@@ -85,12 +94,13 @@ export function SchoolsPage() {
     schoolType: typeFilter || undefined,
     page,
     pageSize,
+    enabled: canReadSchools,
   })
   const { data: hamletsData } = useHamlets({ page: 1, pageSize: 200 })
   const hamletTree = useMemo(() => buildHamletTreeList(hamletsData?.data ?? []), [hamletsData])
 
-  const { data: allLevels = [] } = useSchoolLevels(true)
-  const { data: allTypes = [] } = useSchoolTypes(true)
+  const { data: allLevels = [] } = useSchoolLevels(true, canReadSchools || canReadLevels)
+  const { data: allTypes = [] } = useSchoolTypes(true, canReadSchools || canReadTypes)
   const activeLevels = useMemo(() => allLevels.filter((l) => l.is_active), [allLevels])
   const activeTypes = useMemo(() => allTypes.filter((t) => t.is_active), [allTypes])
 
@@ -225,7 +235,7 @@ export function SchoolsPage() {
     setPage(1)
   }
 
-  if (!canRead) {
+  if (!canReadAny) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
         Bạn chưa được cấp quyền xem danh mục <strong>Trường học</strong>. Vui lòng liên hệ quản trị
@@ -235,71 +245,85 @@ export function SchoolsPage() {
   }
 
   const tabs: { key: SchoolPageTab; label: string; count?: number; icon: ReactNode }[] = [
-    {
-      key: 'schools',
-      label: 'Trường học',
-      count: data?.meta.total,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-          <path d="M6 12v5c3 3 9 3 12 0v-5" />
-        </svg>
-      ),
-    },
-    {
-      key: 'levels',
-      label: 'Cấp học',
-      count: allLevels.length,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
-          <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
-          <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
-        </svg>
-      ),
-    },
-    {
-      key: 'types',
-      label: 'Loại hình',
-      count: allTypes.length,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
-          <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
-        </svg>
-      ),
-    },
+    ...(canReadSchools
+      ? [
+          {
+            key: 'schools' as const,
+            label: 'Trường học',
+            count: data?.meta.total,
+            icon: (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-4"
+                aria-hidden="true"
+              >
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c3 3 9 3 12 0v-5" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(canReadLevels
+      ? [
+          {
+            key: 'levels' as const,
+            label: 'Cấp học',
+            count: allLevels.length,
+            icon: (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-4"
+                aria-hidden="true"
+              >
+                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+                <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+                <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(canReadTypes
+      ? [
+          {
+            key: 'types' as const,
+            label: 'Loại hình',
+            count: allTypes.length,
+            icon: (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-4"
+                aria-hidden="true"
+              >
+                <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+                <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
   ]
+
+  const activeTab: SchoolPageTab = tabs.some((t) => t.key === tab) ? tab : defaultTab
 
   const colSpan = (canDelete ? 1 : 0) + 5
 
@@ -316,7 +340,7 @@ export function SchoolsPage() {
       {/* Tabs */}
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
         {tabs.map((t) => {
-          const active = tab === t.key
+          const active = activeTab === t.key
           return (
             <button
               key={t.key}
@@ -344,9 +368,9 @@ export function SchoolsPage() {
         })}
       </div>
 
-      {tab === 'levels' ? (
+      {activeTab === 'levels' ? (
         <SchoolCatalogTab key="levels" kind="levels" />
-      ) : tab === 'types' ? (
+      ) : activeTab === 'types' ? (
         <SchoolCatalogTab key="types" kind="types" />
       ) : (
         <div className="space-y-4">

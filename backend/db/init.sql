@@ -361,11 +361,6 @@ ON CONFLICT (code) DO NOTHING;
 
 -- Core permissions (granular CRUD per resource, aligned 1:1 with sidebar modules)
 INSERT INTO permissions (id, code, resource, action, description) VALUES
-    ('019b0000-0001-7000-8000-000000000001', 'departments:read',           'departments',        'read',           'Xem danh sách phòng ban'),
-    ('019b0000-0001-7000-8000-000000000016', 'departments:create',         'departments',        'create',         'Tạo mới phòng ban'),
-    ('019b0000-0001-7000-8000-000000000017', 'departments:update',         'departments',        'update',         'Cập nhật thông tin phòng ban'),
-    ('019b0000-0001-7000-8000-000000000018', 'departments:delete',         'departments',        'delete',         'Xoá phòng ban'),
-
     ('019b0000-0001-7000-8000-000000000003', 'users:read',                 'users',              'read',           'Xem danh sách tài khoản cán bộ'),
     ('019b0000-0001-7000-8000-000000000019', 'users:create',               'users',              'create',         'Tạo tài khoản cán bộ mới'),
     ('019b0000-0001-7000-8000-000000000020', 'users:update',               'users',              'update',         'Cập nhật thông tin, vai trò và đơn vị quản lý cán bộ'),
@@ -400,6 +395,16 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
     ('019b0000-0001-7000-8000-000000000057', 'schools:update',             'schools',            'update',         'Cập nhật thông tin trường học'),
     ('019b0000-0001-7000-8000-000000000058', 'schools:delete',             'schools',            'delete',         'Xoá trường học'),
 
+    ('019b0000-0001-7000-8000-000000000059', 'school_levels:read',         'school_levels',      'read',           'Xem danh mục cấp học'),
+    ('019b0000-0001-7000-8000-000000000060', 'school_levels:create',       'school_levels',      'create',         'Thêm mới cấp học'),
+    ('019b0000-0001-7000-8000-000000000061', 'school_levels:update',       'school_levels',      'update',         'Cập nhật cấp học'),
+    ('019b0000-0001-7000-8000-000000000062', 'school_levels:delete',       'school_levels',      'delete',         'Xoá cấp học'),
+
+    ('019b0000-0001-7000-8000-000000000063', 'school_types:read',          'school_types',       'read',           'Xem danh mục loại hình trường'),
+    ('019b0000-0001-7000-8000-000000000064', 'school_types:create',        'school_types',       'create',         'Thêm mới loại hình trường'),
+    ('019b0000-0001-7000-8000-000000000065', 'school_types:update',        'school_types',       'update',         'Cập nhật loại hình trường'),
+    ('019b0000-0001-7000-8000-000000000066', 'school_types:delete',        'school_types',       'delete',         'Xoá loại hình trường'),
+
     ('019b0000-0001-7000-8000-000000000010', 'residents:read',             'residents',          'read',           'Xem thông tin nhân khẩu'),
     ('019b0000-0001-7000-8000-000000000029', 'residents:create',           'residents',          'create',         'Thêm mới nhân khẩu'),
     ('019b0000-0001-7000-8000-000000000030', 'residents:update',           'residents',          'update',         'Cập nhật thông tin nhân khẩu'),
@@ -428,17 +433,19 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
-    'departments:read', 'users:read', 'roles:read', 'audit_logs:read',
-    'areas:read', 'ethnicities:read', 'religions:read', 'schools:read',
+    'users:read', 'roles:read', 'audit_logs:read',
+    'areas:read', 'ethnicities:read', 'religions:read',
+    'schools:read', 'school_levels:read', 'school_types:read',
     'residents:read', 'households:read', 'population_changes:read', 'residences:read'
 ) WHERE r.code = 'leader'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
-    'departments:read',
     'areas:read', 'ethnicities:read', 'religions:read',
     'schools:read', 'schools:create', 'schools:update', 'schools:delete',
+    'school_levels:read', 'school_levels:create', 'school_levels:update', 'school_levels:delete',
+    'school_types:read', 'school_types:create', 'school_types:update', 'school_types:delete',
     'residents:read', 'residents:create', 'residents:update', 'residents:delete',
     'households:read', 'households:create', 'households:update', 'households:delete',
     'population_changes:read', 'population_changes:create', 'population_changes:update', 'population_changes:delete',

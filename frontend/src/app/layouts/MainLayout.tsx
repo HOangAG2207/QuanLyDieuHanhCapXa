@@ -9,6 +9,7 @@ type NavItem = {
   label: string
   icon: ReactNode
   permission?: string
+  anyPermissions?: string[]
   role?: string
   disabled?: boolean
 }
@@ -166,7 +167,7 @@ const navGroups: NavGroup[] = [
       {
         to: '/catalogs/schools',
         label: 'Trường học',
-        permission: 'schools:read',
+        anyPermissions: ['schools:read', 'school_levels:read', 'school_types:read'],
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -408,6 +409,7 @@ export function MainLayout() {
       items: group.items.filter(
         (item) =>
           (!item.permission || hasPermission(item.permission)) &&
+          (!item.anyPermissions || item.anyPermissions.some((p) => hasPermission(p))) &&
           (!item.role || (user?.roles.includes(item.role) ?? false)),
       ),
     }))

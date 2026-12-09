@@ -35,12 +35,13 @@ const RESOURCE_LABELS: Record<string, string> = {
   ethnicities: 'Dân tộc',
   religions: 'Tôn giáo',
   schools: 'Trường học',
+  school_levels: 'Cấp học',
+  school_types: 'Loại hình trường',
   residents: 'Nhân khẩu',
   households: 'Hộ gia đình',
   population_changes: 'Khai sinh/tử',
   residences: 'Cư trú',
   users: 'Người dùng',
-  departments: 'Phòng ban',
   roles: 'Vai trò & Phân quyền',
   audit_logs: 'Nhật ký hệ thống',
   settings: 'Cấu hình giao diện',
@@ -54,7 +55,7 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   {
     id: 'catalogs',
     title: 'Danh mục chung',
-    resources: ['areas', 'ethnicities', 'religions', 'schools'],
+    resources: ['areas', 'ethnicities', 'religions', 'schools', 'school_levels', 'school_types'],
   },
   {
     id: 'population',
@@ -300,8 +301,8 @@ export function RoleTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">
           Quản lý các vai trò và bật/tắt quyền truy cập theo từng phân hệ. Vai trò{' '}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">admin</code> luôn giữ toàn
-          quyền hệ thống.
+          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">superAdmin</code> luôn giữ
+          toàn quyền hệ thống.
         </p>
         {canCreate ? (
           <Button type="button" onClick={openCreateModal} className="shrink-0 whitespace-nowrap">
