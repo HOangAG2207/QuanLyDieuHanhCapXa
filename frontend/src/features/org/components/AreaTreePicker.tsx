@@ -125,23 +125,27 @@ function collectVisibleIds(
   const forceExpand = new Set<string>()
   const q = normalizeVN(query)
 
-  function walk(node: TreeNode): boolean {
+  function walk(node: TreeNode, ancestorMatchedSearch: boolean): boolean {
     const h = node.hamlet
-    const matchesSearch =
-      !q || normalizeVN(h.name).includes(q) || normalizeVN(h.code).includes(q)
-    const matchesSelected = !onlySelected || selectedSet.has(h.id)
-    const selfMatch = matchesSearch && matchesSelected
+    const selfSearchMatch =
+      !q ||
+      ancestorMatchedSearch ||
+      normalizeVN(h.name).includes(q) ||
+      normalizeVN(h.code).includes(q)
 
-    let anyChildMatch = false
+    let anyChildVisible = false
     for (const child of node.children) {
-      if (walk(child)) {
-        anyChildMatch = true
+      if (walk(child, ancestorMatchedSearch || (Boolean(q) && selfSearchMatch))) {
+        anyChildVisible = true
       }
     }
 
-    if (selfMatch || anyChildMatch) {
+    const selfSelectedMatch = !onlySelected || selectedSet.has(h.id)
+    const selfVisible = selfSearchMatch && selfSelectedMatch
+
+    if (selfVisible || anyChildVisible) {
       visible.add(h.id)
-      if (anyChildMatch && (q || onlySelected)) {
+      if (anyChildVisible && (Boolean(q) || onlySelected)) {
         forceExpand.add(h.id)
       }
       return true
@@ -150,7 +154,7 @@ function collectVisibleIds(
   }
 
   for (const root of nodes) {
-    walk(root)
+    walk(root, false)
   }
   return { visible, forceExpand }
 }

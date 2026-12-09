@@ -140,7 +140,7 @@ export function UserTab() {
     page: 1,
     pageSize: 500,
   })
-  const allHamlets = hamletsData?.data ?? []
+  const allHamlets = useMemo(() => hamletsData?.data ?? [], [hamletsData])
 
   const createMutation = useCreateUser()
   const updateMutation = useUpdateUser()
@@ -214,15 +214,38 @@ export function UserTab() {
     const matchedRoleIDs = roles
       .filter((r) => editing.roles.includes(r.code))
       .map((r) => r.id)
+
+    // Expand any saved parent unit IDs to include all their descendants so
+    // checkboxes accurately reflect inherited children and allow unchecking individual ones.
+    const childrenByParent = new Map<string, string[]>()
+    for (const h of allHamlets) {
+      if (h.parent_id) {
+        const list = childrenByParent.get(h.parent_id) ?? []
+        list.push(h.id)
+        childrenByParent.set(h.parent_id, list)
+      }
+    }
+    const expandedAreaIds = new Set<string>(editing.managed_hamlet_ids ?? [])
+    const queue = [...expandedAreaIds]
+    while (queue.length > 0) {
+      const cur = queue.shift()!
+      for (const childId of childrenByParent.get(cur) ?? []) {
+        if (!expandedAreaIds.has(childId)) {
+          expandedAreaIds.add(childId)
+          queue.push(childId)
+        }
+      }
+    }
+
     editForm.reset({
       full_name: editing.full_name,
       email: editing.email ?? '',
       phone: editing.phone ?? '',
       is_active: editing.is_active,
       role_ids: matchedRoleIDs,
-      managed_hamlet_ids: editing.managed_hamlet_ids ?? [],
+      managed_hamlet_ids: Array.from(expandedAreaIds),
     })
-  }, [editing, roles, editForm])
+  }, [editing, roles, allHamlets, editForm])
 
   const openCreate = () => {
     setCreateTab('info')
