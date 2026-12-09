@@ -36,7 +36,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   religions: 'Tôn giáo',
   residents: 'Nhân khẩu',
   households: 'Hộ gia đình',
-  population_changes: 'Khai sinh / Khai tử',
+  population_changes: 'Khai sinh/tử',
   residences: 'Cư trú',
   users: 'Người dùng',
   departments: 'Phòng ban',

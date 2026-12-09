@@ -473,26 +473,25 @@ export function ResidentTab() {
                 <th className="px-4 py-3">Họ và tên</th>
                 <th className="px-4 py-3">Ngày sinh / Giới tính</th>
                 <th className="px-4 py-3">Dân tộc / Tôn giáo</th>
-                <th className="px-4 py-3">Đơn vị địa bàn</th>
                 <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
                 <tr>
-                  <td colSpan={canDelete ? 7 : 6} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={canDelete ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={canDelete ? 7 : 6} className="px-4 py-8 text-center text-red-600">
+                  <td colSpan={canDelete ? 6 : 5} className="px-4 py-8 text-center text-red-600">
                     Không tải được danh sách nhân khẩu.
                   </td>
                 </tr>
               ) : data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={canDelete ? 7 : 6} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={canDelete ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
                     Chưa có nhân khẩu nào.
                   </td>
                 </tr>
@@ -537,13 +536,6 @@ export function ResidentTab() {
                       {r.religion_name ? (
                         <p className="text-[13px] text-slate-500">{r.religion_name}</p>
                       ) : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      {r.hamlet_name ? (
-                        <Badge color="sky">{r.hamlet_name}</Badge>
-                      ) : (
-                        <span className="text-[13px] text-slate-400">Chưa gán</span>
-                      )}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
@@ -841,7 +833,7 @@ export function ResidentTab() {
               </Select>
 
               <Select
-                label="Khai sinh / Khai tử"
+                label="Khai sinh/tử"
                 value={draftVitalEvent}
                 onChange={(e) => setDraftVitalEvent(e.target.value)}
               >

@@ -19,8 +19,8 @@ export function VitalEventsPage() {
   if (!canRead) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
-        Bạn chưa được cấp quyền xem phân hệ <strong>Khai sinh / Khai tử</strong>. Vui lòng liên hệ
-        quản trị hệ thống.
+        Bạn chưa được cấp quyền xem phân hệ <strong>Khai sinh/tử</strong>. Vui lòng liên hệ quản trị
+        hệ thống.
       </div>
     )
   }
@@ -76,7 +76,7 @@ export function VitalEventsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Quản lý khai sinh / khai tử</h2>
+          <h2 className="text-xl font-bold text-slate-900">Quản lý khai sinh/tử</h2>
           <p className="mt-0.5 text-sm text-slate-500">
             Quản lý hồ sơ đăng ký khai sinh và khai tử trên địa bàn quản lý.
           </p>

@@ -105,7 +105,7 @@ export function ResidentsPage() {
 
       {/* Compact KPI Summary Strip */}
       {stats ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <div>
               <p className="text-xs font-medium text-slate-500">Tổng nhân khẩu</p>
@@ -156,32 +156,6 @@ export function ResidentsPage() {
               >
                 <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
                 <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              </svg>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Đơn vị địa bàn</p>
-              <p className="mt-0.5 text-2xl font-bold text-slate-900">
-                {stats.total_hamlets.toLocaleString('vi-VN')}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">Trong phạm vi quản lý</p>
-            </div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-5"
-                aria-hidden="true"
-              >
-                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
-                <circle cx="12" cy="10" r="3" />
               </svg>
             </span>
           </div>

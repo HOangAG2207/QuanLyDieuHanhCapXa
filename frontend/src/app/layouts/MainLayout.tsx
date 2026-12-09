@@ -163,7 +163,7 @@ const navGroups: NavGroup[] = [
       },
       {
         to: '/vital-events',
-        label: 'Khai sinh / Khai tử',
+        label: 'Khai sinh/tử',
         permission: 'population_changes:read',
         icon: (
           <svg
