@@ -19,11 +19,12 @@ import (
 // HouseholdHandler serves /api/v1/households endpoints.
 type HouseholdHandler struct {
 	svc ports.HouseholdService
+	hub *EventHub
 }
 
 // NewHouseholdHandler creates a HouseholdHandler.
-func NewHouseholdHandler(svc ports.HouseholdService) *HouseholdHandler {
-	return &HouseholdHandler{svc: svc}
+func NewHouseholdHandler(svc ports.HouseholdService, hub *EventHub) *HouseholdHandler {
+	return &HouseholdHandler{svc: svc, hub: hub}
 }
 
 func (h *HouseholdHandler) List(c *gin.Context) {
@@ -99,6 +100,7 @@ func (h *HouseholdHandler) Create(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
 	response.Created(c, dto.ToHouseholdResponse(created))
 }
 
@@ -129,6 +131,7 @@ func (h *HouseholdHandler) Update(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
 	response.OK(c, dto.ToHouseholdResponse(updated))
 }
 
@@ -145,6 +148,7 @@ func (h *HouseholdHandler) Delete(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
 	response.OK(c, gin.H{"message": "Xoá hộ gia đình thành công"})
 }
 
@@ -177,6 +181,7 @@ func (h *HouseholdHandler) AddMember(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
 	response.Created(c, dto.ToHouseholdResponse(updated))
 }
 
@@ -209,5 +214,6 @@ func (h *HouseholdHandler) RemoveMember(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
 	response.OK(c, dto.ToHouseholdResponse(updated))
 }

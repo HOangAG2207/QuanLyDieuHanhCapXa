@@ -13,6 +13,7 @@ import (
 // SSEEvent represents a real-time notification pushed to connected clients.
 type SSEEvent struct {
 	Type     string `json:"type"`
+	Resource string `json:"resource,omitempty"`
 	RoleCode string `json:"role_code,omitempty"`
 	UserID   string `json:"user_id,omitempty"`
 }

@@ -19,11 +19,12 @@ import (
 // CatalogHandler serves /api/v1/hamlets and /api/v1/catalogs/* endpoints.
 type CatalogHandler struct {
 	svc ports.CatalogService
+	hub *EventHub
 }
 
 // NewCatalogHandler creates a CatalogHandler.
-func NewCatalogHandler(svc ports.CatalogService) *CatalogHandler {
-	return &CatalogHandler{svc: svc}
+func NewCatalogHandler(svc ports.CatalogService, hub *EventHub) *CatalogHandler {
+	return &CatalogHandler{svc: svc, hub: hub}
 }
 
 func (h *CatalogHandler) ListHamlets(c *gin.Context) {
@@ -109,6 +110,7 @@ func (h *CatalogHandler) CreateHamlet(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "hamlets"})
 	response.Created(c, dto.ToHamletResponse(created))
 }
 
@@ -140,6 +142,7 @@ func (h *CatalogHandler) UpdateHamlet(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "hamlets"})
 	response.OK(c, dto.ToHamletResponse(updated))
 }
 
@@ -156,6 +159,7 @@ func (h *CatalogHandler) DeleteHamlet(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "hamlets"})
 	response.OK(c, gin.H{"message": "Xoá đơn vị địa bàn thành công"})
 }
 
@@ -193,6 +197,7 @@ func (h *CatalogHandler) CreateEthnicity(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "ethnicities"})
 	response.Created(c, dto.ToCatalogItemResponse(created))
 }
 
@@ -220,6 +225,7 @@ func (h *CatalogHandler) UpdateEthnicity(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "ethnicities"})
 	response.OK(c, dto.ToCatalogItemResponse(updated))
 }
 
@@ -235,6 +241,7 @@ func (h *CatalogHandler) DeleteEthnicity(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "ethnicities"})
 	response.OK(c, gin.H{"message": "Xoá dân tộc thành công"})
 }
 
@@ -272,6 +279,7 @@ func (h *CatalogHandler) CreateReligion(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "religions"})
 	response.Created(c, dto.ToCatalogItemResponse(created))
 }
 
@@ -299,6 +307,7 @@ func (h *CatalogHandler) UpdateReligion(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "religions"})
 	response.OK(c, dto.ToCatalogItemResponse(updated))
 }
 
@@ -314,6 +323,7 @@ func (h *CatalogHandler) DeleteReligion(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "religions"})
 	response.OK(c, gin.H{"message": "Xoá tôn giáo thành công"})
 }
 

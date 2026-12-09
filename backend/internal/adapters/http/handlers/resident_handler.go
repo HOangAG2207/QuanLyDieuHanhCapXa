@@ -20,11 +20,12 @@ import (
 // ResidentHandler serves /api/v1/residents endpoints.
 type ResidentHandler struct {
 	svc ports.ResidentService
+	hub *EventHub
 }
 
 // NewResidentHandler creates a ResidentHandler.
-func NewResidentHandler(svc ports.ResidentService) *ResidentHandler {
-	return &ResidentHandler{svc: svc}
+func NewResidentHandler(svc ports.ResidentService, hub *EventHub) *ResidentHandler {
+	return &ResidentHandler{svc: svc, hub: hub}
 }
 
 func (h *ResidentHandler) List(c *gin.Context) {
@@ -140,6 +141,7 @@ func (h *ResidentHandler) Create(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residents"})
 	response.Created(c, dto.ToResidentResponse(created))
 }
 
@@ -181,6 +183,7 @@ func (h *ResidentHandler) Update(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residents"})
 	response.OK(c, dto.ToResidentResponse(updated))
 }
 
@@ -197,5 +200,6 @@ func (h *ResidentHandler) Delete(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residents"})
 	response.OK(c, gin.H{"message": "Xoá nhân khẩu thành công"})
 }

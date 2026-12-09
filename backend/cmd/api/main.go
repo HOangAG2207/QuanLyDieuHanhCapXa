@@ -90,12 +90,12 @@ func run(logger *slog.Logger) error {
 		Departments:   handlers.NewDepartmentHandler(deptSvc),
 		Users:         handlers.NewUserHandler(userSvc, eventHub),
 		Roles:         handlers.NewRoleHandler(roleSvc, eventHub),
-		Catalogs:      handlers.NewCatalogHandler(catalogSvc),
-		Residents:     handlers.NewResidentHandler(residentSvc),
-		Households:    handlers.NewHouseholdHandler(householdSvc),
-		Residences:    handlers.NewResidenceHandler(residenceSvc),
+		Catalogs:      handlers.NewCatalogHandler(catalogSvc, eventHub),
+		Residents:     handlers.NewResidentHandler(residentSvc, eventHub),
+		Households:    handlers.NewHouseholdHandler(householdSvc, eventHub),
+		Residences:    handlers.NewResidenceHandler(residenceSvc, eventHub),
 		Dashboard:     handlers.NewDashboardHandler(dashboardSvc),
-		Settings:      handlers.NewSettingsHandler(settingsSvc, cfg.StorageDir),
+		Settings:      handlers.NewSettingsHandler(settingsSvc, cfg.StorageDir, eventHub),
 		Events:        handlers.NewEventHandler(eventHub),
 	})
 

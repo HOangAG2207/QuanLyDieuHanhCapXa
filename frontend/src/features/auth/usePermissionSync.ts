@@ -4,10 +4,25 @@ import { refreshAccessToken } from '../../lib/apiClient'
 import { useAuthStore } from '../../stores/authStore'
 import { toast } from '../../stores/toastStore'
 
-type PermissionEventPayload = {
+type SSEEventPayload = {
   type?: string
+  resource?: string
   role_code?: string
   user_id?: string
+}
+
+const RESOURCE_QUERY_KEYS: Record<string, ReadonlyArray<readonly string[]>> = {
+  hamlets: [['hamlets'], ['system', 'dashboard-stats']],
+  ethnicities: [['catalogs', 'ethnicities']],
+  religions: [['catalogs', 'religions']],
+  schools: [['schools']],
+  school_levels: [['catalogs', 'school-levels'], ['schools']],
+  school_types: [['catalogs', 'school-types'], ['schools']],
+  residents: [['residents'], ['households'], ['system', 'dashboard-stats']],
+  households: [['households'], ['residents'], ['system', 'dashboard-stats']],
+  residences: [['residences'], ['residents'], ['system', 'dashboard-stats']],
+  population_changes: [['population-changes'], ['residents'], ['system', 'dashboard-stats']],
+  settings: [['system', 'public-settings']],
 }
 
 function sameStringSet(a: string[], b: string[]): boolean {
@@ -17,7 +32,7 @@ function sameStringSet(a: string[], b: string[]): boolean {
 }
 
 /**
- * Keeps the authenticated session's permissions & JWT synchronized in real time
+ * Keeps permissions, JWT, and all domain data queries synchronized in real time
  * via Server-Sent Events (/api/v1/events/stream), without requiring F5 or re-login.
  */
 export function usePermissionSync(enabled: boolean) {
@@ -31,10 +46,27 @@ export function usePermissionSync(enabled: boolean) {
     let retryTimer: number | null = null
     let retryDelayMs = 2000
 
-    const handlePermissionEvent = async (raw: string) => {
-      let payload: PermissionEventPayload = {}
+    const handleDataEvent = (raw: string) => {
+      let payload: SSEEventPayload = {}
       try {
-        payload = JSON.parse(raw) as PermissionEventPayload
+        payload = JSON.parse(raw) as SSEEventPayload
+      } catch {
+        return
+      }
+
+      const keys = payload.resource ? RESOURCE_QUERY_KEYS[payload.resource] : undefined
+      if (keys) {
+        for (const queryKey of keys) {
+          void queryClient.invalidateQueries({ queryKey })
+        }
+      }
+      void queryClient.invalidateQueries({ queryKey: ['system', 'audit-logs'] })
+    }
+
+    const handlePermissionEvent = async (raw: string) => {
+      let payload: SSEEventPayload = {}
+      try {
+        payload = JSON.parse(raw) as SSEEventPayload
       } catch {
         // Treat malformed payload as global permission refresh
       }
@@ -42,6 +74,7 @@ export function usePermissionSync(enabled: boolean) {
       void queryClient.invalidateQueries({ queryKey: ['roles'] })
       void queryClient.invalidateQueries({ queryKey: ['permissions'] })
       void queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['system', 'audit-logs'] })
 
       const currentUser = useAuthStore.getState().user
       if (!currentUser) return
@@ -139,8 +172,11 @@ export function usePermissionSync(enabled: boolean) {
                 dataLines.push(line.slice(5).trim())
               }
             }
+            const rawData = dataLines.join('\n')
             if (eventType === 'permissions_updated') {
-              void handlePermissionEvent(dataLines.join('\n'))
+              void handlePermissionEvent(rawData)
+            } else if (eventType === 'data_updated') {
+              handleDataEvent(rawData)
             }
           }
         }

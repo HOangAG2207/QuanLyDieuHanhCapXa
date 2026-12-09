@@ -35,14 +35,16 @@ type SettingsHandler struct {
 	svc        ports.SettingsService
 	imageDir   string
 	companyDir string
+	hub        *EventHub
 }
 
 // NewSettingsHandler creates a SettingsHandler.
-func NewSettingsHandler(svc ports.SettingsService, storageDir string) *SettingsHandler {
+func NewSettingsHandler(svc ports.SettingsService, storageDir string, hub *EventHub) *SettingsHandler {
 	return &SettingsHandler{
 		svc:        svc,
 		imageDir:   filepath.Join(storageDir, "image"),
 		companyDir: filepath.Join(storageDir, "company"),
+		hub:        hub,
 	}
 }
 
@@ -84,6 +86,7 @@ func (h *SettingsHandler) UpdateBranding(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "settings"})
 	response.OK(c, dto.ToBrandingSettingsResponse(updated))
 }
 
@@ -131,6 +134,7 @@ func (h *SettingsHandler) UploadLoginBackground(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "settings"})
 	response.OK(c, dto.ToBrandingSettingsResponse(updated))
 }
 
@@ -178,6 +182,7 @@ func (h *SettingsHandler) UploadCompanyLogo(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "settings"})
 	response.OK(c, dto.ToBrandingSettingsResponse(updated))
 }
 

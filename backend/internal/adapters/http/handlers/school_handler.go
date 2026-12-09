@@ -88,6 +88,7 @@ func (h *CatalogHandler) CreateSchool(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "schools"})
 	response.Created(c, dto.ToSchoolResponse(created))
 }
 
@@ -125,6 +126,7 @@ func (h *CatalogHandler) UpdateSchool(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "schools"})
 	response.OK(c, dto.ToSchoolResponse(updated))
 }
 
@@ -140,6 +142,7 @@ func (h *CatalogHandler) DeleteSchool(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "schools"})
 	response.OK(c, gin.H{"deleted": true})
 }
 
@@ -180,6 +183,7 @@ func (h *CatalogHandler) CreateSchoolLevel(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "school_levels"})
 	response.Created(c, dto.ToCatalogItemResponse(created))
 }
 
@@ -210,6 +214,7 @@ func (h *CatalogHandler) UpdateSchoolLevel(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "school_levels"})
 	response.OK(c, dto.ToCatalogItemResponse(updated))
 }
 
@@ -225,6 +230,7 @@ func (h *CatalogHandler) DeleteSchoolLevel(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "school_levels"})
 	response.OK(c, gin.H{"deleted": true})
 }
 
@@ -265,6 +271,7 @@ func (h *CatalogHandler) CreateSchoolType(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "school_types"})
 	response.Created(c, dto.ToCatalogItemResponse(created))
 }
 
@@ -295,6 +302,7 @@ func (h *CatalogHandler) UpdateSchoolType(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "school_types"})
 	response.OK(c, dto.ToCatalogItemResponse(updated))
 }
 
@@ -310,5 +318,6 @@ func (h *CatalogHandler) DeleteSchoolType(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "school_types"})
 	response.OK(c, gin.H{"deleted": true})
 }

@@ -19,11 +19,12 @@ import (
 // ResidenceHandler serves /api/v1/residences and /api/v1/population-changes endpoints.
 type ResidenceHandler struct {
 	svc ports.ResidenceService
+	hub *EventHub
 }
 
 // NewResidenceHandler creates a ResidenceHandler.
-func NewResidenceHandler(svc ports.ResidenceService) *ResidenceHandler {
-	return &ResidenceHandler{svc: svc}
+func NewResidenceHandler(svc ports.ResidenceService, hub *EventHub) *ResidenceHandler {
+	return &ResidenceHandler{svc: svc, hub: hub}
 }
 
 func (h *ResidenceHandler) List(c *gin.Context) {
@@ -97,6 +98,7 @@ func (h *ResidenceHandler) Create(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residences"})
 	response.Created(c, dto.ToResidenceResponse(created))
 }
 
@@ -139,6 +141,7 @@ func (h *ResidenceHandler) Update(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residences"})
 	response.OK(c, dto.ToResidenceResponse(updated))
 }
 
@@ -155,6 +158,7 @@ func (h *ResidenceHandler) Delete(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residences"})
 	response.OK(c, gin.H{"message": "Xoá đăng ký cư trú thành công"})
 }
 
@@ -219,6 +223,7 @@ func (h *ResidenceHandler) CreatePopulationChange(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "population_changes"})
 	response.Created(c, dto.ToPopulationChangeResponse(created))
 }
 
@@ -252,6 +257,7 @@ func (h *ResidenceHandler) UpdatePopulationChange(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "population_changes"})
 	response.OK(c, dto.ToPopulationChangeResponse(updated))
 }
 
@@ -267,6 +273,7 @@ func (h *ResidenceHandler) DeletePopulationChange(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "population_changes"})
 	response.OK(c, gin.H{"deleted": true})
 }
 
