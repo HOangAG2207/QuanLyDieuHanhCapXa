@@ -15,7 +15,6 @@ import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Pagination } from '../../../components/ui/Pagination'
 import { Select } from '../../../components/ui/Select'
-import { Textarea } from '../../../components/ui/Textarea'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
@@ -609,9 +608,6 @@ export function ResidentTab() {
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-900">{r.full_name}</p>
-                      {r.phone ? (
-                        <p className="text-[13px] text-slate-500">{r.phone}</p>
-                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       <p>{formatDateVN(r.date_of_birth)}</p>
@@ -768,6 +764,8 @@ export function ResidentTab() {
                 ))}
               </Select>
             </div>
+
+            <Input label="Quê quán" placeholder="Xã/Phường, Tỉnh/Thành phố" {...register('hometown')} />
           </div>
 
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
@@ -792,25 +790,6 @@ export function ResidentTab() {
                 ))}
               </Select>
             </div>
-          </div>
-
-          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Liên hệ &amp; Thông tin bổ sung
-            </p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input label="Điện thoại" placeholder="Nhập số điện thoại" {...register('phone')} />
-              <Input label="Nghề nghiệp" placeholder="Nhập nghề nghiệp" {...register('occupation')} />
-            </div>
-
-            <Input label="Quê quán" placeholder="Xã/Phường, Tỉnh/Thành phố" {...register('hometown')} />
-
-            <Textarea
-              label="Ghi chú"
-              rows={2}
-              placeholder="Ghi chú thêm (nếu có)"
-              {...register('note')}
-            />
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
@@ -920,24 +899,10 @@ export function ResidentTab() {
                     </dd>
                   </div>
                 ) : null}
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">Số điện thoại</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">{detail.phone ?? '—'}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">Nghề nghiệp</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">{detail.occupation ?? '—'}</dd>
-                </div>
                 <div className="sm:col-span-2">
                   <dt className="text-xs font-medium text-slate-500">Quê quán</dt>
                   <dd className="mt-0.5 font-medium text-slate-900">{detail.hometown ?? '—'}</dd>
                 </div>
-                {detail.note ? (
-                  <div className="sm:col-span-2">
-                    <dt className="text-xs font-medium text-slate-500">Ghi chú</dt>
-                    <dd className="mt-0.5 text-slate-700">{detail.note}</dd>
-                  </div>
-                ) : null}
               </dl>
             </section>
 
