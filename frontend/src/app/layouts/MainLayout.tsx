@@ -419,12 +419,12 @@ export function MainLayout() {
         <div className="flex h-full w-64 flex-col">
           <div className="flex h-14 items-center gap-2.5 border-b border-white/10 px-4">
             <img
-              src="/aggdxcenter-logo.png"
+              src="/dxcenter-logo.png"
               alt="Logo trung tâm"
-              className="size-9 shrink-0 rounded-lg bg-white/95 object-contain p-1 shadow-xs"
+              className="size-9 shrink-0 rounded-lg bg-white/95 object-contain p-0.5 shadow-xs"
             />
             <div className="min-w-0">
-              <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">UBND xã</p>
+              <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">Hệ thống</p>
               <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
             </div>
           </div>
@@ -450,12 +450,12 @@ export function MainLayout() {
         <div className="flex h-14 items-center justify-between gap-2 border-b border-white/10 px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <img
-              src="/aggdxcenter-logo.png"
+              src="/dxcenter-logo.png"
               alt="Logo trung tâm"
-              className="size-9 shrink-0 rounded-lg bg-white/95 object-contain p-1 shadow-xs"
+              className="size-9 shrink-0 rounded-lg bg-white/95 object-contain p-0.5 shadow-xs"
             />
             <div className="min-w-0">
-              <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">UBND xã</p>
+              <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">Hệ thống</p>
               <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
             </div>
           </div>
