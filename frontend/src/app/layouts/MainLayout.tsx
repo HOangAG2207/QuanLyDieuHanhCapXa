@@ -424,7 +424,7 @@ export function MainLayout() {
   }
 
   const renderNavGroups = (options: { hidden?: boolean; onItemClick?: () => void }) => (
-    <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+    <nav className="sidebar-scroll flex-1 space-y-4 overflow-y-auto p-3">
       {visibleGroups.map((group) => (
         <div key={group.id} className="space-y-1">
           <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-amber-300/80 uppercase">
