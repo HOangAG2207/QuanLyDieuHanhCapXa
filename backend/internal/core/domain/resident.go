@@ -74,6 +74,13 @@ type CatalogItem struct {
 	IsActive  bool
 }
 
+// CatalogItemInput holds data to create or update a reference catalog row (ethnicity / religion).
+type CatalogItemInput struct {
+	Code     string
+	Name     string
+	IsActive bool
+}
+
 // Resident represents a citizen / resident record (nhân khẩu).
 type Resident struct {
 	ID            uuid.UUID

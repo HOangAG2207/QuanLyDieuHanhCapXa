@@ -128,16 +128,14 @@ export function ResidentsPage() {
 
       {/* Compact KPI Summary Strip */}
       {stats ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <div>
               <p className="text-xs font-medium text-slate-500">Tổng nhân khẩu</p>
               <p className="mt-0.5 text-2xl font-bold text-slate-900">
                 {stats.total_residents.toLocaleString('vi-VN')}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Thường trú: <strong className="text-slate-700">{stats.permanent_residences}</strong>
-              </p>
+              <p className="mt-0.5 text-xs text-slate-500">Trong phạm vi quản lý</p>
             </div>
             <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <svg
@@ -181,42 +179,6 @@ export function ResidentsPage() {
               >
                 <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
                 <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              </svg>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Tạm trú / Tạm vắng</p>
-              <p className="mt-0.5 text-2xl font-bold text-slate-900">
-                {stats.temporary_residences.toLocaleString('vi-VN')}{' '}
-                <span className="text-base font-normal text-slate-400">/</span>{' '}
-                {stats.temporary_absences.toLocaleString('vi-VN')}
-              </p>
-              <p className="mt-0.5 text-xs">
-                {stats.expiring_temporary_residences > 0 ? (
-                  <span className="font-medium text-amber-700">
-                    {stats.expiring_temporary_residences} tạm trú sắp hết hạn (30 ngày)
-                  </span>
-                ) : (
-                  <span className="text-slate-500">Không có hồ sơ sắp hết hạn</span>
-                )}
-              </p>
-            </div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-5"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
               </svg>
             </span>
           </div>

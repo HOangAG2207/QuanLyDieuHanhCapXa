@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
-import { Badge, type BadgeColor } from '../../../components/ui/Badge'
+import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { DatePicker } from '../../../components/ui/DatePicker'
 import { Input } from '../../../components/ui/Input'
@@ -24,7 +24,7 @@ import {
 } from '../api'
 import { buildHamletTreeList, formatHamletOptionLabel } from '../areaLevels'
 import { residentSchema, type ResidentFormValues } from '../schemas'
-import type { Gender, Resident, ResidentStatus } from '../types'
+import type { Gender, Resident } from '../types'
 
 const PAGE_SIZE = 10
 
@@ -34,22 +34,10 @@ const genderLabels: Record<Gender, string> = {
   other: 'Khác',
 }
 
-const statusLabels: Record<ResidentStatus, string> = {
-  active: 'Đang cư trú',
-  moved_out: 'Đã chuyển đi',
-  deceased: 'Đã mất',
-}
-
 function formatDateVN(isoDate: string) {
   const parts = isoDate.split('-')
   if (parts.length !== 3) return isoDate
   return `${parts[2]}/${parts[1]}/${parts[0]}`
-}
-
-const statusColors: Record<ResidentStatus, BadgeColor> = {
-  active: 'emerald',
-  moved_out: 'amber',
-  deceased: 'slate',
 }
 
 export function ResidentTab() {
@@ -60,7 +48,6 @@ export function ResidentTab() {
   const [search, setSearch] = useState('')
   const [hamletFilter, setHamletFilter] = useState('')
   const [genderFilter, setGenderFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
@@ -72,7 +59,6 @@ export function ResidentTab() {
     search,
     hamletId: hamletFilter || undefined,
     gender: genderFilter || undefined,
-    status: statusFilter || undefined,
     page,
     pageSize,
   })
@@ -104,7 +90,6 @@ export function ResidentTab() {
       hometown: '',
       phone: '',
       occupation: '',
-      status: 'active',
       note: '',
     },
   })
@@ -123,7 +108,6 @@ export function ResidentTab() {
         hometown: editing.hometown ?? '',
         phone: editing.phone ?? '',
         occupation: editing.occupation ?? '',
-        status: editing.status,
         note: editing.note ?? '',
       })
     } else {
@@ -138,7 +122,6 @@ export function ResidentTab() {
         hometown: '',
         phone: '',
         occupation: '',
-        status: 'active',
         note: '',
       })
     }
@@ -187,7 +170,7 @@ export function ResidentTab() {
     })
   }
 
-  const hasActiveFilters = Boolean(search || hamletFilter || genderFilter || statusFilter)
+  const hasActiveFilters = Boolean(search || hamletFilter || genderFilter)
 
   return (
     <div className="space-y-4">
@@ -254,21 +237,6 @@ export function ResidentTab() {
               <option value="other">Khác</option>
             </Select>
           </div>
-          <div className="w-36">
-            <Select
-              aria-label="Lọc trạng thái"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="active">Đang cư trú</option>
-              <option value="moved_out">Đã chuyển đi</option>
-              <option value="deceased">Đã mất</option>
-            </Select>
-          </div>
           {hasActiveFilters ? (
             <button
               type="button"
@@ -276,7 +244,6 @@ export function ResidentTab() {
                 setSearch('')
                 setHamletFilter('')
                 setGenderFilter('')
-                setStatusFilter('')
                 setPage(1)
               }}
               className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
@@ -317,7 +284,7 @@ export function ResidentTab() {
                 <th className="px-4 py-3">Họ và tên</th>
                 <th className="px-4 py-3">Ngày sinh / Giới tính</th>
                 <th className="px-4 py-3">Dân tộc / Tôn giáo</th>
-                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-4 py-3">Đơn vị địa bàn</th>
                 <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
@@ -372,9 +339,11 @@ export function ResidentTab() {
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge color={statusColors[r.status]} dot>
-                        {statusLabels[r.status]}
-                      </Badge>
+                      {r.hamlet_name ? (
+                        <Badge color="sky">{r.hamlet_name}</Badge>
+                      ) : (
+                        <span className="text-[13px] text-slate-400">Chưa gán</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
@@ -463,7 +432,7 @@ export function ResidentTab() {
               {...register('full_name')}
             />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Controller
                 control={control}
                 name="date_of_birth"
@@ -480,11 +449,6 @@ export function ResidentTab() {
                 <option value="male">Nam</option>
                 <option value="female">Nữ</option>
                 <option value="other">Khác</option>
-              </Select>
-              <Select label="Trạng thái" {...register('status')}>
-                <option value="active">Đang cư trú</option>
-                <option value="moved_out">Đã chuyển đi</option>
-                <option value="deceased">Đã mất</option>
               </Select>
             </div>
 
@@ -554,9 +518,9 @@ export function ResidentTab() {
                   CCCD/Định danh: {viewing.personal_id ?? 'Chưa cấp'}
                 </p>
               </div>
-              <Badge color={statusColors[viewing.status]} dot>
-                {statusLabels[viewing.status]}
-              </Badge>
+              {viewing.hamlet_name ? (
+                <Badge color="sky">{viewing.hamlet_name}</Badge>
+              ) : null}
             </div>
 
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">

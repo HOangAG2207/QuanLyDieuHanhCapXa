@@ -59,12 +59,24 @@ func (r *fakeCatalogRepo) SoftDeleteHamlet(_ context.Context, id uuid.UUID, _ uu
 	return nil
 }
 
-func (r *fakeCatalogRepo) ListEthnicities(_ context.Context) ([]domain.CatalogItem, error) {
+func (r *fakeCatalogRepo) ListEthnicities(_ context.Context, _ bool) ([]domain.CatalogItem, error) {
 	return nil, nil
 }
-func (r *fakeCatalogRepo) ListReligions(_ context.Context) ([]domain.CatalogItem, error) {
+func (r *fakeCatalogRepo) FindEthnicityByID(_ context.Context, _ uuid.UUID) (domain.CatalogItem, error) {
+	return domain.CatalogItem{}, domain.ErrNotFound
+}
+func (r *fakeCatalogRepo) CreateEthnicity(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) UpdateEthnicity(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) DeleteEthnicity(_ context.Context, _ uuid.UUID) error          { return nil }
+func (r *fakeCatalogRepo) ListReligions(_ context.Context, _ bool) ([]domain.CatalogItem, error) {
 	return nil, nil
 }
+func (r *fakeCatalogRepo) FindReligionByID(_ context.Context, _ uuid.UUID) (domain.CatalogItem, error) {
+	return domain.CatalogItem{}, domain.ErrNotFound
+}
+func (r *fakeCatalogRepo) CreateReligion(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) UpdateReligion(_ context.Context, _ domain.CatalogItem) error { return nil }
+func (r *fakeCatalogRepo) DeleteReligion(_ context.Context, _ uuid.UUID) error          { return nil }
 func (r *fakeCatalogRepo) ListRelationshipTypes(_ context.Context) ([]domain.CatalogItem, error) {
 	return nil, nil
 }

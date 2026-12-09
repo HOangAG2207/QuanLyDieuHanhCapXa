@@ -3,6 +3,7 @@ import { apiRequest } from '../../lib/apiClient'
 import type { PaginatedResponse } from '../org/types'
 import type {
   AddMemberFormValues,
+  CatalogItemFormValues,
   HamletFormValues,
   HouseholdFormValues,
   PopulationChangeFormValues,
@@ -107,19 +108,107 @@ export function useDeleteHamlet() {
   })
 }
 
-export function useEthnicities() {
+export function useEthnicities(includeInactive = false) {
   return useQuery({
-    queryKey: ['catalogs', 'ethnicities'],
-    queryFn: async () => (await apiRequest<{ data: CatalogItem[] }>('/catalogs/ethnicities')).data,
-    staleTime: 10 * 60_000,
+    queryKey: ['catalogs', 'ethnicities', { includeInactive }],
+    queryFn: async () =>
+      (
+        await apiRequest<{ data: CatalogItem[] }>(
+          `/catalogs/ethnicities${includeInactive ? '?include_inactive=true' : ''}`,
+        )
+      ).data,
+    staleTime: 60_000,
   })
 }
 
-export function useReligions() {
+export function useCreateEthnicity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: CatalogItemFormValues) =>
+      apiRequest<{ data: CatalogItem }>('/catalogs/ethnicities', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'ethnicities'] })
+    },
+  })
+}
+
+export function useUpdateEthnicity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: CatalogItemFormValues }) =>
+      apiRequest<{ data: CatalogItem }>(`/catalogs/ethnicities/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'ethnicities'] })
+    },
+  })
+}
+
+export function useDeleteEthnicity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/catalogs/ethnicities/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'ethnicities'] })
+    },
+  })
+}
+
+export function useReligions(includeInactive = false) {
   return useQuery({
-    queryKey: ['catalogs', 'religions'],
-    queryFn: async () => (await apiRequest<{ data: CatalogItem[] }>('/catalogs/religions')).data,
-    staleTime: 10 * 60_000,
+    queryKey: ['catalogs', 'religions', { includeInactive }],
+    queryFn: async () =>
+      (
+        await apiRequest<{ data: CatalogItem[] }>(
+          `/catalogs/religions${includeInactive ? '?include_inactive=true' : ''}`,
+        )
+      ).data,
+    staleTime: 60_000,
+  })
+}
+
+export function useCreateReligion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (values: CatalogItemFormValues) =>
+      apiRequest<{ data: CatalogItem }>('/catalogs/religions', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'religions'] })
+    },
+  })
+}
+
+export function useUpdateReligion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: CatalogItemFormValues }) =>
+      apiRequest<{ data: CatalogItem }>(`/catalogs/religions/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'religions'] })
+    },
+  })
+}
+
+export function useDeleteReligion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/catalogs/religions/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'religions'] })
+    },
   })
 }
 
@@ -170,7 +259,7 @@ function residentPayload(values: ResidentFormValues) {
     hometown: values.hometown || null,
     phone: values.phone || null,
     occupation: values.occupation || null,
-    status: values.status,
+    status: 'active',
     note: values.note || null,
   }
 }

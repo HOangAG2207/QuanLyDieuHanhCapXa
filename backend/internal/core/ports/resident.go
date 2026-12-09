@@ -23,8 +23,18 @@ type CatalogRepository interface {
 	UpdateHamlet(ctx context.Context, hamlet domain.Hamlet, actorID uuid.UUID) error
 	SoftDeleteHamlet(ctx context.Context, id uuid.UUID, actorID uuid.UUID, deletedAt time.Time) error
 
-	ListEthnicities(ctx context.Context) ([]domain.CatalogItem, error)
-	ListReligions(ctx context.Context) ([]domain.CatalogItem, error)
+	ListEthnicities(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	FindEthnicityByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error)
+	CreateEthnicity(ctx context.Context, item domain.CatalogItem) error
+	UpdateEthnicity(ctx context.Context, item domain.CatalogItem) error
+	DeleteEthnicity(ctx context.Context, id uuid.UUID) error
+
+	ListReligions(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	FindReligionByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error)
+	CreateReligion(ctx context.Context, item domain.CatalogItem) error
+	UpdateReligion(ctx context.Context, item domain.CatalogItem) error
+	DeleteReligion(ctx context.Context, id uuid.UUID) error
+
 	ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error)
 }
 
@@ -36,8 +46,16 @@ type CatalogService interface {
 	UpdateHamlet(ctx context.Context, id uuid.UUID, input domain.UpdateHamletInput, actorID uuid.UUID, ip string) (domain.Hamlet, error)
 	DeleteHamlet(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
 
-	ListEthnicities(ctx context.Context) ([]domain.CatalogItem, error)
-	ListReligions(ctx context.Context) ([]domain.CatalogItem, error)
+	ListEthnicities(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	CreateEthnicity(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	UpdateEthnicity(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	DeleteEthnicity(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
+
+	ListReligions(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error)
+	CreateReligion(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	UpdateReligion(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error)
+	DeleteReligion(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error
+
 	ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error)
 }
 

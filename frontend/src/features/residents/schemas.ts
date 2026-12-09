@@ -17,6 +17,14 @@ export const hamletSchema = z
 
 export type HamletFormValues = z.infer<typeof hamletSchema>
 
+export const catalogItemSchema = z.object({
+  code: z.string().trim().min(1, 'Vui lòng nhập mã danh mục').max(50),
+  name: z.string().trim().min(1, 'Vui lòng nhập tên danh mục').max(150),
+  is_active: z.boolean(),
+})
+
+export type CatalogItemFormValues = z.infer<typeof catalogItemSchema>
+
 export const residentSchema = z.object({
   hamlet_id: z.string().min(1, 'Vui lòng chọn đơn vị địa bàn quản lý'),
   personal_id: z
@@ -32,7 +40,6 @@ export const residentSchema = z.object({
   hometown: z.string().trim().max(300).optional(),
   phone: z.string().trim().max(20).optional(),
   occupation: z.string().trim().max(150).optional(),
-  status: z.enum(['active', 'deceased', 'moved_out']),
   note: z.string().trim().max(1000).optional(),
 })
 

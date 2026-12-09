@@ -89,11 +89,19 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			hamlets.DELETE("/:id", middleware.RequirePermission("catalogs:delete"), h.Catalogs.DeleteHamlet)
 		}
 
-		catalogs := protected.Group("/catalogs", middleware.RequirePermission("catalogs:read"))
+		catalogs := protected.Group("/catalogs")
 		{
-			catalogs.GET("/ethnicities", h.Catalogs.ListEthnicities)
-			catalogs.GET("/religions", h.Catalogs.ListReligions)
-			catalogs.GET("/relationship-types", h.Catalogs.ListRelationshipTypes)
+			catalogs.GET("/ethnicities", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListEthnicities)
+			catalogs.POST("/ethnicities", middleware.RequirePermission("catalogs:create"), h.Catalogs.CreateEthnicity)
+			catalogs.PUT("/ethnicities/:id", middleware.RequirePermission("catalogs:update"), h.Catalogs.UpdateEthnicity)
+			catalogs.DELETE("/ethnicities/:id", middleware.RequirePermission("catalogs:delete"), h.Catalogs.DeleteEthnicity)
+
+			catalogs.GET("/religions", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListReligions)
+			catalogs.POST("/religions", middleware.RequirePermission("catalogs:create"), h.Catalogs.CreateReligion)
+			catalogs.PUT("/religions/:id", middleware.RequirePermission("catalogs:update"), h.Catalogs.UpdateReligion)
+			catalogs.DELETE("/religions/:id", middleware.RequirePermission("catalogs:delete"), h.Catalogs.DeleteReligion)
+
+			catalogs.GET("/relationship-types", middleware.RequirePermission("catalogs:read"), h.Catalogs.ListRelationshipTypes)
 		}
 
 		residents := protected.Group("/residents")

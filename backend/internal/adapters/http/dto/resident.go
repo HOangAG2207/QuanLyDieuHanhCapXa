@@ -60,6 +60,12 @@ func ToHamletResponse(h domain.Hamlet) HamletResponse {
 	}
 }
 
+type CatalogItemRequest struct {
+	Code     string `json:"code" binding:"required,min=1,max=50"`
+	Name     string `json:"name" binding:"required,min=1,max=150"`
+	IsActive *bool  `json:"is_active"`
+}
+
 type CatalogItemResponse struct {
 	ID        uuid.UUID `json:"id"`
 	Code      string    `json:"code"`

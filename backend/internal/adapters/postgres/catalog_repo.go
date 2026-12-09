@@ -148,9 +148,13 @@ func (r *catalogRepository) SoftDeleteHamlet(ctx context.Context, id uuid.UUID, 
 	return nil
 }
 
-func (r *catalogRepository) ListEthnicities(ctx context.Context) ([]domain.CatalogItem, error) {
+func (r *catalogRepository) ListEthnicities(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	q := r.db.WithContext(ctx).Model(&models.EthnicityModel{})
+	if !includeInactive {
+		q = q.Where("is_active = true")
+	}
 	var rows []models.EthnicityModel
-	if err := r.db.WithContext(ctx).Where("is_active = true").Order("name ASC").Find(&rows).Error; err != nil {
+	if err := q.Order("name ASC").Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list ethnicities: %w", err)
 	}
 	out := make([]domain.CatalogItem, 0, len(rows))
@@ -160,9 +164,52 @@ func (r *catalogRepository) ListEthnicities(ctx context.Context) ([]domain.Catal
 	return out, nil
 }
 
-func (r *catalogRepository) ListReligions(ctx context.Context) ([]domain.CatalogItem, error) {
+func (r *catalogRepository) FindEthnicityByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error) {
+	var row models.EthnicityModel
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error; err != nil {
+		return domain.CatalogItem{}, mapDBError(err)
+	}
+	return domain.CatalogItem{ID: row.ID, Code: row.Code, Name: row.Name, IsActive: row.IsActive}, nil
+}
+
+func (r *catalogRepository) CreateEthnicity(ctx context.Context, item domain.CatalogItem) error {
+	m := models.EthnicityModel{ID: item.ID, Code: item.Code, Name: item.Name, IsActive: item.IsActive}
+	return mapDBError(r.db.WithContext(ctx).Create(&m).Error)
+}
+
+func (r *catalogRepository) UpdateEthnicity(ctx context.Context, item domain.CatalogItem) error {
+	res := r.db.WithContext(ctx).Model(&models.EthnicityModel{}).Where("id = ?", item.ID).Updates(map[string]any{
+		"code":      item.Code,
+		"name":      item.Name,
+		"is_active": item.IsActive,
+	})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *catalogRepository) DeleteEthnicity(ctx context.Context, id uuid.UUID) error {
+	res := r.db.WithContext(ctx).Where("id = ?", id).Delete(&models.EthnicityModel{})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *catalogRepository) ListReligions(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	q := r.db.WithContext(ctx).Model(&models.ReligionModel{})
+	if !includeInactive {
+		q = q.Where("is_active = true")
+	}
 	var rows []models.ReligionModel
-	if err := r.db.WithContext(ctx).Where("is_active = true").Order("name ASC").Find(&rows).Error; err != nil {
+	if err := q.Order("name ASC").Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list religions: %w", err)
 	}
 	out := make([]domain.CatalogItem, 0, len(rows))
@@ -170,6 +217,45 @@ func (r *catalogRepository) ListReligions(ctx context.Context) ([]domain.Catalog
 		out = append(out, domain.CatalogItem{ID: row.ID, Code: row.Code, Name: row.Name, IsActive: row.IsActive})
 	}
 	return out, nil
+}
+
+func (r *catalogRepository) FindReligionByID(ctx context.Context, id uuid.UUID) (domain.CatalogItem, error) {
+	var row models.ReligionModel
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error; err != nil {
+		return domain.CatalogItem{}, mapDBError(err)
+	}
+	return domain.CatalogItem{ID: row.ID, Code: row.Code, Name: row.Name, IsActive: row.IsActive}, nil
+}
+
+func (r *catalogRepository) CreateReligion(ctx context.Context, item domain.CatalogItem) error {
+	m := models.ReligionModel{ID: item.ID, Code: item.Code, Name: item.Name, IsActive: item.IsActive}
+	return mapDBError(r.db.WithContext(ctx).Create(&m).Error)
+}
+
+func (r *catalogRepository) UpdateReligion(ctx context.Context, item domain.CatalogItem) error {
+	res := r.db.WithContext(ctx).Model(&models.ReligionModel{}).Where("id = ?", item.ID).Updates(map[string]any{
+		"code":      item.Code,
+		"name":      item.Name,
+		"is_active": item.IsActive,
+	})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *catalogRepository) DeleteReligion(ctx context.Context, id uuid.UUID) error {
+	res := r.db.WithContext(ctx).Where("id = ?", id).Delete(&models.ReligionModel{})
+	if res.Error != nil {
+		return mapDBError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
 }
 
 func (r *catalogRepository) ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error) {

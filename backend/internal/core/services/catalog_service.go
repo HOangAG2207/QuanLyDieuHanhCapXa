@@ -243,12 +243,120 @@ func (s *catalogService) DeleteHamlet(ctx context.Context, id uuid.UUID, actorID
 	return nil
 }
 
-func (s *catalogService) ListEthnicities(ctx context.Context) ([]domain.CatalogItem, error) {
-	return s.repo.ListEthnicities(ctx)
+func (s *catalogService) ListEthnicities(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	return s.repo.ListEthnicities(ctx, includeInactive)
 }
 
-func (s *catalogService) ListReligions(ctx context.Context) ([]domain.CatalogItem, error) {
-	return s.repo.ListReligions(ctx)
+func (s *catalogService) CreateEthnicity(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.ToLower(strings.TrimSpace(input.Code))
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return domain.CatalogItem{}, fmt.Errorf("generate ethnicity id: %w", err)
+	}
+	item := domain.CatalogItem{ID: id, Code: code, Name: name, IsActive: input.IsActive}
+	if err := s.repo.CreateEthnicity(ctx, item); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID: actorID, Action: "create", ResourceType: "ethnicity", ResourceID: &item.ID, NewData: item, IPAddress: ip,
+	})
+	return item, nil
+}
+
+func (s *catalogService) UpdateEthnicity(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.ToLower(strings.TrimSpace(input.Code))
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	existing, err := s.repo.FindEthnicityByID(ctx, id)
+	if err != nil {
+		return domain.CatalogItem{}, err
+	}
+	updated := domain.CatalogItem{ID: id, Code: code, Name: name, IsActive: input.IsActive}
+	if err := s.repo.UpdateEthnicity(ctx, updated); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID: actorID, Action: "update", ResourceType: "ethnicity", ResourceID: &updated.ID, OldData: existing, NewData: updated, IPAddress: ip,
+	})
+	return updated, nil
+}
+
+func (s *catalogService) DeleteEthnicity(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
+	existing, err := s.repo.FindEthnicityByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.DeleteEthnicity(ctx, id); err != nil {
+		return err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID: actorID, Action: "delete", ResourceType: "ethnicity", ResourceID: &id, OldData: existing, IPAddress: ip,
+	})
+	return nil
+}
+
+func (s *catalogService) ListReligions(ctx context.Context, includeInactive bool) ([]domain.CatalogItem, error) {
+	return s.repo.ListReligions(ctx, includeInactive)
+}
+
+func (s *catalogService) CreateReligion(ctx context.Context, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.ToLower(strings.TrimSpace(input.Code))
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return domain.CatalogItem{}, fmt.Errorf("generate religion id: %w", err)
+	}
+	item := domain.CatalogItem{ID: id, Code: code, Name: name, IsActive: input.IsActive}
+	if err := s.repo.CreateReligion(ctx, item); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID: actorID, Action: "create", ResourceType: "religion", ResourceID: &item.ID, NewData: item, IPAddress: ip,
+	})
+	return item, nil
+}
+
+func (s *catalogService) UpdateReligion(ctx context.Context, id uuid.UUID, input domain.CatalogItemInput, actorID uuid.UUID, ip string) (domain.CatalogItem, error) {
+	code := strings.ToLower(strings.TrimSpace(input.Code))
+	name := strings.TrimSpace(input.Name)
+	if code == "" || name == "" {
+		return domain.CatalogItem{}, domain.ErrInvalidInput
+	}
+	existing, err := s.repo.FindReligionByID(ctx, id)
+	if err != nil {
+		return domain.CatalogItem{}, err
+	}
+	updated := domain.CatalogItem{ID: id, Code: code, Name: name, IsActive: input.IsActive}
+	if err := s.repo.UpdateReligion(ctx, updated); err != nil {
+		return domain.CatalogItem{}, err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID: actorID, Action: "update", ResourceType: "religion", ResourceID: &updated.ID, OldData: existing, NewData: updated, IPAddress: ip,
+	})
+	return updated, nil
+}
+
+func (s *catalogService) DeleteReligion(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
+	existing, err := s.repo.FindReligionByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.DeleteReligion(ctx, id); err != nil {
+		return err
+	}
+	_ = s.audit.Write(ctx, domain.AuditEntry{
+		ActorID: actorID, Action: "delete", ResourceType: "religion", ResourceID: &id, OldData: existing, IPAddress: ip,
+	})
+	return nil
 }
 
 func (s *catalogService) ListRelationshipTypes(ctx context.Context) ([]domain.CatalogItem, error) {
