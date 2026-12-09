@@ -207,11 +207,27 @@ export function RoleTab() {
     setSelectedRole(null)
   }
 
-  const togglePermission = (permId: string) => {
+  const togglePermission = (perm: Permission, groupItems: Permission[]) => {
     if (modalMode === 'view') return
-    setSelectedPermIds((prev) =>
-      prev.includes(permId) ? prev.filter((id) => id !== permId) : [...prev, permId],
-    )
+    const readPerm = groupItems.find((p) => p.action === 'read')
+    const isDependentAction = Boolean(readPerm) && perm.action !== 'read'
+
+    setSelectedPermIds((prev) => {
+      const isChecked = prev.includes(perm.id)
+      if (isChecked) {
+        // Unchecking "read" automatically clears all dependent actions in the same group
+        if (perm.action === 'read') {
+          const groupIds = new Set(groupItems.map((p) => p.id))
+          return prev.filter((id) => !groupIds.has(id))
+        }
+        return prev.filter((id) => id !== perm.id)
+      }
+      // Block checking dependent actions unless "read" is already granted
+      if (isDependentAction && readPerm && !prev.includes(readPerm.id)) {
+        return prev
+      }
+      return [...prev, perm.id]
+    })
   }
 
   const toggleGroup = (items: Permission[]) => {
@@ -593,35 +609,57 @@ export function RoleTab() {
                                 ) : null}
                               </div>
                               <div className="space-y-1.5">
-                                {group.items.map((perm) => {
-                                  const checked = selectedPermIds.includes(perm.id)
-                                  return (
-                                    <label
-                                      key={perm.id}
-                                      className={`flex items-start gap-2 rounded px-1 py-0.5 text-sm ${
-                                        isReadOnly
-                                          ? 'cursor-default'
-                                          : 'cursor-pointer hover:bg-slate-50'
-                                      }`}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        disabled={isReadOnly}
-                                        onChange={() => togglePermission(perm.id)}
-                                        className="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                                      />
-                                      <span className="min-w-0">
-                                        <span className="block leading-snug font-medium text-slate-800">
-                                          {perm.description || perm.code}
+                                {(() => {
+                                  const readPerm = group.items.find((p) => p.action === 'read')
+                                  const hasReadPerm =
+                                    !readPerm || selectedPermIds.includes(readPerm.id)
+
+                                  return group.items.map((perm) => {
+                                    const checked = selectedPermIds.includes(perm.id)
+                                    const isDependentAction =
+                                      Boolean(readPerm) && perm.action !== 'read'
+                                    const lockedByRead = isDependentAction && !hasReadPerm
+                                    const disabled = isReadOnly || lockedByRead
+
+                                    return (
+                                      <label
+                                        key={perm.id}
+                                        title={
+                                          !isReadOnly && lockedByRead
+                                            ? 'Cần cấp quyền xem trước khi chọn quyền này'
+                                            : undefined
+                                        }
+                                        className={`flex items-start gap-2 rounded px-1.5 py-0.5 text-sm transition-opacity ${
+                                          isDependentAction
+                                            ? 'ml-4 border-l-2 border-slate-200 pl-2.5'
+                                            : ''
+                                        } ${
+                                          disabled
+                                            ? lockedByRead && !isReadOnly
+                                              ? 'cursor-not-allowed opacity-50'
+                                              : 'cursor-default'
+                                            : 'cursor-pointer hover:bg-slate-50'
+                                        }`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={checked}
+                                          disabled={disabled}
+                                          onChange={() => togglePermission(perm, group.items)}
+                                          className="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed"
+                                        />
+                                        <span className="min-w-0">
+                                          <span className="block leading-snug font-medium text-slate-800">
+                                            {perm.description || perm.code}
+                                          </span>
+                                          <code className="text-[11px] text-slate-400">
+                                            {perm.code}
+                                          </code>
                                         </span>
-                                        <code className="text-[11px] text-slate-400">
-                                          {perm.code}
-                                        </code>
-                                      </span>
-                                    </label>
-                                  )
-                                })}
+                                      </label>
+                                    )
+                                  })
+                                })()}
                               </div>
                             </div>
                           )

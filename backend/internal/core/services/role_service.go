@@ -52,7 +52,10 @@ func (s *roleService) Create(ctx context.Context, input domain.CreateRoleInput, 
 		IsSystem:    false,
 	}
 
-	permIDs := dedupeUUIDs(input.PermissionIDs)
+	permIDs, err := s.enforceReadDependency(ctx, dedupeUUIDs(input.PermissionIDs))
+	if err != nil {
+		return domain.Role{}, err
+	}
 	if err := s.repo.Create(ctx, role, permIDs); err != nil {
 		return domain.Role{}, err
 	}
@@ -93,7 +96,10 @@ func (s *roleService) Update(ctx context.Context, id uuid.UUID, input domain.Upd
 	updatedRole.Name = name
 	updatedRole.Description = trimPtr(input.Description)
 
-	permIDs := dedupeUUIDs(input.PermissionIDs)
+	permIDs, err := s.enforceReadDependency(ctx, dedupeUUIDs(input.PermissionIDs))
+	if err != nil {
+		return domain.Role{}, err
+	}
 	if err := s.repo.Update(ctx, updatedRole, permIDs); err != nil {
 		return domain.Role{}, err
 	}
@@ -138,6 +144,52 @@ func (s *roleService) Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUI
 		IPAddress:    ip,
 	})
 	return nil
+}
+
+// enforceReadDependency strips write/action permissions whose resource also defines a
+// "read" permission that is not selected, preventing impossible states (e.g. create/update/delete without read).
+func (s *roleService) enforceReadDependency(ctx context.Context, permIDs []uuid.UUID) ([]uuid.UUID, error) {
+	if len(permIDs) == 0 {
+		return permIDs, nil
+	}
+	allPerms, err := s.repo.ListPermissions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(allPerms) == 0 {
+		return permIDs, nil
+	}
+
+	byID := make(map[uuid.UUID]domain.Permission, len(allPerms))
+	readIDByResource := make(map[string]uuid.UUID)
+	for _, p := range allPerms {
+		byID[p.ID] = p
+		if p.Action == "read" {
+			readIDByResource[p.Resource] = p.ID
+		}
+	}
+
+	selected := make(map[uuid.UUID]struct{}, len(permIDs))
+	for _, id := range permIDs {
+		selected[id] = struct{}{}
+	}
+
+	out := make([]uuid.UUID, 0, len(permIDs))
+	for _, id := range permIDs {
+		p, ok := byID[id]
+		if !ok {
+			continue
+		}
+		if p.Action != "read" {
+			if readID, hasRead := readIDByResource[p.Resource]; hasRead {
+				if _, readSelected := selected[readID]; !readSelected {
+					continue
+				}
+			}
+		}
+		out = append(out, id)
+	}
+	return out, nil
 }
 
 func dedupeUUIDs(ids []uuid.UUID) []uuid.UUID {
