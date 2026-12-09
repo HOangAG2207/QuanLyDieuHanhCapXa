@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { refreshAccessToken } from '../../lib/apiClient'
 import { useAuthStore } from '../../stores/authStore'
-import { toast } from '../../stores/toastStore'
 
 type SSEEventPayload = {
   type?: string
@@ -23,12 +22,6 @@ const RESOURCE_QUERY_KEYS: Record<string, ReadonlyArray<readonly string[]>> = {
   residences: [['residences'], ['residents'], ['system', 'dashboard-stats']],
   population_changes: [['population-changes'], ['residents'], ['system', 'dashboard-stats']],
   settings: [['system', 'public-settings']],
-}
-
-function sameStringSet(a: string[], b: string[]): boolean {
-  if (a.length !== b.length) return false
-  const setB = new Set(b)
-  return a.every((item) => setB.has(item))
 }
 
 /**
@@ -86,24 +79,10 @@ export function usePermissionSync(enabled: boolean) {
 
       if (!affectsCurrentUser) return
 
-      const prevPermissions = currentUser.permissions
-      const prevRoles = currentUser.roles
-      const prevHamlets = currentUser.managed_hamlet_ids ?? []
-
       const newToken = await refreshAccessToken()
       if (!newToken || disposed) return
 
-      const updatedUser = useAuthStore.getState().user
       void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
-
-      if (
-        updatedUser &&
-        (!sameStringSet(prevPermissions, updatedUser.permissions) ||
-          !sameStringSet(prevRoles, updatedUser.roles) ||
-          !sameStringSet(prevHamlets, updatedUser.managed_hamlet_ids ?? []))
-      ) {
-        toast.info('Phân quyền tài khoản vừa được cập nhật tự động.')
-      }
     }
 
     const scheduleReconnect = () => {
