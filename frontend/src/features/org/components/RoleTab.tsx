@@ -43,7 +43,12 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   {
     id: 'population',
     title: 'Quản lý dân cư',
-    resources: ['residents', 'households', 'residences', 'catalogs'],
+    resources: ['residents', 'households', 'residences'],
+  },
+  {
+    id: 'catalogs',
+    title: 'Danh mục chung',
+    resources: ['catalogs'],
   },
   {
     id: 'admin',

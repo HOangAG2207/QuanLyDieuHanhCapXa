@@ -75,6 +75,12 @@ const navGroups: NavGroup[] = [
           </svg>
         ),
       },
+    ],
+  },
+  {
+    id: 'catalogs',
+    title: 'Danh mục chung',
+    items: [
       {
         to: '/areas',
         label: 'Đơn vị địa bàn',
