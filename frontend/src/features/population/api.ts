@@ -60,6 +60,38 @@ export function useWelfareTypes(includeInactive = false) {
   })
 }
 
+export type WelfareTypePayload = {
+  code: string
+  name: string
+  has_level: boolean
+  sort_order: number
+  is_active: boolean
+}
+
+/** Catalog changes also refresh resident lists that show welfare names. */
+export function useSaveWelfareType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: WelfareTypePayload }) =>
+      apiRequest<{ data: WelfareType }>(id ? `/catalogs/welfare-types/${id}` : '/catalogs/welfare-types', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['catalogs', 'welfare-types'] })
+      void qc.invalidateQueries({ queryKey: ['residents'] })
+    },
+  })
+}
+
+export function useDeleteWelfareType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiRequest(`/catalogs/welfare-types/${id}`, { method: 'DELETE' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['catalogs', 'welfare-types'] }),
+  })
+}
+
 export function useRelationshipTypes() {
   return useQuery({
     queryKey: ['catalogs', 'relationship-types'],

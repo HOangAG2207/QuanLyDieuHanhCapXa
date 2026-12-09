@@ -50,7 +50,9 @@ Quản lý cơ cấu phòng/bộ phận thuộc UBND xã, tài khoản cán bộ
 - **Quản lý Cư trú (`residences`)**:
   - Ghi nhận và theo dõi **thường trú** (`permanent`), **tạm trú** (`temporary`, có ngày hết hạn để nhắc gia hạn) và **tạm vắng** (`temporary_absence`).
 - **Biến động dân cư (`population_changes`)**:
-  - Ghi nhận các sự kiện: đăng ký khai sinh (nhập mới), khai tử, chuyển đến, chuyển đi, tách hộ, nhập hộ — phục vụ thống kê định kỳ theo thôn và toàn xã.
+  - Ghi nhận chuyển đến, chuyển đi, tách hộ, nhập hộ, phục vụ thống kê định kỳ theo thôn và toàn xã. Chuyển đi cập nhật trạng thái nhân khẩu, huỷ cư trú còn hiệu lực và rời hộ.
+- **An sinh xã hội (`welfare_types`, `resident_welfares`)**: danh mục diện chính sách, bảo trợ xã hội; ghi nhận diện của từng nhân khẩu (mức độ, số quyết định, thời gian hưởng). Hộ gia đình ghi nhận hộ nghèo / cận nghèo theo năm.
+- **Tư pháp – Hộ tịch (`civil_registrations`)**: sổ hộ tịch gồm khai sinh, khai tử, kết hôn, xác nhận tình trạng hôn nhân, nhận cha mẹ con, giám hộ, thay đổi / cải chính / bổ sung hộ tịch. Mỗi đăng ký có người liên quan theo vai trò (liên kết nhân khẩu hoặc nhập tay) và tự cập nhật hồ sơ dân cư: khai sinh tạo nhân khẩu, khai tử chuyển trạng thái đã mất, kết hôn cập nhật tình trạng hôn nhân; xoá đăng ký thì hoàn tác.
 
 ---
 

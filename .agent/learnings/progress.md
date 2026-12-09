@@ -152,9 +152,23 @@
     - Người đi đăng ký được trùng với một bên khác (ví dụ cha đi khai sinh cho con), nhưng không được là chính trẻ được khai sinh hay người chết.
     - Trẻ khai sinh chưa có hồ sơ lấy đơn vị theo mẹ, nếu không có thì theo cha.
   - Đã kiểm tra: `npm run build`/`lint` sạch; `go vet`/`test` pass; smoke-test API tạo, sửa và xoá khai sinh (có hoàn tác hồ sơ trẻ), dữ liệu thử đã dọn.
+- **2026-12-09** - Làm lại **Cư dân – Hộ gia đình** và **Tư pháp – Hộ tịch**, Bước 5/5: Hoàn thiện:
+  - Thêm màn hình danh mục **Diện an sinh xã hội** `/catalogs/welfare-types` (`features/population/pages/WelfareTypePage.tsx`):
+    - Thêm, sửa, xoá diện; diện đã dùng thì chỉ cho ngừng sử dụng (backend trả lỗi Conflict khi xoá).
+    - Menu thuộc nhóm Danh mục chung; quyền `welfare_types:*`.
+  - Rà soát quyền:
+    - Seed: leader chỉ xem; officer có đủ quyền CRUD trên dân cư và hộ tịch, chỉ xem các danh mục.
+    - Mọi nút thêm/sửa/xoá trên các màn hình mới đều kiểm tra quyền tương ứng.
+  - Cập nhật tài liệu `docs/01-domain-requirements.md` và `docs/02-database-design.md`: ERD, bảng nhân khẩu mở rộng, an sinh, hộ nghèo, biến động, nhóm E Tư pháp – Hộ tịch; ghi rõ init.sql có 26 bảng và nhóm Phản ánh kiến nghị chưa làm.
+  - Rà soát mã chết: không còn tham chiếu `vital-events`; các export chưa dùng chỉ là kiểu nội bộ.
+  - Đã kiểm tra: `npm run build`/`lint` sạch; `go build`/`vet`/`test` pass.
+  - Chưa làm: kiểm thử thao tác trên trình duyệt (chờ người dùng); smoke-test ghi/xoá danh mục an sinh qua API bị chặn vì đụng dữ liệu seed, nên chỉ kiểm tra GET.
 
 ## Đang làm
-- Làm lại 2 nhóm **Cư dân – Hộ gia đình** và **Tư pháp – Hộ tịch** theo 5 bước. Đã xong Bước 1–4.
+- Không có. Đã xong cả 5 bước làm lại Cư dân – Hộ gia đình và Tư pháp – Hộ tịch.
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-- Bước 5: Kiểm tra toàn bộ trên trình duyệt, rà soát quyền theo vai trò, dọn dẹp (màn hình Khai sinh/tử cũ đã bỏ ở Bước 3); cân nhắc trang danh mục "Diện an sinh xã hội" (đã có API và quyền `welfare_types`, chưa có màn hình).
+- Người dùng kiểm thử trên trình duyệt các màn hình: Nhân khẩu, Hộ gia đình, Cư trú, Biến động, Sổ hộ tịch, Diện an sinh.
+- Xuất báo cáo/thống kê (theo thôn, độ tuổi, diện an sinh, hộ tịch theo kỳ), in giấy tờ hộ tịch.
+- Phân hệ Tiếp nhận phản ánh, kiến nghị (docs nhóm D) chưa triển khai.
+- Cân nhắc tách bundle frontend (cảnh báo chunk > 500 kB).

@@ -30,6 +30,13 @@ erDiagram
     residents ||--o{ residences : registers
     hamlets ||--o{ residences : located_in
     residents ||--o{ population_changes : records
+    welfare_types ||--o{ resident_welfares : classifies
+    residents ||--o{ resident_welfares : receives
+    residents ||--o{ residents : "father / mother"
+
+    hamlets ||--o{ civil_registrations : located_in
+    civil_registrations ||--o{ civil_registration_parties : involves
+    residents ||--o{ civil_registration_parties : "linked as"
 
     feedback_categories ||--o{ feedbacks : classifies
     hamlets ||--o{ feedbacks : located_in
@@ -111,6 +118,7 @@ erDiagram
 - `hamlets` (Thôn / Ấp / Bản / Tổ dân phố): `id`, `code` (UNIQUE active), `name`, `leader_name`, `leader_phone`, `sort_order`, `is_active`, cột audit + `deleted_at`.
 - `ethnicities` (Dân tộc): `id`, `code` (UNIQUE), `name`, `is_active`.
 - `religions` (Tôn giáo): `id`, `code` (UNIQUE), `name`, `is_active`.
+- `welfare_types` (Diện an sinh xã hội): `id`, `code` (UNIQUE), `name`, `has_level` (cần ghi mức độ, vd khuyết tật nặng / đặc biệt nặng), `sort_order`, `is_active`. Diện đã được dùng chỉ được ngừng sử dụng, không xoá.
 - `relationship_types` (Quan hệ với chủ hộ): `id`, `code` (UNIQUE, vd `head`, `spouse`, `child`, `parent`...), `name`, `sort_order`, `is_active`.
 - `feedback_categories` (Lĩnh vực phản ánh): `id`, `code` (UNIQUE, vd `infrastructure`, `environment`, `security`, `admin_procedure`...), `name`, `default_department_id` (FK → `departments`), `default_due_days` (int, vd 7 ngày), `is_active`.
 
@@ -119,23 +127,19 @@ erDiagram
 ### Nhóm C: Dân cư – Hộ gia đình – Cư trú
 
 #### `residents` — Nhân khẩu
-| Cột | Kiểu | Ràng buộc | Mô tả |
-|---|---|---|---|
-| `id` | `uuid` | PK | UUID v7 |
-| `personal_id` | `varchar(12)` | UNIQUE (active, nullable), CHECK `^\d{12}$` | Số định danh cá nhân / CCCD |
-| `full_name` | `varchar(200)` | NOT NULL | Họ và tên |
-| `date_of_birth` | `date` | NOT NULL | Ngày sinh |
-| `gender` | `varchar(10)` | NOT NULL, CHECK (`male`, `female`, `other`) | Giới tính |
-| `ethnicity_id` | `uuid` | FK → `ethnicities(id)` | Dân tộc |
-| `religion_id` | `uuid` | FK → `religions(id)` | Tôn giáo |
-| `hometown` | `varchar(300)` | | Quê quán |
-| `phone` | `varchar(20)` | | Điện thoại |
-| `occupation` | `varchar(150)` | | Nghề nghiệp |
-| `status` | `varchar(20)` | NOT NULL DEFAULT `'active'` | `active`, `deceased`, `moved_out` |
-| `note` | `text` | | Ghi chú |
-| `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at` | | | Chuẩn |
+| Nhóm | Cột | Ghi chú |
+|---|---|---|
+| Cơ bản | `id`, `hamlet_id` (FK), `full_name`, `other_name`, `date_of_birth`, `gender` (`male`/`female`), `ethnicity_id`, `religion_id`, `nationality` (mặc định "Việt Nam"), `birth_place`, `hometown` | `hamlet_id` là đơn vị quản lý (lấy theo nơi thường trú) |
+| Quan hệ gia đình | `father_resident_id`, `mother_resident_id` (FK → `residents`) | Không được tự là cha/mẹ của chính mình; được gắn tự động từ khai sinh / nhận cha mẹ con |
+| Giấy tờ & liên hệ | `personal_id` (12 số, UNIQUE khi còn hiệu lực), `id_issued_date`, `id_issued_place`, `phone`, `email`, `occupation`, `workplace` | |
+| Học vấn | `education_level` (`none` … `postgraduate`), `qualification`, `school_id` (FK → `schools`), `class_name` | |
+| Nghĩa vụ & hôn nhân | `marital_status` (`single`/`married`/`divorced`/`widowed`), `military_status`, `is_party_member` + `party_joined_date`, `is_youth_union_member` + `youth_union_joined_date` | `marital_status` được cập nhật từ đăng ký kết hôn |
+| Bảo hiểm y tế | `health_insurance_no`, `health_insurance_expiry` | |
+| Trạng thái | `status` (`active`/`deceased`/`moved_out`), `date_of_death`, `note` | `deceased` do khai tử, `moved_out` do biến động chuyển đi |
+| Audit | `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at` | Xoá mềm |
 
-Index: `(personal_id) WHERE deleted_at IS NULL`, `(full_name)`, `(status) WHERE deleted_at IS NULL`.
+#### `resident_welfares` — Diện an sinh của nhân khẩu
+`id`, `resident_id` (FK), `welfare_type_id` (FK → `welfare_types`), `level` (bắt buộc khi diện có `has_level`), `decision_no`, `start_date`, `end_date` (≥ `start_date`), `note`, cột audit + `deleted_at`.
 
 #### `households` — Hộ gia đình
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -145,6 +149,8 @@ Index: `(personal_id) WHERE deleted_at IS NULL`, `(full_name)`, `(status) WHERE 
 | `hamlet_id` | `uuid` | NOT NULL, FK → `hamlets(id)` | Thôn / tổ dân phố |
 | `address_detail` | `varchar(300)` | NOT NULL | Địa chỉ chi tiết |
 | `head_resident_id` | `uuid` | FK → `residents(id)` | Chủ hộ hiện tại |
+| `poverty_status` | `varchar(20)` | NOT NULL DEFAULT `'none'` | `none`, `near_poor` (cận nghèo), `poor` (nghèo) |
+| `poverty_year` | `smallint` | | Năm công nhận hộ nghèo / cận nghèo |
 | `status` | `varchar(20)` | NOT NULL DEFAULT `'active'` | `active`, `dissolved` |
 | `note` | `text` | | Ghi chú |
 | `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at` | | | Chuẩn |
@@ -186,11 +192,39 @@ Index: `(resident_id, status)`, `(residence_type, end_date) WHERE status = 'acti
 | `id` | `uuid` | PK | UUID v7 |
 | `resident_id` | `uuid` | NOT NULL, FK → `residents(id)` | Nhân khẩu |
 | `household_id` | `uuid` | FK → `households(id)` | Hộ liên quan |
-| `change_type` | `varchar(30)` | NOT NULL | `birth`, `death`, `move_in`, `move_out`, `split_household`, `merge_household` |
+| `change_type` | `varchar(30)` | NOT NULL | `move_in`, `move_out`, `split_household`, `merge_household` (khai sinh / khai tử thuộc Nhóm E) |
 | `effective_date` | `date` | NOT NULL | Ngày hiệu lực |
+| `place` | `varchar(300)` | | Nơi chuyển đến từ / chuyển đi đến (bắt buộc với chuyển đến, chuyển đi) |
 | `reference_no` | `varchar(100)` | | Số giấy tờ/quyết định liên quan |
 | `note` | `text` | | Ghi chú |
 | `created_at`, `created_by` | | | Audit |
+
+---
+
+### Nhóm E: Tư pháp – Hộ tịch
+
+#### `civil_registrations` — Sổ hộ tịch
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | `uuid` | PK | UUID v7 |
+| `registration_type` | `varchar(30)` | NOT NULL | `birth` (khai sinh), `death` (khai tử), `marriage` (kết hôn), `marital_status` (xác nhận tình trạng hôn nhân), `parent_child` (nhận cha, mẹ, con), `guardianship` (giám hộ), `civil_status_change` (thay đổi, cải chính, bổ sung) |
+| `registration_no` | `varchar(50)` | NOT NULL, UNIQUE theo loại (khi còn hiệu lực) | Số đăng ký |
+| `book_no` | `varchar(50)` | | Quyển số |
+| `registered_date` | `date` | NOT NULL | Ngày đăng ký (không ở tương lai) |
+| `hamlet_id` | `uuid` | FK → `hamlets` | Đơn vị; mặc định theo người được đăng ký (khai sinh: theo mẹ, rồi cha) |
+| `signer_name`, `signer_position` | `varchar(150)` | | Người ký, chức vụ |
+| `details` | `jsonb` | NOT NULL | Thông tin riêng theo loại: nơi sinh; ngày/nơi/nguyên nhân chết; mục đích, tình trạng xác nhận, hạn hiệu lực (mặc định 6 tháng); nhận cha/mẹ; hình thức giám hộ; nội dung thay đổi, thông tin trước/sau, lý do |
+| `note`, audit, `deleted_at` | | | |
+
+#### `civil_registration_parties` — Người liên quan
+Mỗi vai trò tối đa 1 người / đăng ký (`UNIQUE (registration_id, role)`). Vai trò: `child`, `father`, `mother`, `declarant`, `deceased`, `husband`, `wife`, `requester`, `parent`, `guardian`, `ward`, `subject`.
+Cột: `resident_id` (liên kết nhân khẩu, nếu có), bản ghi thông tin tại thời điểm đăng ký (`full_name`, `date_of_birth`, `gender`, `personal_id`, `ethnicity_id`, `nationality`, `address`, `relationship`), và dữ liệu phục vụ hoàn tác khi xoá đăng ký: `previous_status`, `created_resident`.
+
+Hiệu ứng lên dữ liệu dân cư (hoàn tác khi xoá đăng ký):
+- Khai sinh tạo nhân khẩu mới nếu trẻ chưa có hồ sơ, gắn cha/mẹ.
+- Khai tử chuyển nhân khẩu sang `deceased`, huỷ cư trú còn hiệu lực, rời hộ.
+- Kết hôn cập nhật `marital_status`.
+- Nhận cha, mẹ, con gắn cha/mẹ cho người con.
 
 ---
 
@@ -251,4 +285,4 @@ Index: `(status, due_at) WHERE deleted_at IS NULL`, `(assigned_user_id, status) 
 ---
 
 ## 4. Triển khai Schema (`backend/db/init.sql`)
-Toàn bộ 21 bảng giai đoạn 1 (8 bảng Auth/RBAC/Audit + 5 bảng Danh mục + 5 bảng Dân cư/Hộ/Cư trú + 3 bảng Phản ánh kiến nghị) cùng dữ liệu seed cơ bản được đặt trong `backend/db/init.sql`.
+`backend/db/init.sql` hiện có 26 bảng: Auth/RBAC/Audit/cấu hình hệ thống, danh mục dùng chung (đơn vị hành chính, dân tộc, tôn giáo, quan hệ, trường học, diện an sinh), Dân cư – Hộ gia đình – Cư trú – Biến động, Tư pháp – Hộ tịch; kèm dữ liệu seed cơ bản. Nhóm D (Phản ánh, kiến nghị) chưa được triển khai.

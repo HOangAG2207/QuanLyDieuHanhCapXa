@@ -69,3 +69,8 @@ Mẫu:
 - Cách xử lý: Tra cứu theo khoá ASCII (id, số CCCD). Khi cần ghi tiếng Việt thì viết câu SQL vào file UTF-8 rồi chạy `psql -f file.sql`.
 - Thêm: smoke-test có ghi dữ liệu vào DB demo (ví dụ khai tử rồi xoá) có thể để lại thay đổi không hoàn tác được (cư trú đã bị huỷ). Nên kiểm thử trên nhân khẩu tạo riêng cho bài test, hoặc khôi phục lại ngay sau khi test.
 - Áp dụng cho: mọi thao tác kiểm thử hoặc sửa dữ liệu local trên Windows.
+
+## L-010: Máy dev không có Python; dùng Node cho các script sửa file  (2026-12-09)
+- **Hiện tượng:** chạy `python -` trong Git Bash báo `command not found`.
+- **Cách xử lý:** dùng `node -` với heredoc. `fs.readFileSync`/`writeFileSync` giữ đúng UTF-8 tiếng Việt; perl `-0pi` cũng dùng được cho các thay thế ngắn.
+- **Lưu ý:** khi smoke-test API, chỉ tạo rồi xoá dữ liệu thử do chính mình tạo, không xoá bản ghi seed. Lệnh đụng dữ liệu seed có thể bị chặn ở auto mode.
