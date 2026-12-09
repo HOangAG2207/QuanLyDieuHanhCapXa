@@ -109,7 +109,7 @@ export function HamletTab() {
         code: editing.code,
         name: editing.name,
         sort_order: editing.sort_order,
-        is_active: editing.is_active,
+        is_active: true,
       })
     } else {
       reset({
@@ -321,7 +321,6 @@ export function HamletTab() {
                 <th className="px-4 py-3">Tên đơn vị địa bàn</th>
                 <th className="px-4 py-3">Cấp đơn vị</th>
                 <th className="px-4 py-3">Đơn vị cấp trên</th>
-                <th className="px-4 py-3">Trạng thái</th>
                 {hasRowActions ? <th className="px-4 py-3 text-right">Thao tác</th> : null}
               </tr>
             </thead>
@@ -329,7 +328,7 @@ export function HamletTab() {
               {isPending ? (
                 <tr>
                   <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 5 : 4)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Đang tải dữ liệu...
@@ -338,7 +337,7 @@ export function HamletTab() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 5 : 4)}
                     className="px-4 py-8 text-center text-red-600"
                   >
                     Không tải được danh sách đơn vị địa bàn.
@@ -347,7 +346,7 @@ export function HamletTab() {
               ) : data.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 6 : 5)}
+                    colSpan={(canDelete ? 1 : 0) + (hasRowActions ? 5 : 4)}
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     Chưa có đơn vị địa bàn nào trong phạm vi quản lý.
@@ -385,11 +384,6 @@ export function HamletTab() {
                         <Badge color={meta.tone}>{meta.shortLabel}</Badge>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{h.parent_name ?? '—'}</td>
-                      <td className="px-4 py-3">
-                        <Badge color={h.is_active ? 'emerald' : 'red'} dot>
-                          {h.is_active ? 'Hoạt động' : 'Ngừng'}
-                        </Badge>
-                      </td>
                       {hasRowActions ? (
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
@@ -483,7 +477,7 @@ export function HamletTab() {
               </Select>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
               <Input
                 label="Mã đơn vị *"
                 placeholder="VD: PHUONG-LX"
@@ -498,29 +492,13 @@ export function HamletTab() {
                   {...register('name')}
                 />
               </div>
-            </div>
-          </div>
-
-          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-              Hiển thị &amp; Trạng thái
-            </p>
-            <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
               <Input
-                label="Thứ tự hiển thị"
+                label="Thứ tự"
                 type="number"
                 min={0}
                 error={errors.sort_order?.message}
                 {...register('sort_order', { valueAsNumber: true })}
               />
-              <label className="mt-5 flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
-                <input
-                  type="checkbox"
-                  className="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                  {...register('is_active')}
-                />
-                Đang hoạt động
-              </label>
             </div>
           </div>
 
