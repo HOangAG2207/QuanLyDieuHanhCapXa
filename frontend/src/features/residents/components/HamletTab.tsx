@@ -190,41 +190,43 @@ export function HamletTab() {
             />
           </div>
 
-          <select
-            aria-label="Lọc theo cấp đơn vị"
-            value={levelFilter}
-            onChange={(e) => {
-              setLevelFilter(e.target.value)
-              setParentFilter('')
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả cấp đơn vị</option>
-            {AREA_LEVELS.map((lv) => (
-              <option key={lv.level} value={lv.level}>
-                {lv.label}
-              </option>
-            ))}
-          </select>
-
-          {parentFilterOptions.length > 0 ? (
-            <select
-              aria-label="Lọc theo đơn vị cấp trên"
-              value={parentFilter}
+          <div className="w-56">
+            <Select
+              aria-label="Lọc theo cấp đơn vị"
+              value={levelFilter}
               onChange={(e) => {
-                setParentFilter(e.target.value)
+                setLevelFilter(e.target.value)
+                setParentFilter('')
                 setPage(1)
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
             >
-              <option value="">Tất cả đơn vị cấp trên</option>
-              {parentFilterOptions.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name} (Cấp {u.level})
+              <option value="">Tất cả cấp đơn vị</option>
+              {AREA_LEVELS.map((lv) => (
+                <option key={lv.level} value={lv.level}>
+                  {lv.label}
                 </option>
               ))}
-            </select>
+            </Select>
+          </div>
+
+          {parentFilterOptions.length > 0 ? (
+            <div className="w-56">
+              <Select
+                aria-label="Lọc theo đơn vị cấp trên"
+                value={parentFilter}
+                onChange={(e) => {
+                  setParentFilter(e.target.value)
+                  setPage(1)
+                }}
+              >
+                <option value="">Tất cả đơn vị cấp trên</option>
+                {parentFilterOptions.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} (Cấp {u.level})
+                  </option>
+                ))}
+              </Select>
+            </div>
           ) : null}
 
           {hasActiveFilters ? (

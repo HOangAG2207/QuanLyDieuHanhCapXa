@@ -218,50 +218,53 @@ export function ResidentTab() {
               }}
             />
           </div>
-          <select
-            aria-label="Lọc theo đơn vị địa bàn"
-            value={hamletFilter}
-            onChange={(e) => {
-              setHamletFilter(e.target.value)
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả đơn vị địa bàn</option>
-            {hamletTree.map(({ hamlet: h, depth }) => (
-              <option key={h.id} value={h.id}>
-                {formatHamletOptionLabel(h, depth)}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Lọc giới tính"
-            value={genderFilter}
-            onChange={(e) => {
-              setGenderFilter(e.target.value)
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả giới tính</option>
-            <option value="male">Nam</option>
-            <option value="female">Nữ</option>
-            <option value="other">Khác</option>
-          </select>
-          <select
-            aria-label="Lọc trạng thái"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value)
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="active">Đang cư trú</option>
-            <option value="moved_out">Đã chuyển đi</option>
-            <option value="deceased">Đã mất</option>
-          </select>
+          <div className="w-56">
+            <Select
+              aria-label="Lọc theo đơn vị địa bàn"
+              value={hamletFilter}
+              onChange={(e) => {
+                setHamletFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả đơn vị địa bàn</option>
+              {hamletTree.map(({ hamlet: h, depth }) => (
+                <option key={h.id} value={h.id}>
+                  {formatHamletOptionLabel(h, depth)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="w-40">
+            <Select
+              aria-label="Lọc giới tính"
+              value={genderFilter}
+              onChange={(e) => {
+                setGenderFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả giới tính</option>
+              <option value="male">Nam</option>
+              <option value="female">Nữ</option>
+              <option value="other">Khác</option>
+            </Select>
+          </div>
+          <div className="w-44">
+            <Select
+              aria-label="Lọc trạng thái"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="active">Đang cư trú</option>
+              <option value="moved_out">Đã chuyển đi</option>
+              <option value="deceased">Đã mất</option>
+            </Select>
+          </div>
           {hasActiveFilters ? (
             <button
               type="button"

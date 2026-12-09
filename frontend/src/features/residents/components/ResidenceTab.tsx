@@ -198,34 +198,36 @@ export function ResidenceTab() {
               }}
             />
           </div>
-          <select
-            aria-label="Lọc loại cư trú"
-            value={typeFilter}
-            onChange={(e) => {
-              setTypeFilter(e.target.value)
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả hình thức</option>
-            <option value="permanent">Thường trú</option>
-            <option value="temporary">Tạm trú</option>
-            <option value="temporary_absence">Tạm vắng</option>
-          </select>
-          <select
-            aria-label="Lọc trạng thái cư trú"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value)
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="active">Còn hiệu lực</option>
-            <option value="expired">Hết hạn</option>
-            <option value="cancelled">Đã huỷ</option>
-          </select>
+          <div className="w-44">
+            <Select
+              aria-label="Lọc loại cư trú"
+              value={typeFilter}
+              onChange={(e) => {
+                setTypeFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả hình thức</option>
+              <option value="permanent">Thường trú</option>
+              <option value="temporary">Tạm trú</option>
+              <option value="temporary_absence">Tạm vắng</option>
+            </Select>
+          </div>
+          <div className="w-44">
+            <Select
+              aria-label="Lọc trạng thái cư trú"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="active">Còn hiệu lực</option>
+              <option value="expired">Hết hạn</option>
+              <option value="cancelled">Đã huỷ</option>
+            </Select>
+          </div>
           {hasActiveFilters ? (
             <button
               type="button"

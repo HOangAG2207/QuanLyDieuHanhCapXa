@@ -227,22 +227,23 @@ export function HouseholdTab() {
               }}
             />
           </div>
-          <select
-            aria-label="Lọc theo thôn"
-            value={hamletFilter}
-            onChange={(e) => {
-              setHamletFilter(e.target.value)
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả thôn / tổ dân phố</option>
-            {hamlets.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
+          <div className="w-56">
+            <Select
+              aria-label="Lọc theo đơn vị địa bàn"
+              value={hamletFilter}
+              onChange={(e) => {
+                setHamletFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả đơn vị địa bàn</option>
+              {hamlets.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </Select>
+          </div>
           {hasActiveFilters ? (
             <button
               type="button"
@@ -448,34 +449,28 @@ export function HouseholdTab() {
               >
                 <p className="text-xs font-semibold text-slate-700 uppercase">Thêm thành viên vào hộ</p>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div>
-                    <select
-                      aria-label="Chọn nhân khẩu"
-                      className="block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                      {...memberForm.register('resident_id')}
-                    >
-                      <option value="">-- Chọn nhân khẩu --</option>
-                      {residents.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <select
-                      aria-label="Quan hệ với chủ hộ"
-                      className="block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                      {...memberForm.register('relationship_id')}
-                    >
-                      <option value="">-- Quan hệ chủ hộ --</option>
-                      {relTypes.map((rt) => (
-                        <option key={rt.id} value={rt.id}>
-                          {rt.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <Select
+                    aria-label="Chọn nhân khẩu"
+                    {...memberForm.register('resident_id')}
+                  >
+                    <option value="">-- Chọn nhân khẩu --</option>
+                    {residents.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    aria-label="Quan hệ với chủ hộ"
+                    {...memberForm.register('relationship_id')}
+                  >
+                    <option value="">-- Quan hệ chủ hộ --</option>
+                    {relTypes.map((rt) => (
+                      <option key={rt.id} value={rt.id}>
+                        {rt.name}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
                 <div className="flex items-end justify-between gap-2">
                   <div className="w-44">

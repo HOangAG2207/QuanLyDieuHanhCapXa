@@ -129,22 +129,23 @@ export function PopulationChangeTab() {
               }}
             />
           </div>
-          <select
-            aria-label="Lọc loại biến động"
-            value={typeFilter}
-            onChange={(e) => {
-              setTypeFilter(e.target.value)
-              setPage(1)
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-          >
-            <option value="">Tất cả loại biến động</option>
-            {Object.entries(changeLabels).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <div className="w-52">
+            <Select
+              aria-label="Lọc loại biến động"
+              value={typeFilter}
+              onChange={(e) => {
+                setTypeFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Tất cả loại biến động</option>
+              {Object.entries(changeLabels).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
           {hasActiveFilters ? (
             <button
               type="button"

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import { Pagination } from '../../../components/ui/Pagination'
+import { Select } from '../../../components/ui/Select'
 import { useAuditLogs } from '../api'
 
 const PAGE_SIZE = 10
@@ -81,39 +82,41 @@ export function AuditLogsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <select
-          aria-label="Lọc theo đối tượng"
-          value={resourceType}
-          onChange={(e) => {
-            setResourceType(e.target.value)
-            setPage(1)
-          }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
-        >
-          <option value="">Tất cả đối tượng</option>
-          {Object.entries(resourceLabels).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <div className="w-52">
+          <Select
+            aria-label="Lọc theo đối tượng"
+            value={resourceType}
+            onChange={(e) => {
+              setResourceType(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">Tất cả đối tượng</option>
+            {Object.entries(resourceLabels).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
 
-        <select
-          aria-label="Lọc theo hành động"
-          value={action}
-          onChange={(e) => {
-            setAction(e.target.value)
-            setPage(1)
-          }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
-        >
-          <option value="">Tất cả hành động</option>
-          {Object.entries(actionLabels).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <div className="w-52">
+          <Select
+            aria-label="Lọc theo hành động"
+            value={action}
+            onChange={(e) => {
+              setAction(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">Tất cả hành động</option>
+            {Object.entries(actionLabels).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
