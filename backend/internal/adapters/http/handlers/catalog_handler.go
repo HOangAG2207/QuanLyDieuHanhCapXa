@@ -51,7 +51,7 @@ func (h *CatalogHandler) ListHamlets(c *gin.Context) {
 	}
 	unscoped := false
 	if raw := c.Query("unscoped"); raw == "true" {
-		if claims, ok := middleware.GetAuthClaims(c); ok && (claims.HasRole("admin") || claims.HasPermission("users:create") || claims.HasPermission("users:update")) {
+		if claims, ok := middleware.GetAuthClaims(c); ok && (claims.HasRole("superAdmin") || claims.HasPermission("users:create") || claims.HasPermission("users:update")) {
 			unscoped = true
 		}
 	}

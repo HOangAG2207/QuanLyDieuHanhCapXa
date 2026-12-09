@@ -4,7 +4,7 @@ import { HamletTab } from '../components/HamletTab'
 
 export function AreasPage() {
   const user = useAuthStore((s) => s.user)
-  const isAdmin = user?.roles.includes('admin') ?? false
+  const isAdmin = user?.roles.includes('superAdmin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
   const canRead = useAuthStore((s) => s.hasPermission('areas:read'))
 

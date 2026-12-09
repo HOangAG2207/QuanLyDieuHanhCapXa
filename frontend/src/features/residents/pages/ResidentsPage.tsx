@@ -10,7 +10,7 @@ type TabKey = 'residents' | 'households' | 'changes'
 
 export function ResidentsPage() {
   const user = useAuthStore((s) => s.user)
-  const isAdmin = user?.roles.includes('admin') ?? false
+  const isAdmin = user?.roles.includes('superAdmin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
   const canReadResidents = useAuthStore((s) => s.hasPermission('residents:read'))
   const canReadHouseholds = useAuthStore((s) => s.hasPermission('households:read'))

@@ -94,8 +94,8 @@ func TestRoleServiceCRUDAndProtections(t *testing.T) {
 		roles: map[uuid.UUID]domain.Role{
 			adminID: {
 				ID:       adminID,
-				Code:     "admin",
-				Name:     "Quản trị hệ thống",
+				Code:     "superAdmin",
+				Name:     "Quản trị tối cao",
 				IsSystem: true,
 			},
 			officerID: {

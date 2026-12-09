@@ -12,7 +12,7 @@ import (
 
 // AreaScope resolves the authenticated user's managed administrative unit scope
 // (including recursive descendants) and attaches it to the request context.
-// Users with the "admin" role receive FullAccess.
+// Users with the "superAdmin" role receive FullAccess.
 func AreaScope(resolver ports.AreaScopeResolver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if resolver == nil {
@@ -26,7 +26,7 @@ func AreaScope(resolver ports.AreaScopeResolver) gin.HandlerFunc {
 		}
 
 		var scope domain.AreaScope
-		if claims.HasRole("admin") {
+		if claims.HasRole("superAdmin") {
 			scope = domain.AreaScope{FullAccess: true}
 		} else {
 			var err error

@@ -43,7 +43,7 @@ function StatCard({
 
 export function HomePage() {
   const user = useAuthStore((s) => s.user)
-  const isAdmin = user?.roles.includes('admin') ?? false
+  const isAdmin = user?.roles.includes('superAdmin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
   const { data: health, isPending: healthPending, isError: healthError } = useHealth()
   const { data: stats } = useDashboardStats()

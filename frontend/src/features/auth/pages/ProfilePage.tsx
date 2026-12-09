@@ -13,13 +13,15 @@ import { ChangePasswordModal } from '../components/ChangePasswordModal'
 import { updateProfileSchema, type UpdateProfileFormValues } from '../schemas'
 
 const ROLE_LABELS: Record<string, string> = {
-  admin: 'Quản trị hệ thống',
+  superAdmin: 'Quản trị tối cao',
+  admin: 'Quản trị đơn vị',
   leader: 'Lãnh đạo UBND',
   officer: 'Công chức chuyên môn',
 }
 
 function roleBadgeColor(code: string): BadgeColor {
-  if (code === 'admin') return 'red'
+  if (code === 'superAdmin') return 'red'
+  if (code === 'admin') return 'orange'
   if (code === 'leader') return 'indigo'
   if (code === 'officer') return 'sky'
   return 'purple'
@@ -51,7 +53,7 @@ export function ProfilePage() {
   const updateProfileMutation = useUpdateProfile()
   const [passwordModalOpen, setPasswordModalOpen] = useState(false)
 
-  const isAdmin = user?.roles.includes('admin') ?? false
+  const isAdmin = user?.roles.includes('superAdmin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
 
   const profileForm = useForm<UpdateProfileFormValues>({

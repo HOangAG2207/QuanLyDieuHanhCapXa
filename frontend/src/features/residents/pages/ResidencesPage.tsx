@@ -14,7 +14,7 @@ type ResidenceTabItem = {
 
 export function ResidencesPage() {
   const user = useAuthStore((s) => s.user)
-  const isAdmin = user?.roles.includes('admin') ?? false
+  const isAdmin = user?.roles.includes('superAdmin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
   const canRead = useAuthStore((s) => s.hasPermission('residences:read'))
   const { data: stats } = useDashboardStats()

@@ -99,20 +99,21 @@ function ModalTabBar({
 }
 
 function roleBadgeColor(code: string): BadgeColor {
-  if (code === 'admin') return 'red'
+  if (code === 'superAdmin') return 'red'
+  if (code === 'admin') return 'orange'
   if (code === 'leader') return 'indigo'
   if (code === 'officer') return 'sky'
   return 'purple'
 }
 
-function isAdminUser(u?: { username?: string; roles?: string[] } | null): boolean {
+function isSuperAdminUser(u?: { username?: string; roles?: string[] } | null): boolean {
   if (!u) return false
-  return u.username?.toLowerCase() === 'admin' || Boolean(u.roles?.includes('admin'))
+  return u.username?.toLowerCase() === 'superadmin' || Boolean(u.roles?.includes('superAdmin'))
 }
 
 export function UserTab() {
   const currentUser = useAuthStore((s) => s.user)
-  const isCurrentUserAdmin = isAdminUser(currentUser)
+  const isCurrentUserSuperAdmin = isSuperAdminUser(currentUser)
   const canCreate = useAuthStore((s) => s.hasPermission('users:create'))
   const canUpdate = useAuthStore((s) => s.hasPermission('users:update'))
   const canResetPassword = useAuthStore((s) => s.hasPermission('users:reset_password'))
@@ -155,7 +156,7 @@ export function UserTab() {
   const selectableIds = useMemo(
     () =>
       (data?.data ?? [])
-        .filter((u) => u.id !== currentUser?.id && !isAdminUser(u))
+        .filter((u) => u.id !== currentUser?.id && !isSuperAdminUser(u))
         .map((u) => u.id),
     [data, currentUser?.id],
   )
@@ -449,10 +450,11 @@ export function UserTab() {
               ) : (
                 data.data.map((u) => {
                   const isSelf = currentUser?.id === u.id
-                  const isTargetAdmin = isAdminUser(u)
-                  const canEditRow = canUpdate && !isTargetAdmin
-                  const canResetRow = canResetPassword && (!isTargetAdmin || isCurrentUserAdmin)
-                  const canDeleteRow = canDelete && !isSelf && !isTargetAdmin
+                  const isTargetSuperAdmin = isSuperAdminUser(u)
+                  const canEditRow = canUpdate && !isTargetSuperAdmin
+                  const canResetRow =
+                    canResetPassword && (!isTargetSuperAdmin || isCurrentUserSuperAdmin)
+                  const canDeleteRow = canDelete && !isSelf && !isTargetSuperAdmin
                   const managedHamlets = u.managed_hamlets ?? []
                   return (
                     <tr
@@ -465,7 +467,7 @@ export function UserTab() {
                         <td className="px-4 py-3 text-center">
                           <RowCheckbox
                             checked={selection.selectedSet.has(u.id)}
-                            disabled={isSelf || isTargetAdmin}
+                            disabled={isSelf || isTargetSuperAdmin}
                             label={`Chọn tài khoản ${u.username}`}
                             onChange={() => selection.toggleOne(u.id)}
                           />
@@ -496,7 +498,7 @@ export function UserTab() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        {isTargetAdmin ? (
+                        {isTargetSuperAdmin ? (
                           <Badge color="indigo" dot>
                             Toàn hệ thống
                           </Badge>

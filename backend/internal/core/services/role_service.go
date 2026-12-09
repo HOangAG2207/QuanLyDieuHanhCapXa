@@ -85,7 +85,7 @@ func (s *roleService) Update(ctx context.Context, id uuid.UUID, input domain.Upd
 	}
 
 	// Protect the built-in admin role from losing permissions or being altered.
-	if existing.Code == "admin" {
+	if existing.Code == "superAdmin" {
 		return domain.Role{}, domain.ErrForbidden
 	}
 

@@ -68,7 +68,7 @@ func run(logger *slog.Logger, withDemo, resetDemo bool) error {
 func ensureAdmin(ctx context.Context, logger *slog.Logger, db *gorm.DB) (uuid.UUID, error) {
 	username := strings.TrimSpace(os.Getenv("ADMIN_USERNAME"))
 	if username == "" {
-		username = "admin"
+		username = "superAdmin"
 	}
 
 	var existing models.UserModel
@@ -93,7 +93,7 @@ func ensureAdmin(ctx context.Context, logger *slog.Logger, db *gorm.DB) (uuid.UU
 	}
 
 	var adminRole models.RoleModel
-	if err := db.WithContext(ctx).Where("code = ?", "admin").First(&adminRole).Error; err != nil {
+	if err := db.WithContext(ctx).Where("code = ?", "superAdmin").First(&adminRole).Error; err != nil {
 		return uuid.Nil, fmt.Errorf("find admin role (did you run backend/db/init.sql?): %w", err)
 	}
 

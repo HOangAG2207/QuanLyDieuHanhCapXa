@@ -115,14 +115,14 @@ func TestUserService_Rules(t *testing.T) {
 		t.Fatalf("expected refresh tokens revoked on password reset")
 	}
 
-	// Admin protection rules
+	// SuperAdmin protection rules
 	adminID := uuid.New()
 	userRepo.users[adminID] = domain.User{
 		ID:       adminID,
-		Username: "admin",
-		FullName: "Quản trị hệ thống",
+		Username: "superAdmin",
+		FullName: "Quản trị tối cao",
 		IsActive: true,
-		Roles:    []string{"admin"},
+		Roles:    []string{"superAdmin"},
 	}
 
 	// Editing admin from user list is forbidden (even by admin)

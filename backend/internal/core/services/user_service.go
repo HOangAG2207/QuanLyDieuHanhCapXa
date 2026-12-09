@@ -102,7 +102,7 @@ func (s *userService) Update(ctx context.Context, id uuid.UUID, input domain.Upd
 	if err != nil {
 		return domain.UserProfile{}, err
 	}
-	if isAdminProfile(existing) {
+	if isSuperAdminProfile(existing) {
 		return domain.UserProfile{}, domain.ErrForbidden
 	}
 
@@ -155,9 +155,9 @@ func (s *userService) ResetPassword(ctx context.Context, id uuid.UUID, newPasswo
 	if err != nil {
 		return err
 	}
-	if isAdminProfile(target) {
+	if isSuperAdminProfile(target) {
 		actor, err := s.repo.FindByID(ctx, actorID)
-		if err != nil || !isAdminProfile(actor) {
+		if err != nil || !isSuperAdminProfile(actor) {
 			return domain.ErrForbidden
 		}
 	}
@@ -190,7 +190,7 @@ func (s *userService) Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUI
 	if err != nil {
 		return err
 	}
-	if isAdminProfile(existing) {
+	if isSuperAdminProfile(existing) {
 		return domain.ErrForbidden
 	}
 
@@ -210,6 +210,6 @@ func (s *userService) Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUI
 	return nil
 }
 
-func isAdminProfile(u domain.UserProfile) bool {
-	return strings.EqualFold(u.Username, "admin") || slices.Contains(u.Roles, "admin")
+func isSuperAdminProfile(u domain.UserProfile) bool {
+	return strings.EqualFold(u.Username, "superAdmin") || slices.Contains(u.Roles, "superAdmin")
 }
