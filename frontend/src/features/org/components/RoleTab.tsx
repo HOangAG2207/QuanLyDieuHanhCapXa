@@ -404,7 +404,7 @@ export function RoleTab() {
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200 text-[15px]">
-          <thead className="bg-slate-50 text-left text-[13px] font-semibold tracking-wider text-slate-600 uppercase">
+          <thead className="bg-primary-50/40 text-left text-[13px] font-semibold tracking-wider text-primary-700 uppercase">
             <tr>
               {canDelete ? (
                 <th className="w-11 px-4 py-3 text-center">
@@ -749,7 +749,7 @@ export function RoleTab() {
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="border-b border-slate-200 bg-white text-[12px] font-semibold tracking-wider text-slate-500 uppercase">
+                          <tr className="border-b border-slate-200 bg-primary-50/40 text-[12px] font-semibold tracking-wider text-primary-700 uppercase">
                             <th className="w-[30%] px-4 py-2.5 text-left">Chức năng</th>
                             <th className="w-[10%] px-2 py-2.5 text-center">Xem</th>
                             <th className="w-[10%] px-2 py-2.5 text-center">Thêm</th>

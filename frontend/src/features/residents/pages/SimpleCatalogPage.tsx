@@ -314,7 +314,7 @@ export function SimpleCatalogPage({ kind }: { kind: CatalogKind }) {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[15px]">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 uppercase">
+            <thead className="border-b border-slate-200 bg-primary-50/40 text-[13px] font-semibold text-primary-700 uppercase">
               <tr>
                 {canDelete ? (
                   <th className="w-11 px-4 py-3 text-center">
