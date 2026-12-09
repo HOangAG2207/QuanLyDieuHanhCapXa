@@ -22,16 +22,17 @@ import (
 
 func main() {
 	withDemo := flag.Bool("demo", false, "also seed synthetic demo data (departments, hamlets, residents, households, residences)")
+	resetDemo := flag.Bool("reset-demo", false, "clear resident/household/residence/population_change tables before seeding demo data")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	if err := run(logger, *withDemo); err != nil {
+	if err := run(logger, *withDemo, *resetDemo); err != nil {
 		logger.Error("seed failed", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger, withDemo bool) error {
+func run(logger *slog.Logger, withDemo, resetDemo bool) error {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		return errors.New("DATABASE_URL is required")
@@ -52,6 +53,11 @@ func run(logger *slog.Logger, withDemo bool) error {
 	}
 
 	if withDemo {
+		if resetDemo {
+			if err := resetDemoResidentTables(ctx, logger, db.Gorm); err != nil {
+				return err
+			}
+		}
 		if err := seedDemoData(ctx, logger, db.Gorm, adminID); err != nil {
 			return err
 		}
