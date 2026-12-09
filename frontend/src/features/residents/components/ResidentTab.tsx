@@ -645,10 +645,31 @@ export function ResidentTab() {
                   />
                 )}
               />
-              <Select label="Giới tính *" {...register('gender')}>
-                <option value="male">Nam</option>
-                <option value="female">Nữ</option>
-              </Select>
+              <div className="space-y-1.5">
+                <p className="block text-[13px] font-semibold text-slate-700">
+                  Giới tính <span className="text-red-500">*</span>
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="flex h-[38px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50/60 has-[:checked]:text-primary-700">
+                    <input
+                      type="radio"
+                      value="male"
+                      className="size-4 accent-primary-600"
+                      {...register('gender')}
+                    />
+                    <span>Nam</span>
+                  </label>
+                  <label className="flex h-[38px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50/60 has-[:checked]:text-primary-700">
+                    <input
+                      type="radio"
+                      value="female"
+                      className="size-4 accent-primary-600"
+                      {...register('gender')}
+                    />
+                    <span>Nữ</span>
+                  </label>
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
