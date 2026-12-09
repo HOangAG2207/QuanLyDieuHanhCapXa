@@ -8,6 +8,7 @@ import { ResidentsPage } from '../features/residents/pages/ResidentsPage'
 import { SimpleCatalogPage } from '../features/residents/pages/SimpleCatalogPage'
 import { VitalEventsPage } from '../features/residents/pages/VitalEventsPage'
 import { AuditLogsPage } from '../features/system/pages/AuditLogsPage'
+import { GuidePage } from '../features/system/pages/GuidePage'
 import { HomePage } from '../features/system/pages/HomePage'
 import { SettingsPage } from '../features/system/pages/SettingsPage'
 import { MainLayout } from './layouts/MainLayout'
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
           { path: 'users', element: <OrgManagementPage /> },
           { path: 'audit-logs', element: <AuditLogsPage /> },
           { path: 'settings', element: <SettingsPage /> },
+          { path: 'guide', element: <GuidePage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },

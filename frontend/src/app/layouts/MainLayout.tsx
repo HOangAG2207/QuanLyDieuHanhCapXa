@@ -457,6 +457,40 @@ export function MainLayout() {
     </nav>
   )
 
+  const renderSidebarFooter = (options: { hidden?: boolean; onItemClick?: () => void }) => (
+    <div className="shrink-0 border-t border-white/10 p-3">
+      <NavLink
+        to="/guide"
+        end
+        tabIndex={options.hidden ? -1 : undefined}
+        onClick={options.onItemClick}
+        className={({ isActive }) =>
+          `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+            isActive
+              ? 'bg-white/15 font-medium text-white shadow-xs'
+              : 'text-white/85 hover:bg-white/10 hover:text-white'
+          }`
+        }
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-4.5 shrink-0"
+          aria-hidden="true"
+        >
+          <path d="M12 7v14" />
+          <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+        </svg>
+        <span className="truncate">Hướng dẫn</span>
+      </NavLink>
+    </div>
+  )
+
   return (
     <div className="flex h-full">
       {/* Desktop Sidebar (>= lg): slides smoothly between w-64 and fully hidden w-0 */}
@@ -481,6 +515,7 @@ export function MainLayout() {
             </div>
           </div>
           {renderNavGroups({ hidden: desktopCollapsed })}
+          {renderSidebarFooter({ hidden: desktopCollapsed })}
         </div>
       </aside>
 
@@ -538,6 +573,7 @@ export function MainLayout() {
           </button>
         </div>
         {renderNavGroups({ hidden: !mobileOpen, onItemClick: () => setMobileOpen(false) })}
+        {renderSidebarFooter({ hidden: !mobileOpen, onItemClick: () => setMobileOpen(false) })}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
