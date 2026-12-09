@@ -25,7 +25,7 @@ import {
   useUsers,
 } from '../api'
 import { useHamlets } from '../../residents/api'
-import { buildHamletTreeList, getAreaLevelMeta } from '../../residents/areaLevels'
+import { AreaTreePicker } from './AreaTreePicker'
 import {
   createUserSchema,
   resetPasswordSchema,
@@ -128,7 +128,6 @@ export function UserTab() {
   const [resettingUser, setResettingUser] = useState<OrgUser | null>(null)
   const [createTab, setCreateTab] = useState<UserModalTab>('info')
   const [editTab, setEditTab] = useState<UserModalTab>('info')
-  const [areaSearch, setAreaSearch] = useState('')
 
   const { data, isPending, isError } = useUsers({
     search,
@@ -139,9 +138,9 @@ export function UserTab() {
   const { data: hamletsData } = useHamlets({
     unscoped: true,
     page: 1,
-    pageSize: 200,
+    pageSize: 500,
   })
-  const hamletTree = buildHamletTreeList(hamletsData?.data ?? [])
+  const allHamlets = hamletsData?.data ?? []
 
   const createMutation = useCreateUser()
   const updateMutation = useUpdateUser()
@@ -227,7 +226,6 @@ export function UserTab() {
 
   const openCreate = () => {
     setCreateTab('info')
-    setAreaSearch('')
     createForm.reset({
       username: '',
       password: '',
@@ -243,7 +241,6 @@ export function UserTab() {
 
   const openEdit = (u: OrgUser) => {
     setEditTab('info')
-    setAreaSearch('')
     setEditing(u)
   }
 
@@ -649,55 +646,18 @@ export function UserTab() {
           <div
             className={
               createTab === 'areas'
-                ? 'space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                ? 'rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
                 : 'hidden'
             }
           >
-            <p className="text-xs text-slate-500">
-              Chọn một hoặc nhiều đơn vị địa bàn quản lý. Chọn đơn vị cấp trên sẽ tự động quản lý
-              toàn bộ đơn vị cấp dưới. Tài khoản vai trò Quản trị hệ thống mặc định quản lý toàn hệ
-              thống.
-            </p>
-            <Input
-              placeholder="Tìm nhanh theo tên hoặc mã đơn vị..."
-              value={areaSearch}
-              onChange={(e) => setAreaSearch(e.target.value)}
-              onClear={() => setAreaSearch('')}
+            <AreaTreePicker
+              key={createOpen ? 'create-open' : 'create-closed'}
+              hamlets={allHamlets}
+              selectedIds={createSelectedAreas}
+              onChange={(nextIds) =>
+                createForm.setValue('managed_hamlet_ids', nextIds, { shouldDirty: true })
+              }
             />
-            {hamletTree.length === 0 ? (
-              <p className="py-4 text-center text-sm text-slate-500">
-                Chưa có đơn vị địa bàn nào.
-              </p>
-            ) : (
-              <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                {hamletTree.map(({ hamlet: h, depth }) => {
-                  const meta = getAreaLevelMeta(h.level)
-                  const q = areaSearch.trim().toLowerCase()
-                  const matches =
-                    !q || h.name.toLowerCase().includes(q) || h.code.toLowerCase().includes(q)
-                  return (
-                    <label
-                      key={h.id}
-                      style={{ paddingLeft: `${depth * 18}px` }}
-                      className={
-                        matches
-                          ? 'flex cursor-pointer items-center gap-2 rounded py-1 text-sm text-slate-700 hover:bg-white/80'
-                          : 'hidden'
-                      }
-                    >
-                      <input
-                        type="checkbox"
-                        value={h.id}
-                        className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                        {...createForm.register('managed_hamlet_ids')}
-                      />
-                      <span className="font-medium text-slate-800">{h.name}</span>
-                      <Badge color={meta.tone}>Cấp {h.level}</Badge>
-                    </label>
-                  )
-                })}
-              </div>
-            )}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
@@ -808,55 +768,18 @@ export function UserTab() {
           <div
             className={
               editTab === 'areas'
-                ? 'space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
+                ? 'rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs'
                 : 'hidden'
             }
           >
-            <p className="text-xs text-slate-500">
-              Chọn một hoặc nhiều đơn vị địa bàn quản lý. Chọn đơn vị cấp trên sẽ tự động quản lý
-              toàn bộ đơn vị cấp dưới. Tài khoản vai trò Quản trị hệ thống mặc định quản lý toàn hệ
-              thống.
-            </p>
-            <Input
-              placeholder="Tìm nhanh theo tên hoặc mã đơn vị..."
-              value={areaSearch}
-              onChange={(e) => setAreaSearch(e.target.value)}
-              onClear={() => setAreaSearch('')}
+            <AreaTreePicker
+              key={editing?.id ?? 'edit-closed'}
+              hamlets={allHamlets}
+              selectedIds={editSelectedAreas}
+              onChange={(nextIds) =>
+                editForm.setValue('managed_hamlet_ids', nextIds, { shouldDirty: true })
+              }
             />
-            {hamletTree.length === 0 ? (
-              <p className="py-4 text-center text-sm text-slate-500">
-                Chưa có đơn vị địa bàn nào.
-              </p>
-            ) : (
-              <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                {hamletTree.map(({ hamlet: h, depth }) => {
-                  const meta = getAreaLevelMeta(h.level)
-                  const q = areaSearch.trim().toLowerCase()
-                  const matches =
-                    !q || h.name.toLowerCase().includes(q) || h.code.toLowerCase().includes(q)
-                  return (
-                    <label
-                      key={h.id}
-                      style={{ paddingLeft: `${depth * 18}px` }}
-                      className={
-                        matches
-                          ? 'flex cursor-pointer items-center gap-2 rounded py-1 text-sm text-slate-700 hover:bg-white/80'
-                          : 'hidden'
-                      }
-                    >
-                      <input
-                        type="checkbox"
-                        value={h.id}
-                        className="size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                        {...editForm.register('managed_hamlet_ids')}
-                      />
-                      <span className="font-medium text-slate-800">{h.name}</span>
-                      <Badge color={meta.tone}>Cấp {h.level}</Badge>
-                    </label>
-                  )
-                })}
-              </div>
-            )}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">

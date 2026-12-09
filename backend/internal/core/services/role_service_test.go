@@ -95,7 +95,7 @@ func TestRoleServiceCRUDAndProtections(t *testing.T) {
 			adminID: {
 				ID:       adminID,
 				Code:     "superAdmin",
-				Name:     "Quản trị tối cao",
+				Name:     "Quản trị tổng",
 				IsSystem: true,
 			},
 			officerID: {

@@ -313,7 +313,7 @@ CREATE INDEX IF NOT EXISTS idx_population_changes_effective_date ON population_c
 
 -- System roles
 INSERT INTO roles (id, code, name, description, is_system) VALUES
-    ('019b0000-0000-7000-8000-000000000001', 'superAdmin', 'Quản trị tối cao',      'Toàn quyền quản trị hệ thống', true),
+    ('019b0000-0000-7000-8000-000000000001', 'superAdmin', 'Quản trị tổng',          'Toàn quyền quản trị hệ thống', true),
     ('019b0000-0000-7000-8000-000000000002', 'leader',  'Lãnh đạo UBND xã',     'Xem báo cáo và tra cứu toàn bộ dữ liệu dân cư', true),
     ('019b0000-0000-7000-8000-000000000003', 'officer', 'Công chức chuyên môn', 'Quản lý dân cư, hộ gia đình và cư trú', true)
 ON CONFLICT (code) DO NOTHING;

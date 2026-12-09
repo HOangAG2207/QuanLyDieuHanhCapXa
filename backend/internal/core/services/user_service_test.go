@@ -120,7 +120,7 @@ func TestUserService_Rules(t *testing.T) {
 	userRepo.users[adminID] = domain.User{
 		ID:       adminID,
 		Username: "superAdmin",
-		FullName: "Quản trị tối cao",
+		FullName: "Quản trị tổng",
 		IsActive: true,
 		Roles:    []string{"superAdmin"},
 	}

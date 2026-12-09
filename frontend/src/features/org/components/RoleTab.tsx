@@ -455,8 +455,8 @@ export function RoleTab() {
       >
         {selectedRole?.code === 'superAdmin' ? (
           <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Vai trò <strong>Quản trị tối cao (superAdmin)</strong> được bảo vệ để tránh mất quyền
-            quản trị và không thể chỉnh sửa hoặc xoá.
+            Vai trò <strong>Quản trị tổng (superAdmin)</strong> được bảo vệ để tránh mất quyền quản
+            trị và không thể chỉnh sửa hoặc xoá.
           </div>
         ) : null}
 

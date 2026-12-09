@@ -13,7 +13,7 @@ import { ChangePasswordModal } from '../components/ChangePasswordModal'
 import { updateProfileSchema, type UpdateProfileFormValues } from '../schemas'
 
 const ROLE_LABELS: Record<string, string> = {
-  superAdmin: 'Quản trị tối cao',
+  superAdmin: 'Quản trị tổng',
   admin: 'Quản trị đơn vị',
   leader: 'Lãnh đạo UBND',
   officer: 'Công chức chuyên môn',
