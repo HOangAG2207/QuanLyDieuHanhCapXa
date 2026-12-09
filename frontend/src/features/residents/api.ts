@@ -228,6 +228,9 @@ export function useResidents(params: {
   hamletId?: string
   gender?: string
   status?: string
+  vitalEvent?: string
+  minAge?: number
+  maxAge?: number
   page: number
   pageSize: number
 }) {
@@ -240,6 +243,9 @@ export function useResidents(params: {
           hamlet_id: params.hamletId,
           gender: params.gender,
           status: params.status,
+          vital_event: params.vitalEvent,
+          min_age: params.minAge,
+          max_age: params.maxAge,
           page: params.page,
           page_size: params.pageSize,
         })}`,

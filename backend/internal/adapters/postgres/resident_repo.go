@@ -41,6 +41,18 @@ func (r *residentRepository) List(ctx context.Context, filter domain.ResidentFil
 	if filter.Status != "" {
 		q = q.Where("status = ?", filter.Status)
 	}
+	switch filter.VitalEvent {
+	case domain.ChangeTypeBirth:
+		q = q.Where("EXISTS (SELECT 1 FROM population_changes pc WHERE pc.resident_id = residents.id AND pc.change_type = ?)", domain.ChangeTypeBirth)
+	case domain.ChangeTypeDeath:
+		q = q.Where("(residents.status = ? OR EXISTS (SELECT 1 FROM population_changes pc WHERE pc.resident_id = residents.id AND pc.change_type = ?))", domain.ResidentStatusDeceased, domain.ChangeTypeDeath)
+	}
+	if filter.MinAge != nil {
+		q = q.Where("EXTRACT(YEAR FROM age(CURRENT_DATE, residents.date_of_birth)) >= ?", *filter.MinAge)
+	}
+	if filter.MaxAge != nil {
+		q = q.Where("EXTRACT(YEAR FROM age(CURRENT_DATE, residents.date_of_birth)) <= ?", *filter.MaxAge)
+	}
 
 	var total int64
 	if err := q.Count(&total).Error; err != nil {

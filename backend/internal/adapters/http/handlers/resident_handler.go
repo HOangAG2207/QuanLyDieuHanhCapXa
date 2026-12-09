@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -37,13 +38,42 @@ func (h *ResidentHandler) List(c *gin.Context) {
 		}
 		hamletID = &parsed
 	}
+	var minAge, maxAge *int
+	if raw := c.Query("min_age"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 0 {
+			response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "min_age phải là số nguyên không âm")
+			return
+		}
+		minAge = &parsed
+	}
+	if raw := c.Query("max_age"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 0 {
+			response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "max_age phải là số nguyên không âm")
+			return
+		}
+		maxAge = &parsed
+	}
+	if minAge != nil && maxAge != nil && *minAge > *maxAge {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Độ tuổi tối thiểu không được lớn hơn độ tuổi tối đa")
+		return
+	}
+	vitalEvent := c.Query("vital_event")
+	if vitalEvent != "" && vitalEvent != domain.ChangeTypeBirth && vitalEvent != domain.ChangeTypeDeath {
+		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "vital_event chỉ nhận giá trị birth hoặc death")
+		return
+	}
 	items, total, err := h.svc.List(c.Request.Context(), domain.ResidentFilter{
-		Search:   c.Query("search"),
-		HamletID: hamletID,
-		Gender:   c.Query("gender"),
-		Status:   c.Query("status"),
-		Page:     pg.Page,
-		PageSize: pg.PageSize,
+		Search:     c.Query("search"),
+		HamletID:   hamletID,
+		Gender:     c.Query("gender"),
+		Status:     c.Query("status"),
+		VitalEvent: vitalEvent,
+		MinAge:     minAge,
+		MaxAge:     maxAge,
+		Page:       pg.Page,
+		PageSize:   pg.PageSize,
 	})
 	if err != nil {
 		status, code, msg := apperror.Map(err)

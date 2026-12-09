@@ -105,12 +105,15 @@ type Resident struct {
 
 // ResidentFilter filters resident list queries.
 type ResidentFilter struct {
-	Search   string
-	HamletID *uuid.UUID
-	Gender   string
-	Status   string
-	Page     int
-	PageSize int
+	Search     string
+	HamletID   *uuid.UUID
+	Gender     string
+	Status     string
+	VitalEvent string // "birth" | "death"
+	MinAge     *int
+	MaxAge     *int
+	Page       int
+	PageSize   int
 }
 
 // CreateResidentInput holds data to create a resident.
