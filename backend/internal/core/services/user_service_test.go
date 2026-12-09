@@ -114,4 +114,37 @@ func TestUserService_Rules(t *testing.T) {
 	if authRepo.revokedAllUser != created.ID {
 		t.Fatalf("expected refresh tokens revoked on password reset")
 	}
+
+	// Admin protection rules
+	adminID := uuid.New()
+	userRepo.users[adminID] = domain.User{
+		ID:       adminID,
+		Username: "admin",
+		FullName: "Quản trị hệ thống",
+		IsActive: true,
+		Roles:    []string{"admin"},
+	}
+
+	// Editing admin from user list is forbidden (even by admin)
+	if _, err := svc.Update(context.Background(), adminID, domain.UpdateUserInput{
+		FullName: "Sửa admin",
+		IsActive: true,
+	}, adminID, "127.0.0.1"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden when updating admin, got %v", err)
+	}
+
+	// Deleting admin is forbidden
+	if err := svc.Delete(context.Background(), adminID, created.ID, "127.0.0.1"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden when deleting admin, got %v", err)
+	}
+
+	// Non-admin cannot reset admin password
+	if err := svc.ResetPassword(context.Background(), adminID, "AdminPass@123", created.ID, "127.0.0.1"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden when non-admin resets admin password, got %v", err)
+	}
+
+	// Admin can reset admin password
+	if err := svc.ResetPassword(context.Background(), adminID, "AdminPass@123", adminID, "127.0.0.1"); err != nil {
+		t.Fatalf("expected admin to reset admin password, got %v", err)
+	}
 }

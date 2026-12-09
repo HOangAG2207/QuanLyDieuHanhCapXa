@@ -105,8 +105,14 @@ function roleBadgeColor(code: string): BadgeColor {
   return 'purple'
 }
 
+function isAdminUser(u?: { username?: string; roles?: string[] } | null): boolean {
+  if (!u) return false
+  return u.username?.toLowerCase() === 'admin' || Boolean(u.roles?.includes('admin'))
+}
+
 export function UserTab() {
   const currentUser = useAuthStore((s) => s.user)
+  const isCurrentUserAdmin = isAdminUser(currentUser)
   const canCreate = useAuthStore((s) => s.hasPermission('users:create'))
   const canUpdate = useAuthStore((s) => s.hasPermission('users:update'))
   const canResetPassword = useAuthStore((s) => s.hasPermission('users:reset_password'))
@@ -147,7 +153,10 @@ export function UserTab() {
   const deleteMutation = useDeleteUser()
 
   const selectableIds = useMemo(
-    () => (data?.data ?? []).filter((u) => u.id !== currentUser?.id).map((u) => u.id),
+    () =>
+      (data?.data ?? [])
+        .filter((u) => u.id !== currentUser?.id && !isAdminUser(u))
+        .map((u) => u.id),
     [data, currentUser?.id],
   )
   const selection = useBulkSelection(selectableIds)
@@ -440,6 +449,11 @@ export function UserTab() {
               ) : (
                 data.data.map((u) => {
                   const isSelf = currentUser?.id === u.id
+                  const isTargetAdmin = isAdminUser(u)
+                  const canEditRow = canUpdate && !isTargetAdmin
+                  const canResetRow = canResetPassword && (!isTargetAdmin || isCurrentUserAdmin)
+                  const canDeleteRow = canDelete && !isSelf && !isTargetAdmin
+                  const managedHamlets = u.managed_hamlets ?? []
                   return (
                     <tr
                       key={u.id}
@@ -451,7 +465,7 @@ export function UserTab() {
                         <td className="px-4 py-3 text-center">
                           <RowCheckbox
                             checked={selection.selectedSet.has(u.id)}
-                            disabled={isSelf}
+                            disabled={isSelf || isTargetAdmin}
                             label={`Chọn tài khoản ${u.username}`}
                             onChange={() => selection.toggleOne(u.id)}
                           />
@@ -482,21 +496,17 @@ export function UserTab() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {u.roles.includes('admin') ? (
-                            <Badge color="indigo" dot>
-                              Toàn hệ thống
-                            </Badge>
-                          ) : (u.managed_hamlets ?? []).length === 0 ? (
-                            <span className="text-xs text-slate-400">Chưa gán</span>
-                          ) : (
-                            (u.managed_hamlets ?? []).map((h) => (
-                              <Badge key={h.id} color={getAreaLevelMeta(h.level).tone}>
-                                {h.name}
-                              </Badge>
-                            ))
-                          )}
-                        </div>
+                        {isTargetAdmin ? (
+                          <Badge color="indigo" dot>
+                            Toàn hệ thống
+                          </Badge>
+                        ) : managedHamlets.length === 0 ? (
+                          <span className="text-xs text-slate-400">Chưa gán</span>
+                        ) : (
+                          <span title={managedHamlets.map((h) => h.name).join(', ')}>
+                            <Badge color="blue">{managedHamlets.length} đơn vị</Badge>
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <Badge color={u.is_active ? 'emerald' : 'red'} dot>
@@ -506,14 +516,14 @@ export function UserTab() {
                       {hasRowActions ? (
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            {canUpdate ? (
+                            {canEditRow ? (
                               <ActionIconButton
                                 icon="edit"
                                 label="Sửa thông tin cán bộ"
                                 onClick={() => openEdit(u)}
                               />
                             ) : null}
-                            {canResetPassword ? (
+                            {canResetRow ? (
                               <ActionIconButton
                                 icon="key"
                                 label="Đặt lại mật khẩu"
@@ -523,7 +533,7 @@ export function UserTab() {
                                 }}
                               />
                             ) : null}
-                            {canDelete && !isSelf ? (
+                            {canDeleteRow ? (
                               <ActionIconButton
                                 icon="delete"
                                 label="Xoá tài khoản"

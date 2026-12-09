@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -101,8 +102,11 @@ func (s *userService) Update(ctx context.Context, id uuid.UUID, input domain.Upd
 	if err != nil {
 		return domain.UserProfile{}, err
 	}
+	if isAdminProfile(existing) {
+		return domain.UserProfile{}, domain.ErrForbidden
+	}
 
-	// Prevent an admin from disabling their own account.
+	// Prevent an actor from disabling their own account.
 	if id == actorID && !input.IsActive {
 		return domain.UserProfile{}, domain.ErrInvalidInput
 	}
@@ -147,8 +151,15 @@ func (s *userService) ResetPassword(ctx context.Context, id uuid.UUID, newPasswo
 	if len(newPassword) < 8 {
 		return domain.ErrInvalidInput
 	}
-	if _, err := s.repo.FindByID(ctx, id); err != nil {
+	target, err := s.repo.FindByID(ctx, id)
+	if err != nil {
 		return err
+	}
+	if isAdminProfile(target) {
+		actor, err := s.repo.FindByID(ctx, actorID)
+		if err != nil || !isAdminProfile(actor) {
+			return domain.ErrForbidden
+		}
 	}
 
 	hash, err := s.hasher.Hash(newPassword)
@@ -179,6 +190,9 @@ func (s *userService) Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUI
 	if err != nil {
 		return err
 	}
+	if isAdminProfile(existing) {
+		return domain.ErrForbidden
+	}
 
 	now := time.Now().UTC()
 	if err := s.repo.SoftDelete(ctx, id, actorID, now); err != nil {
@@ -194,4 +208,8 @@ func (s *userService) Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUI
 		IPAddress:    ip,
 	})
 	return nil
+}
+
+func isAdminProfile(u domain.UserProfile) bool {
+	return strings.EqualFold(u.Username, "admin") || slices.Contains(u.Roles, "admin")
 }
