@@ -424,8 +424,10 @@ export function MainLayout() {
               className="size-9 shrink-0 rounded-lg bg-white/95 object-contain p-0.5 shadow-xs"
             />
             <div className="min-w-0">
-              <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">Hệ thống</p>
-              <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
+              <p className="truncate text-xs text-white/75">Hệ thống</p>
+              <p className="truncate text-[13px] font-bold tracking-wide uppercase">
+                Quản lý điều hành
+              </p>
             </div>
           </div>
           {renderNavGroups({ hidden: desktopCollapsed })}
@@ -455,8 +457,10 @@ export function MainLayout() {
               className="size-9 shrink-0 rounded-lg bg-white/95 object-contain p-0.5 shadow-xs"
             />
             <div className="min-w-0">
-              <p className="truncate text-[11px] tracking-wide text-white/70 uppercase">Hệ thống</p>
-              <p className="truncate text-sm font-semibold">Quản lý điều hành</p>
+              <p className="truncate text-xs text-white/75">Hệ thống</p>
+              <p className="truncate text-[13px] font-bold tracking-wide uppercase">
+                Quản lý điều hành
+              </p>
             </div>
           </div>
           <button
