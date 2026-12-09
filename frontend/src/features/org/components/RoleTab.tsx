@@ -41,14 +41,14 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
   resources: string[]
 }> = [
   {
-    id: 'population',
-    title: 'Quản lý dân cư',
-    resources: ['residents', 'households', 'residences'],
-  },
-  {
     id: 'catalogs',
     title: 'Danh mục chung',
     resources: ['catalogs'],
+  },
+  {
+    id: 'population',
+    title: 'Tư pháp, Hộ tịch',
+    resources: ['residents', 'households', 'residences'],
   },
   {
     id: 'admin',
