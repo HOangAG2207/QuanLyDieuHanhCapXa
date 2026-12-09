@@ -27,7 +27,13 @@ import {
   useSchoolTypes,
   useUpdateSchool,
 } from '../api'
-import { buildHamletTreeList, formatHamletOptionLabel } from '../areaLevels'
+import {
+  buildHamletTreeList,
+  buildInactiveHamletIds,
+  filterSelectableHamlets,
+  formatHamletDisplayName,
+  formatHamletOptionLabel,
+} from '../areaLevels'
 import { SchoolCatalogTab } from '../components/SchoolCatalogTab'
 import { schoolSchema, type SchoolFormValues } from '../schemas'
 import type { School } from '../types'
@@ -98,6 +104,14 @@ export function SchoolsPage() {
   })
   const { data: hamletsData } = useHamlets({ page: 1, pageSize: 200 })
   const hamletTree = useMemo(() => buildHamletTreeList(hamletsData?.data ?? []), [hamletsData])
+  const selectableHamletTree = useMemo(
+    () => buildHamletTreeList(filterSelectableHamlets(hamletsData?.data ?? [], editing?.hamlet_id)),
+    [hamletsData, editing?.hamlet_id],
+  )
+  const inactiveHamletIds = useMemo(
+    () => buildInactiveHamletIds(hamletsData?.data ?? []),
+    [hamletsData],
+  )
 
   const { data: allLevels = [] } = useSchoolLevels(true, canReadSchools || canReadLevels)
   const { data: allTypes = [] } = useSchoolTypes(true, canReadSchools || canReadTypes)
@@ -602,7 +616,17 @@ export function SchoolsPage() {
                         <td className="px-4 py-3">
                           <p className="font-semibold text-slate-900">{s.name}</p>
                           <p className="text-[13px] text-slate-500">
-                            {[s.hamlet_name, s.address_detail].filter(Boolean).join(' — ') || '—'}
+                            {[
+                              s.hamlet_name
+                                ? formatHamletDisplayName(
+                                    s.hamlet_name,
+                                    !s.hamlet_id || !inactiveHamletIds.has(s.hamlet_id),
+                                  )
+                                : null,
+                              s.address_detail,
+                            ]
+                              .filter(Boolean)
+                              .join(' — ') || '—'}
                           </p>
                         </td>
                         <td className="px-4 py-3">
@@ -730,7 +754,7 @@ export function SchoolsPage() {
             </p>
             <Select label="Đơn vị địa bàn" {...form.register('hamlet_id')}>
               <option value="">-- Chọn đơn vị địa bàn --</option>
-              {hamletTree.map(({ hamlet: h, depth }) => (
+              {selectableHamletTree.map(({ hamlet: h, depth }) => (
                 <option key={h.id} value={h.id}>
                   {formatHamletOptionLabel(h, depth)}
                 </option>
@@ -793,7 +817,12 @@ export function SchoolsPage() {
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-slate-500">Đơn vị địa bàn</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
-                  {viewing.hamlet_name ?? '—'}
+                  {viewing.hamlet_name
+                    ? formatHamletDisplayName(
+                        viewing.hamlet_name,
+                        !viewing.hamlet_id || !inactiveHamletIds.has(viewing.hamlet_id),
+                      )
+                    : '—'}
                 </dd>
               </div>
               <div className="sm:col-span-2">

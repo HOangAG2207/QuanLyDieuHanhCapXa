@@ -29,7 +29,13 @@ import {
   useResidents,
   useUpdateResident,
 } from '../api'
-import { buildHamletTreeList, formatHamletOptionLabel } from '../areaLevels'
+import {
+  buildHamletTreeList,
+  buildInactiveHamletIds,
+  filterSelectableHamlets,
+  formatHamletDisplayName,
+  formatHamletOptionLabel,
+} from '../areaLevels'
 import { residentSchema, type ResidentFormValues } from '../schemas'
 import type { Gender, ResidenceType, Resident, ResidentResidenceSummary } from '../types'
 
@@ -133,6 +139,18 @@ export function ResidentTab() {
   })
   const { data: hamletsData } = useHamlets({ page: 1, pageSize: 200 })
   const hamletTree = useMemo(() => buildHamletTreeList(hamletsData?.data ?? []), [hamletsData])
+  const selectableHamletTree = useMemo(
+    () => buildHamletTreeList(filterSelectableHamlets(hamletsData?.data ?? [], editing?.hamlet_id)),
+    [hamletsData, editing?.hamlet_id],
+  )
+  const inactiveHamletIds = useMemo(
+    () => buildInactiveHamletIds(hamletsData?.data ?? []),
+    [hamletsData],
+  )
+  const inactiveHamletNames = useMemo(
+    () => new Set((hamletsData?.data ?? []).filter((h) => !h.is_active).map((h) => h.name)),
+    [hamletsData],
+  )
   const { data: ethnicities = [] } = useEthnicities()
   const { data: religions = [] } = useReligions()
 
@@ -650,7 +668,7 @@ export function ResidentTab() {
                 {...register('hamlet_id')}
               >
                 <option value="">-- Chọn đơn vị địa bàn --</option>
-                {hamletTree.map(({ hamlet: h, depth }) => (
+                {selectableHamletTree.map(({ hamlet: h, depth }) => (
                   <option key={h.id} value={h.id}>
                     {formatHamletOptionLabel(h, depth)}
                   </option>
@@ -779,7 +797,14 @@ export function ResidentTab() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {detail.hamlet_name ? <Badge color="sky">{detail.hamlet_name}</Badge> : null}
+                {detail.hamlet_name ? (
+                  <Badge color="sky">
+                    {formatHamletDisplayName(
+                      detail.hamlet_name,
+                      !detail.hamlet_id || !inactiveHamletIds.has(detail.hamlet_id),
+                    )}
+                  </Badge>
+                ) : null}
                 {detail.status === 'deceased' ? (
                   <Badge color="slate" dot>
                     Đã khai tử
@@ -890,7 +915,12 @@ export function ResidentTab() {
                   <div>
                     <dt className="text-xs font-medium text-slate-500">Đơn vị địa bàn</dt>
                     <dd className="mt-0.5 font-medium text-slate-900">
-                      {detail.current_household.hamlet_name || '—'}
+                      {detail.current_household.hamlet_name
+                        ? formatHamletDisplayName(
+                            detail.current_household.hamlet_name,
+                            !inactiveHamletNames.has(detail.current_household.hamlet_name),
+                          )
+                        : '—'}
                     </dd>
                   </div>
                   <div>
@@ -946,7 +976,9 @@ export function ResidentTab() {
                           </span>
                         </div>
                         <p className="mt-1.5 font-medium text-slate-800">
-                          {r.hamlet_name ? `${r.hamlet_name} — ` : ''}
+                          {r.hamlet_name
+                            ? `${formatHamletDisplayName(r.hamlet_name, !inactiveHamletNames.has(r.hamlet_name))} — `
+                            : ''}
                           {r.address_detail}
                         </p>
                         {r.reason ? (

@@ -28,6 +28,11 @@ import {
   useResidents,
   useUpdateResidence,
 } from '../api'
+import {
+  buildInactiveHamletIds,
+  filterSelectableHamlets,
+  formatHamletDisplayName,
+} from '../areaLevels'
 import { residenceSchema, type ResidenceFormValues } from '../schemas'
 import type { Residence, ResidenceType } from '../types'
 
@@ -262,7 +267,12 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
     })
   }
 
-  const hamlets = hamletData?.data ?? []
+  const hamlets = useMemo(() => hamletData?.data ?? [], [hamletData])
+  const selectableHamlets = useMemo(
+    () => filterSelectableHamlets(hamlets, editing?.hamlet_id),
+    [hamlets, editing?.hamlet_id],
+  )
+  const inactiveHamletIds = useMemo(() => buildInactiveHamletIds(hamlets), [hamlets])
   const residents = residentData?.data ?? []
   const households = householdData?.data ?? []
 
@@ -442,7 +452,12 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
                         ) : null}
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-medium text-slate-900">{r.hamlet_name}</p>
+                        <p className="font-medium text-slate-900">
+                          {formatHamletDisplayName(
+                            r.hamlet_name,
+                            !inactiveHamletIds.has(r.hamlet_id),
+                          )}
+                        </p>
                         <p className="text-[13px] text-slate-500">{r.address_detail}</p>
                       </td>
                       <td className="px-4 py-3 text-[13px] text-slate-700">
@@ -556,9 +571,9 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
                 {...form.register('hamlet_id')}
               >
                 <option value="">-- Chọn đơn vị địa bàn --</option>
-                {hamlets.map((h) => (
+                {selectableHamlets.map((h) => (
                   <option key={h.id} value={h.id}>
-                    {h.name}
+                    {formatHamletDisplayName(h.name, h.is_active)}
                   </option>
                 ))}
               </Select>
@@ -581,7 +596,8 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
                 <option value="">-- Không gắn hộ --</option>
                 {households.map((h) => (
                   <option key={h.id} value={h.id}>
-                    {h.household_code} ({h.hamlet_name})
+                    {h.household_code} (
+                    {formatHamletDisplayName(h.hamlet_name, !inactiveHamletIds.has(h.hamlet_id))})
                   </option>
                 ))}
               </Select>

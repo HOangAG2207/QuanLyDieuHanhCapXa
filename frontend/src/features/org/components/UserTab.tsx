@@ -25,6 +25,7 @@ import {
   useUsers,
 } from '../api'
 import { useHamlets } from '../../residents/api'
+import { filterSelectableHamlets } from '../../residents/areaLevels'
 import { AreaTreePicker } from './AreaTreePicker'
 import {
   createUserSchema,
@@ -675,7 +676,7 @@ export function UserTab() {
           >
             <AreaTreePicker
               key={createOpen ? 'create-open' : 'create-closed'}
-              hamlets={allHamlets}
+              hamlets={filterSelectableHamlets(allHamlets)}
               selectedIds={createSelectedAreas}
               onChange={(nextIds) =>
                 createForm.setValue('managed_hamlet_ids', nextIds, { shouldDirty: true })
@@ -797,7 +798,7 @@ export function UserTab() {
           >
             <AreaTreePicker
               key={editing?.id ?? 'edit-closed'}
-              hamlets={allHamlets}
+              hamlets={filterSelectableHamlets(allHamlets, editSelectedAreas)}
               selectedIds={editSelectedAreas}
               onChange={(nextIds) =>
                 editForm.setValue('managed_hamlet_ids', nextIds, { shouldDirty: true })

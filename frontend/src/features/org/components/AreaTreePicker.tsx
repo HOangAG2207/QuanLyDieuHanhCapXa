@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '../../../components/ui/Badge'
 import { Input } from '../../../components/ui/Input'
-import { getAreaLevelMeta } from '../../residents/areaLevels'
+import { formatHamletDisplayName, getAreaLevelMeta } from '../../residents/areaLevels'
 import type { Hamlet } from '../../residents/types'
 
 type AreaTreePickerProps = {
@@ -309,7 +309,9 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
               indeterminate={indeterminate}
               onChange={() => toggleSelect(h.id)}
             />
-            <span className="truncate font-medium text-slate-800">{h.name}</span>
+            <span className="truncate font-medium text-slate-800">
+              {formatHamletDisplayName(h.name, h.is_active)}
+            </span>
             <Badge color={meta.tone}>Cấp {h.level}</Badge>
             {hasChildren ? (
               <span className="shrink-0 text-[11px] font-medium text-slate-400">
@@ -346,7 +348,7 @@ export function AreaTreePicker({ hamlets, selectedIds, onChange }: AreaTreePicke
               key={h.id}
               className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 shadow-2xs ring-1 ring-slate-200"
             >
-              <span>{h.name}</span>
+              <span>{formatHamletDisplayName(h.name, h.is_active)}</span>
               <button
                 type="button"
                 aria-label={`Bỏ chọn ${h.name}`}

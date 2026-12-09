@@ -126,7 +126,39 @@ export function buildHamletTreeList(items: Hamlet[]): TreeHamletNode[] {
   return result
 }
 
+export function formatHamletDisplayName(name: string, isActive?: boolean): string {
+  return isActive === false ? `${name} !` : name
+}
+
 export function formatHamletOptionLabel(h: Hamlet, depth: number): string {
   const indent = depth > 0 ? `${'— '.repeat(depth)}` : ''
-  return `${indent}${h.name} (Cấp ${h.level})`
+  const suffix = h.is_active ? '' : ' !'
+  return `${indent}${h.name} (Cấp ${h.level})${suffix}`
+}
+
+/**
+ * Keeps all active units plus any specific IDs currently bound to a record being edited,
+ * so inactive units are hidden from new selections without breaking existing records.
+ */
+export function filterSelectableHamlets(
+  items: Hamlet[],
+  keepIds?: string | string[] | null,
+): Hamlet[] {
+  const keepSet = new Set<string>()
+  if (typeof keepIds === 'string' && keepIds) {
+    keepSet.add(keepIds)
+  } else if (Array.isArray(keepIds)) {
+    for (const id of keepIds) {
+      if (id) keepSet.add(id)
+    }
+  }
+  return items.filter((h) => h.is_active || keepSet.has(h.id))
+}
+
+export function buildInactiveHamletIds(items: Hamlet[]): Set<string> {
+  const set = new Set<string>()
+  for (const h of items) {
+    if (!h.is_active) set.add(h.id)
+  }
+  return set
 }

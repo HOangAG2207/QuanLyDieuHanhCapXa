@@ -31,6 +31,11 @@ import {
   useUpdateHousehold,
 } from '../api'
 import {
+  buildInactiveHamletIds,
+  filterSelectableHamlets,
+  formatHamletDisplayName,
+} from '../areaLevels'
+import {
   addMemberSchema,
   householdSchema,
   type AddMemberFormValues,
@@ -217,7 +222,12 @@ export function HouseholdTab() {
     })
   }
 
-  const hamlets = hamletData?.data ?? []
+  const hamlets = useMemo(() => hamletData?.data ?? [], [hamletData])
+  const selectableHamlets = useMemo(
+    () => filterSelectableHamlets(hamlets, editing?.hamlet_id),
+    [hamlets, editing?.hamlet_id],
+  )
+  const inactiveHamletIds = useMemo(() => buildInactiveHamletIds(hamlets), [hamlets])
   const residents = residentData?.data ?? []
 
   const hasActiveFilters = Boolean(search || hamletFilter)
@@ -265,9 +275,9 @@ export function HouseholdTab() {
               }}
             >
               <option value="">Tất cả đơn vị địa bàn</option>
-              {hamlets.map((h) => (
+              {selectableHamlets.map((h) => (
                 <option key={h.id} value={h.id}>
-                  {h.name}
+                  {formatHamletDisplayName(h.name, h.is_active)}
                 </option>
               ))}
             </Select>
@@ -382,7 +392,12 @@ export function HouseholdTab() {
                       </code>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{h.hamlet_name}</p>
+                      <p className="font-semibold text-slate-900">
+                        {formatHamletDisplayName(
+                          h.hamlet_name,
+                          !inactiveHamletIds.has(h.hamlet_id),
+                        )}
+                      </p>
                       <p className="text-[13px] text-slate-500">{h.address_detail}</p>
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-800">
@@ -460,9 +475,9 @@ export function HouseholdTab() {
               {...form.register('hamlet_id')}
             >
               <option value="">-- Chọn thôn --</option>
-              {hamlets.map((h) => (
+              {selectableHamlets.map((h) => (
                 <option key={h.id} value={h.id}>
-                  {h.name}
+                  {formatHamletDisplayName(h.name, h.is_active)}
                 </option>
               ))}
             </Select>
@@ -513,7 +528,13 @@ export function HouseholdTab() {
         ) : detail ? (
           <div className="space-y-4">
             <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-              <strong>{detail.hamlet_name}</strong> — {detail.address_detail}
+              <strong>
+                {formatHamletDisplayName(
+                  detail.hamlet_name,
+                  !inactiveHamletIds.has(detail.hamlet_id),
+                )}
+              </strong>{' '}
+              — {detail.address_detail}
             </div>
 
             {canUpdate ? (
