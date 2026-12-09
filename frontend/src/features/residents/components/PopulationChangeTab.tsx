@@ -102,9 +102,9 @@ export function PopulationChangeTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-        <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="w-full sm:w-64">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div className="w-full sm:w-56">
             <Input
               placeholder="Tìm họ tên, CCCD, số giấy tờ..."
               value={search}
@@ -133,7 +133,7 @@ export function PopulationChangeTab() {
               }}
             />
           </div>
-          <div className="w-52">
+          <div className="w-44">
             <Select
               aria-label="Lọc loại biến động"
               value={typeFilter}
@@ -158,7 +158,7 @@ export function PopulationChangeTab() {
                 setTypeFilter('')
                 setPage(1)
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
+              className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -180,7 +180,9 @@ export function PopulationChangeTab() {
         </div>
 
         {canCreate ? (
-          <Button onClick={() => setModalOpen(true)}>+ Ghi nhận biến động</Button>
+          <Button onClick={() => setModalOpen(true)} className="shrink-0 whitespace-nowrap">
+            + Thêm mới
+          </Button>
         ) : null}
       </div>
 

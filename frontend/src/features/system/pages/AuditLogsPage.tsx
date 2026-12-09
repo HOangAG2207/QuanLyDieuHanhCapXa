@@ -81,8 +81,8 @@ export function AuditLogsPage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-52">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
+        <div className="w-44">
           <Select
             aria-label="Lọc theo đối tượng"
             value={resourceType}
@@ -100,7 +100,7 @@ export function AuditLogsPage() {
           </Select>
         </div>
 
-        <div className="w-52">
+        <div className="w-44">
           <Select
             aria-label="Lọc theo hành động"
             value={action}
@@ -126,7 +126,7 @@ export function AuditLogsPage() {
               setAction('')
               setPage(1)
             }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
+            className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500 bg-white px-3 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

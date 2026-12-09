@@ -272,8 +272,8 @@ export function RoleTab() {
           quyền hệ thống.
         </p>
         {canCreate ? (
-          <Button type="button" onClick={openCreateModal}>
-            + Thêm vai trò
+          <Button type="button" onClick={openCreateModal} className="shrink-0 whitespace-nowrap">
+            + Thêm mới
           </Button>
         ) : null}
       </div>
