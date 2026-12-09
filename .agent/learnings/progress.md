@@ -86,9 +86,33 @@
   - Database: nâng cấp `hamlets` (`parent_id`, `level >= 1`, `unit_type`), thêm `residents.hamlet_id`, tạo bảng `user_hamlets` (tổng 19 bảng trong `backend/db/init.sql`), migrate live an toàn trên PostgreSQL đang chạy (giữ nguyên dữ liệu cũ, tạo Cấp 1 `Tỉnh An Giang` → Cấp 2 `Phường Long Xuyên` → Cấp 3 các thôn/tổ hiện có, backfill `residents.hamlet_id`, gán phạm vi mẫu cho `lanhdao` & `congchuc`).
   - Backend: thêm `domain.AreaScope`, `postgres.NewAreaScopeResolver` (`WITH RECURSIVE`), `middleware.AreaScope`; áp dụng lọc & chặn ngoài phạm vi (`403`) cho `hamlets`, `residents`, `households`, `residences`, `population_changes`, và `dashboard/stats` (`admin` xem toàn hệ thống); hỗ trợ gán nhiều `managed_hamlet_ids` trên `/api/v1/users` và trả về trong `/api/v1/auth/me`; bổ sung `catalog_service_test.go`.
   - Frontend: tách **Đơn vị địa bàn** (`/areas`), **Dân tộc** (`/catalogs/ethnicities`), **Tôn giáo** (`/catalogs/religions`) và **Trường học trong tỉnh** (`/catalogs/schools`, bảng `schools` + 4 quyền `schools:*` + đủ CRUD Backend/Frontend + 8 trường mẫu) vào nhóm **Danh mục chung** trên Sidebar; đổi nhóm nghiệp vụ thành **Tư pháp, Hộ tịch** gồm **Nhân khẩu** (`/residents`, 2 tab Nhân khẩu & Hộ gia đình, bỏ Biến động, giới tính radio Nam/Nữ, gom toàn bộ bộ lọc vào Modal gồm Đơn vị địa bàn, Giới tính, Khai sinh/tử và Độ tuổi từ–đến, modal xem chi tiết gom 4 nhóm Cá nhân/Hộ/Cư trú/Khai sinh-tử), **Cư trú** (`/residences`, 3 tab Thường trú / Tạm trú / Tạm vắng; chuẩn hoá Luật Cư trú + trạng thái Sắp hết hạn mốc 15 ngày), và **Khai sinh/tử** (`/vital-events`, 2 tab Khai sinh & Khai tử đủ Thêm/Sửa/Xoá, tự đồng bộ trạng thái `deceased`/`active`); đổi vai trò/tài khoản gốc sang `superAdmin` (*Quản trị tổng*, bảo vệ không sửa/xoá, chỉ `superAdmin` đổi mật khẩu `superAdmin`), bỏ Phòng ban & Chức vụ trên Người dùng, nâng cấp chọn đơn vị quản lý dạng cây thu gọn/mở rộng có tick cha chọn hết con (`AreaTreePicker.tsx`); đồng hồ realtime trên Header, logo vuông + đầu mục vàng dịu + đường nối dọc mờ + footer Hướng dẫn (`/guide`) cố định trên Sidebar; thay cột STT bằng checkbox xoá nhiều ẩn khi không có quyền xoá (`BulkDeleteBar.tsx` + `lib/bulkDelete.ts`); thêm `Cache-Control: no-cache` cho `index.html` trong `docker/nginx.conf`.
+- **2026-12-09** - Làm lại **Cư dân – Hộ gia đình**, Bước 1/5: DB và Backend (D-021, D-022):
+  - DB (`backend/db/init.sql`, 24 bảng):
+    - Thêm 2 bảng mới: `welfare_types` (danh mục diện chính sách, có 7 bản ghi mẫu và 4 quyền `welfare_types:*`) và `resident_welfares`.
+    - Mở rộng `residents` thêm 4 nhóm thông tin:
+      - Giấy tờ & liên hệ: ngày/nơi cấp CCCD, nơi sinh, quốc tịch, email, nơi làm việc.
+      - Học vấn: trình độ, chuyên môn, trường, lớp.
+      - Nghĩa vụ & hôn nhân: hôn nhân, nghĩa vụ quân sự, Đảng viên, Đoàn viên.
+      - An sinh: thẻ BHYT.
+    - Thêm `households.poverty_status/poverty_year` để ghi hộ nghèo và cận nghèo.
+    - `population_changes` chỉ còn 4 loại: chuyển đến, chuyển đi, tách hộ, nhập hộ; thêm cột `place`.
+  - Backend:
+    - Viết lại domain, service, repo và handler cho Nhân khẩu, Hộ, Cư trú; tách `PopulationChangeService` riêng; thêm CRUD diện chính sách.
+    - Nghiệp vụ:
+      - Không xoá hoặc chuyển đi chủ hộ khi hộ còn thành viên khác.
+      - Chuyển đi thì tự huỷ cư trú, rời hộ và giải thể hộ nếu chỉ còn một người; chuyển đến thì kích hoạt lại nhân khẩu.
+      - Kiểm tra cha/mẹ của nhân khẩu.
+    - Thông báo lỗi tiếng Việt cụ thể qua `domain.RuleError`.
+    - Thêm unit test cho các service.
+  - Seed demo: thêm `cmd/seed/demo_profile.go` (hồ sơ mở rộng cho 32 nhân khẩu, 2 hộ nghèo/cận nghèo, 4 diện chính sách, 5 biến động); bỏ seed khai sinh/khai tử, việc này chuyển sang phân hệ Hộ tịch.
+  - Đã xoá và tạo lại các bảng dân cư trên PostgreSQL local (có sự đồng ý của người dùng), chạy lại seed `-demo`, `go build/vet/test` đều pass và smoke-test API thành công.
+  - Màn hình cũ ở Frontend (Nhân khẩu, Hộ, Cư trú, Khai sinh/tử) chưa khớp API mới; sẽ làm ở Bước 3.
 
 ## Đang làm
-- (trống)
+- Làm lại 2 nhóm **Cư dân – Hộ gia đình** và **Tư pháp – Hộ tịch** theo 5 bước. Đã xong Bước 1.
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-- Hoàn thành giai đoạn 1; sẵn sàng tiếp nhận yêu cầu nâng cấp hoặc phân hệ giai đoạn 2 (ví dụ: xuất Excel/PDF báo cáo dân cư, đổi mật khẩu cá nhân, quản lý vai trò tuỳ biến, văn bản/lịch công tác...).
+- Bước 2: Backend Hộ tịch. Gồm 2 bảng `civil_registrations` + `civil_registration_parties` (chi tiết lưu dạng JSONB) và 4 quyền `civil_registrations:*`. Các loại: khai sinh, khai tử, kết hôn, xác nhận tình trạng hôn nhân, nhận cha mẹ con, giám hộ, thay đổi/cải chính.
+- Bước 3: Frontend Cư dân (`features/population/`): trang chi tiết nhân khẩu có 5 tab.
+- Bước 4: Frontend Hộ tịch (`features/civil-status/`), cập nhật menu, ma trận quyền và dashboard.
+- Bước 5: Seed Hộ tịch, kiểm tra toàn bộ và cập nhật `.agent`.

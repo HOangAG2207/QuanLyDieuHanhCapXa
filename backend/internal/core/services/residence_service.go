@@ -15,55 +15,36 @@ import (
 type residenceService struct {
 	repo  ports.ResidenceRepository
 	audit ports.AuditRepository
+	now   func() time.Time
 }
 
 // NewResidenceService creates a ResidenceService.
 func NewResidenceService(repo ports.ResidenceRepository, audit ports.AuditRepository) ports.ResidenceService {
-	return &residenceService{repo: repo, audit: audit}
+	return &residenceService{repo: repo, audit: audit, now: func() time.Time { return time.Now().UTC() }}
 }
 
 func (s *residenceService) List(ctx context.Context, filter domain.ResidenceFilter) ([]domain.Residence, int64, error) {
 	return s.repo.List(ctx, filter)
 }
 
-func (s *residenceService) Create(ctx context.Context, input domain.CreateResidenceInput, actorID uuid.UUID, ip string) (domain.Residence, error) {
-	addr := strings.TrimSpace(input.AddressDetail)
-	status := strings.TrimSpace(input.Status)
-	if status == "" {
-		status = domain.ResidenceStatusActive
-	}
-	if input.ResidentID == uuid.Nil || input.HamletID == uuid.Nil || addr == "" || input.StartDate.IsZero() ||
-		!isValidResidenceType(input.ResidenceType) || !isValidResidenceStatus(status) {
-		return domain.Residence{}, domain.ErrInvalidInput
-	}
-	endDate, err := validateResidenceBusinessRules(input.ResidenceType, status, input.StartDate, input.EndDate)
+func (s *residenceService) Create(ctx context.Context, input domain.ResidenceInput, actorID uuid.UUID, ip string) (domain.Residence, error) {
+	in, err := normalizeResidence(input)
 	if err != nil {
 		return domain.Residence{}, err
 	}
-	if !domain.AreaScopeFromContext(ctx).Allows(input.HamletID) {
+	if in.ResidentID == uuid.Nil {
+		return domain.Residence{}, domain.Invalid("Vui lòng chọn nhân khẩu")
+	}
+	if !domain.AreaScopeFromContext(ctx).Allows(in.HamletID) {
 		return domain.Residence{}, domain.ErrForbidden
 	}
-
 	id, err := uuid.NewV7()
 	if err != nil {
 		return domain.Residence{}, fmt.Errorf("generate residence id: %w", err)
 	}
-	now := time.Now().UTC()
-	res := domain.Residence{
-		ID:            id,
-		ResidentID:    input.ResidentID,
-		HouseholdID:   input.HouseholdID,
-		HamletID:      input.HamletID,
-		ResidenceType: input.ResidenceType,
-		AddressDetail: addr,
-		StartDate:     input.StartDate,
-		EndDate:       endDate,
-		Status:        status,
-		Reason:        trimPtr(input.Reason),
-		CreatedAt:     now,
-		UpdatedAt:     now,
-	}
-
+	now := s.now()
+	res := applyResidenceInput(domain.Residence{ID: id, ResidentID: in.ResidentID, CreatedAt: now}, in)
+	res.UpdatedAt = now
 	if err := s.repo.Create(ctx, res, actorID); err != nil {
 		return domain.Residence{}, err
 	}
@@ -71,52 +52,24 @@ func (s *residenceService) Create(ctx context.Context, input domain.CreateReside
 	if err != nil {
 		return domain.Residence{}, err
 	}
-	_ = s.audit.Write(ctx, domain.AuditEntry{
-		ActorID:      actorID,
-		Action:       "create",
-		ResourceType: "residence",
-		ResourceID:   &created.ID,
-		NewData:      created,
-		IPAddress:    ip,
-	})
+	recordAudit(ctx, s.audit, actorID, ip, "create", "residence", id, nil, created)
 	return created, nil
 }
 
-func (s *residenceService) Update(ctx context.Context, id uuid.UUID, input domain.UpdateResidenceInput, actorID uuid.UUID, ip string) (domain.Residence, error) {
-	addr := strings.TrimSpace(input.AddressDetail)
-	status := strings.TrimSpace(input.Status)
-	if status == "" {
-		status = domain.ResidenceStatusActive
-	}
-	if input.HamletID == uuid.Nil || addr == "" || input.StartDate.IsZero() ||
-		!isValidResidenceType(input.ResidenceType) || !isValidResidenceStatus(status) {
-		return domain.Residence{}, domain.ErrInvalidInput
-	}
-	endDate, err := validateResidenceBusinessRules(input.ResidenceType, status, input.StartDate, input.EndDate)
+func (s *residenceService) Update(ctx context.Context, id uuid.UUID, input domain.ResidenceInput, actorID uuid.UUID, ip string) (domain.Residence, error) {
+	in, err := normalizeResidence(input)
 	if err != nil {
 		return domain.Residence{}, err
 	}
-
-	existing, err := s.repo.FindByID(ctx, id)
+	existing, err := s.loadInScope(ctx, id)
 	if err != nil {
 		return domain.Residence{}, err
 	}
-	scope := domain.AreaScopeFromContext(ctx)
-	if !scope.Allows(existing.HamletID) || !scope.Allows(input.HamletID) {
+	if !domain.AreaScopeFromContext(ctx).Allows(in.HamletID) {
 		return domain.Residence{}, domain.ErrForbidden
 	}
-
-	updated := existing
-	updated.HouseholdID = input.HouseholdID
-	updated.HamletID = input.HamletID
-	updated.ResidenceType = input.ResidenceType
-	updated.AddressDetail = addr
-	updated.StartDate = input.StartDate
-	updated.EndDate = endDate
-	updated.Status = status
-	updated.Reason = trimPtr(input.Reason)
-	updated.UpdatedAt = time.Now().UTC()
-
+	updated := applyResidenceInput(existing, in)
+	updated.UpdatedAt = s.now()
 	if err := s.repo.Update(ctx, updated, actorID); err != nil {
 		return domain.Residence{}, err
 	}
@@ -124,232 +77,62 @@ func (s *residenceService) Update(ctx context.Context, id uuid.UUID, input domai
 	if err != nil {
 		return domain.Residence{}, err
 	}
-	_ = s.audit.Write(ctx, domain.AuditEntry{
-		ActorID:      actorID,
-		Action:       "update",
-		ResourceType: "residence",
-		ResourceID:   &reloaded.ID,
-		OldData:      existing,
-		NewData:      reloaded,
-		IPAddress:    ip,
-	})
+	recordAudit(ctx, s.audit, actorID, ip, "update", "residence", id, existing, reloaded)
 	return reloaded, nil
 }
 
 func (s *residenceService) Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
-	existing, err := s.repo.FindByID(ctx, id)
+	existing, err := s.loadInScope(ctx, id)
 	if err != nil {
 		return err
 	}
-	if !domain.AreaScopeFromContext(ctx).Allows(existing.HamletID) {
-		return domain.ErrForbidden
-	}
-	if err := s.repo.SoftDelete(ctx, id, actorID, time.Now().UTC()); err != nil {
+	if err := s.repo.SoftDelete(ctx, id, actorID, s.now()); err != nil {
 		return err
 	}
-	_ = s.audit.Write(ctx, domain.AuditEntry{
-		ActorID:      actorID,
-		Action:       "delete",
-		ResourceType: "residence",
-		ResourceID:   &id,
-		OldData:      existing,
-		IPAddress:    ip,
-	})
+	recordAudit(ctx, s.audit, actorID, ip, "delete", "residence", id, existing, nil)
 	return nil
 }
 
-func (s *residenceService) ListPopulationChanges(ctx context.Context, filter domain.PopulationChangeFilter) ([]domain.PopulationChange, int64, error) {
-	return s.repo.ListPopulationChanges(ctx, filter)
-}
-
-func (s *residenceService) CreatePopulationChange(ctx context.Context, input domain.CreatePopulationChangeInput, actorID uuid.UUID, ip string) (domain.PopulationChange, error) {
-	if input.EffectiveDate.IsZero() || !isValidChangeType(input.ChangeType) {
-		return domain.PopulationChange{}, domain.ErrInvalidInput
-	}
-
-	now := time.Now().UTC()
-	residentID := input.ResidentID
-	var newRes *domain.Resident
-
-	if input.ChangeType == domain.ChangeTypeBirth && input.NewResident != nil {
-		nr := input.NewResident
-		fullName := strings.TrimSpace(nr.FullName)
-		personalID := trimPtr(nr.PersonalID)
-		dob := nr.DateOfBirth
-		if dob.IsZero() {
-			dob = input.EffectiveDate
-		}
-		if fullName == "" || !isValidGender(nr.Gender) || !isValidPersonalID(personalID) {
-			return domain.PopulationChange{}, domain.ErrInvalidInput
-		}
-		if !domain.AreaScopeFromContext(ctx).AllowsPtr(nr.HamletID) {
-			return domain.PopulationChange{}, domain.ErrForbidden
-		}
-		newResID, err := uuid.NewV7()
-		if err != nil {
-			return domain.PopulationChange{}, fmt.Errorf("generate resident id: %w", err)
-		}
-		residentID = newResID
-		occ := trimPtr(nr.Occupation)
-		if occ == nil {
-			defaultOcc := "Trẻ sơ sinh"
-			occ = &defaultOcc
-		}
-		newRes = &domain.Resident{
-			ID:               newResID,
-			HamletID:         nr.HamletID,
-			PersonalID:       personalID,
-			FullName:         fullName,
-			DateOfBirth:      dob,
-			Gender:           nr.Gender,
-			EthnicityID:      nr.EthnicityID,
-			ReligionID:       nr.ReligionID,
-			Hometown:         trimPtr(nr.Hometown),
-			Phone:            trimPtr(nr.Phone),
-			Occupation:       occ,
-			Status:           domain.ResidentStatusActive,
-			FatherResidentID: nr.FatherResidentID,
-			MotherResidentID: nr.MotherResidentID,
-			Note:             trimPtr(nr.Note),
-			CreatedAt:        now,
-			UpdatedAt:        now,
-		}
-	} else if residentID == uuid.Nil {
-		return domain.PopulationChange{}, domain.ErrInvalidInput
-	}
-
-	id, err := uuid.NewV7()
+func (s *residenceService) loadInScope(ctx context.Context, id uuid.UUID) (domain.Residence, error) {
+	r, err := s.repo.FindByID(ctx, id)
 	if err != nil {
-		return domain.PopulationChange{}, fmt.Errorf("generate change id: %w", err)
+		return domain.Residence{}, err
 	}
-	ch := domain.PopulationChange{
-		ID:                id,
-		ResidentID:        residentID,
-		HouseholdID:       input.HouseholdID,
-		ChangeType:        input.ChangeType,
-		EffectiveDate:     input.EffectiveDate,
-		ReferenceNo:       trimPtr(input.ReferenceNo),
-		Note:              trimPtr(input.Note),
-		NewResident:       newRes,
-		RegisterPermanent: input.RegisterPermanent,
-		NewHeadResidentID: input.NewHeadResidentID,
-		CreatedAt:         now,
+	if !domain.AreaScopeFromContext(ctx).Allows(r.HamletID) {
+		return domain.Residence{}, domain.ErrForbidden
 	}
+	return r, nil
+}
 
-	if err := s.repo.CreatePopulationChange(ctx, ch, actorID); err != nil {
-		return domain.PopulationChange{}, err
+func normalizeResidence(in domain.ResidenceInput) (domain.ResidenceInput, error) {
+	in.AddressDetail = strings.TrimSpace(in.AddressDetail)
+	in.Reason = trimPtr(in.Reason)
+	in.Status = strings.TrimSpace(in.Status)
+	if in.Status == "" {
+		in.Status = domain.ResidenceStatusActive
 	}
-	created, err := s.repo.FindPopulationChangeByID(ctx, id)
+	if in.HamletID == uuid.Nil || in.AddressDetail == "" || in.StartDate.IsZero() {
+		return in, domain.Invalid("Vui lòng nhập đơn vị địa bàn, địa chỉ và ngày bắt đầu")
+	}
+	if !domain.IsValidResidenceType(in.ResidenceType) || !domain.IsValidResidenceStatus(in.Status) {
+		return in, domain.Invalid("Loại hoặc trạng thái cư trú không hợp lệ")
+	}
+	endDate, err := domain.NormalizeResidencePeriod(in.ResidenceType, in.Status, in.StartDate, in.EndDate)
 	if err != nil {
-		return domain.PopulationChange{}, err
+		return in, err
 	}
-	_ = s.audit.Write(ctx, domain.AuditEntry{
-		ActorID:      actorID,
-		Action:       "create",
-		ResourceType: "population_change",
-		ResourceID:   &created.ID,
-		NewData:      created,
-		IPAddress:    ip,
-	})
-	return created, nil
+	in.EndDate = endDate
+	return in, nil
 }
 
-func (s *residenceService) UpdatePopulationChange(ctx context.Context, id uuid.UUID, input domain.UpdatePopulationChangeInput, actorID uuid.UUID, ip string) (domain.PopulationChange, error) {
-	if input.EffectiveDate.IsZero() || !isValidChangeType(input.ChangeType) {
-		return domain.PopulationChange{}, domain.ErrInvalidInput
-	}
-	existing, err := s.repo.FindPopulationChangeByID(ctx, id)
-	if err != nil {
-		return domain.PopulationChange{}, err
-	}
-	updated := existing
-	updated.HouseholdID = input.HouseholdID
-	updated.ChangeType = input.ChangeType
-	updated.EffectiveDate = input.EffectiveDate
-	updated.ReferenceNo = trimPtr(input.ReferenceNo)
-	updated.Note = trimPtr(input.Note)
-
-	if err := s.repo.UpdatePopulationChange(ctx, updated); err != nil {
-		return domain.PopulationChange{}, err
-	}
-	reloaded, err := s.repo.FindPopulationChangeByID(ctx, id)
-	if err != nil {
-		return domain.PopulationChange{}, err
-	}
-	_ = s.audit.Write(ctx, domain.AuditEntry{
-		ActorID:      actorID,
-		Action:       "update",
-		ResourceType: "population_change",
-		ResourceID:   &reloaded.ID,
-		OldData:      existing,
-		NewData:      reloaded,
-		IPAddress:    ip,
-	})
-	return reloaded, nil
-}
-
-func (s *residenceService) DeletePopulationChange(ctx context.Context, id uuid.UUID, actorID uuid.UUID, ip string) error {
-	existing, err := s.repo.FindPopulationChangeByID(ctx, id)
-	if err != nil {
-		return err
-	}
-	if err := s.repo.DeletePopulationChange(ctx, id); err != nil {
-		return err
-	}
-	_ = s.audit.Write(ctx, domain.AuditEntry{
-		ActorID:      actorID,
-		Action:       "delete",
-		ResourceType: "population_change",
-		ResourceID:   &id,
-		OldData:      existing,
-		IPAddress:    ip,
-	})
-	return nil
-}
-
-func isValidResidenceType(t string) bool {
-	return t == domain.ResidenceTypePermanent || t == domain.ResidenceTypeTemporary || t == domain.ResidenceTypeTemporaryAbsence
-}
-
-func isValidResidenceStatus(st string) bool {
-	return st == domain.ResidenceStatusActive || st == domain.ResidenceStatusExpired || st == domain.ResidenceStatusCancelled
-}
-
-// validateResidenceBusinessRules enforces Vietnamese Residence Law rules:
-// - Permanent residence has no expiration date and cannot be marked expired.
-// - Temporary residence requires an end date between 30 days and 2 years from start date.
-// - Temporary absence allows an optional end date on or after start date.
-func validateResidenceBusinessRules(residenceType, status string, startDate time.Time, endDate *time.Time) (*time.Time, error) {
-	switch residenceType {
-	case domain.ResidenceTypePermanent:
-		if status == domain.ResidenceStatusExpired {
-			return nil, domain.ErrInvalidInput
-		}
-		return nil, nil
-	case domain.ResidenceTypeTemporary:
-		if endDate == nil {
-			return nil, domain.ErrInvalidInput
-		}
-		minEnd := startDate.AddDate(0, 0, 30)
-		maxEnd := startDate.AddDate(2, 0, 0)
-		if endDate.Before(minEnd) || endDate.After(maxEnd) {
-			return nil, domain.ErrInvalidInput
-		}
-		return endDate, nil
-	default:
-		if endDate != nil && endDate.Before(startDate) {
-			return nil, domain.ErrInvalidInput
-		}
-		return endDate, nil
-	}
-}
-
-func isValidChangeType(t string) bool {
-	switch t {
-	case domain.ChangeTypeBirth, domain.ChangeTypeDeath, domain.ChangeTypeMoveIn,
-		domain.ChangeTypeMoveOut, domain.ChangeTypeSplitHousehold, domain.ChangeTypeMergeHousehold:
-		return true
-	default:
-		return false
-	}
+func applyResidenceInput(r domain.Residence, in domain.ResidenceInput) domain.Residence {
+	r.HouseholdID = in.HouseholdID
+	r.HamletID = in.HamletID
+	r.ResidenceType = in.ResidenceType
+	r.AddressDetail = in.AddressDetail
+	r.StartDate = in.StartDate
+	r.EndDate = in.EndDate
+	r.Status = in.Status
+	r.Reason = in.Reason
+	return r
 }

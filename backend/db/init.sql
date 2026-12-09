@@ -1,9 +1,9 @@
 -- =============================================================================
 -- Hệ thống quản lý điều hành cấp xã - Schema giai đoạn 1 (PostgreSQL 17)
--- Gồm 19 bảng:
+-- Gồm 24 bảng:
 --   A. Tổ chức, Người dùng & Phân quyền (10 bảng, gồm system_settings, user_hamlets)
---   B. Danh mục dùng chung (4 bảng, gồm hamlets hỗ trợ cây đơn vị hành chính đa cấp)
---   C. Dân cư - Hộ gia đình - Cư trú (5 bảng)
+--   B. Danh mục dùng chung (7 bảng, gồm hamlets đa cấp và trường học)
+--   C. Cư dân - Hộ gia đình - Cư trú - Biến động (7 bảng, gồm welfare_types, resident_welfares)
 -- Script idempotent (IF NOT EXISTS / ON CONFLICT DO NOTHING), an toàn khi chạy lại.
 -- =============================================================================
 
@@ -237,32 +237,75 @@ CREATE INDEX IF NOT EXISTS idx_schools_hamlet_id ON schools (hamlet_id) WHERE de
 CREATE INDEX IF NOT EXISTS idx_schools_level ON schools (school_level) WHERE deleted_at IS NULL;
 
 -- -----------------------------------------------------------------------------
--- C. DÂN CƯ - HỘ GIA ĐÌNH - CƯ TRÚ
+-- C. CƯ DÂN - HỘ GIA ĐÌNH - CƯ TRÚ - BIẾN ĐỘNG
 -- -----------------------------------------------------------------------------
 
+-- Danh mục diện an sinh xã hội (người có công, khuyết tật, người cao tuổi, bảo trợ xã hội...)
+CREATE TABLE IF NOT EXISTS welfare_types (
+    id         uuid         PRIMARY KEY,
+    code       varchar(50)  NOT NULL UNIQUE,
+    name       varchar(150) NOT NULL,
+    has_level  boolean      NOT NULL DEFAULT false, -- true: cần ghi mức độ (vd: khuyết tật nặng / đặc biệt nặng)
+    sort_order int          NOT NULL DEFAULT 0,
+    is_active  boolean      NOT NULL DEFAULT true
+);
+
 CREATE TABLE IF NOT EXISTS residents (
-    id            uuid         PRIMARY KEY,
-    hamlet_id     uuid         REFERENCES hamlets (id),
-    personal_id   varchar(12),
-    full_name     varchar(200) NOT NULL,
-    date_of_birth date         NOT NULL,
-    gender        varchar(10)  NOT NULL CHECK (gender IN ('male', 'female')),
-    ethnicity_id  uuid         REFERENCES ethnicities (id),
-    religion_id   uuid         REFERENCES religions (id),
-    hometown      varchar(300),
-    phone         varchar(20),
-    occupation         varchar(150),
-    status             varchar(20)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'deceased', 'moved_out')),
-    father_resident_id uuid         REFERENCES residents (id),
-    mother_resident_id uuid         REFERENCES residents (id),
-    date_of_death      date,
-    note               text,
-    created_at    timestamptz  NOT NULL DEFAULT now(),
-    updated_at    timestamptz  NOT NULL DEFAULT now(),
-    created_by    uuid,
-    updated_by    uuid,
-    deleted_at    timestamptz,
-    CONSTRAINT chk_residents_personal_id CHECK (personal_id IS NULL OR personal_id ~ '^[0-9]{12}$')
+    id                      uuid         PRIMARY KEY,
+    hamlet_id               uuid         REFERENCES hamlets (id),
+
+    -- Thông tin cơ bản
+    full_name               varchar(200) NOT NULL,
+    other_name              varchar(200),
+    date_of_birth           date         NOT NULL,
+    gender                  varchar(10)  NOT NULL CHECK (gender IN ('male', 'female')),
+    ethnicity_id            uuid         REFERENCES ethnicities (id),
+    religion_id             uuid         REFERENCES religions (id),
+    nationality             varchar(100) NOT NULL DEFAULT 'Việt Nam',
+    birth_place             varchar(300),
+    hometown                varchar(300),
+    father_resident_id      uuid         REFERENCES residents (id),
+    mother_resident_id      uuid         REFERENCES residents (id),
+
+    -- Giấy tờ & liên hệ
+    personal_id             varchar(12),
+    id_issued_date          date,
+    id_issued_place         varchar(200),
+    phone                   varchar(20),
+    email                   varchar(200),
+    occupation              varchar(150),
+    workplace               varchar(300),
+
+    -- Học vấn
+    education_level         varchar(30)  CHECK (education_level IN ('none', 'primary', 'lower_secondary', 'upper_secondary', 'vocational', 'college', 'university', 'postgraduate')),
+    qualification           varchar(150),
+    school_id               uuid         REFERENCES schools (id),
+    class_name              varchar(50),
+
+    -- Nghĩa vụ & hôn nhân
+    marital_status          varchar(20)  NOT NULL DEFAULT 'single' CHECK (marital_status IN ('single', 'married', 'divorced', 'widowed')),
+    military_status         varchar(20)  CHECK (military_status IN ('not_applicable', 'registered', 'serving', 'completed', 'exempted', 'deferred')),
+    is_party_member         boolean      NOT NULL DEFAULT false,
+    party_joined_date       date,
+    is_youth_union_member   boolean      NOT NULL DEFAULT false,
+    youth_union_joined_date date,
+
+    -- Bảo hiểm y tế
+    health_insurance_no     varchar(20),
+    health_insurance_expiry date,
+
+    -- Trạng thái
+    status                  varchar(20)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'deceased', 'moved_out')),
+    date_of_death           date,
+    note                    text,
+
+    created_at              timestamptz  NOT NULL DEFAULT now(),
+    updated_at              timestamptz  NOT NULL DEFAULT now(),
+    created_by              uuid,
+    updated_by              uuid,
+    deleted_at              timestamptz,
+    CONSTRAINT chk_residents_personal_id CHECK (personal_id IS NULL OR personal_id ~ '^[0-9]{12}$'),
+    CONSTRAINT chk_residents_not_own_parent CHECK (father_resident_id IS DISTINCT FROM id AND mother_resident_id IS DISTINCT FROM id)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_residents_personal_id_active
@@ -272,6 +315,28 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_residents_personal_id_active
 CREATE INDEX IF NOT EXISTS idx_residents_full_name ON residents (full_name);
 CREATE INDEX IF NOT EXISTS idx_residents_status_active ON residents (status) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_residents_hamlet_id ON residents (hamlet_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_residents_date_of_birth ON residents (date_of_birth) WHERE deleted_at IS NULL;
+
+-- Diện an sinh của từng nhân khẩu (1 người có thể thuộc nhiều diện)
+CREATE TABLE IF NOT EXISTS resident_welfares (
+    id              uuid         PRIMARY KEY,
+    resident_id     uuid         NOT NULL REFERENCES residents (id),
+    welfare_type_id uuid         NOT NULL REFERENCES welfare_types (id),
+    level           varchar(100),
+    decision_no     varchar(100),
+    start_date      date         NOT NULL,
+    end_date        date,
+    note            text,
+    created_at      timestamptz  NOT NULL DEFAULT now(),
+    updated_at      timestamptz  NOT NULL DEFAULT now(),
+    created_by      uuid,
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    CONSTRAINT chk_resident_welfares_dates CHECK (end_date IS NULL OR end_date >= start_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_resident_welfares_resident ON resident_welfares (resident_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_resident_welfares_type ON resident_welfares (welfare_type_id) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS households (
     id               uuid         PRIMARY KEY,
@@ -279,6 +344,8 @@ CREATE TABLE IF NOT EXISTS households (
     hamlet_id        uuid         NOT NULL REFERENCES hamlets (id),
     address_detail   varchar(300) NOT NULL,
     head_resident_id uuid         REFERENCES residents (id),
+    poverty_status   varchar(20)  NOT NULL DEFAULT 'none' CHECK (poverty_status IN ('none', 'near_poor', 'poor')),
+    poverty_year     smallint     CHECK (poverty_year IS NULL OR poverty_year BETWEEN 2000 AND 2100),
     status           varchar(20)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'dissolved')),
     note             text,
     created_at       timestamptz  NOT NULL DEFAULT now(),
@@ -339,12 +406,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_residences_resident_permanent_active
     ON residences (resident_id)
     WHERE residence_type = 'permanent' AND status = 'active' AND deleted_at IS NULL;
 
+-- Biến động dân cư: chuyển đến, chuyển đi, tách hộ, nhập hộ.
+-- (Khai sinh / khai tử thuộc phân hệ Tư pháp - Hộ tịch.)
 CREATE TABLE IF NOT EXISTS population_changes (
     id             uuid         PRIMARY KEY,
     resident_id    uuid         NOT NULL REFERENCES residents (id),
     household_id   uuid         REFERENCES households (id),
-    change_type    varchar(30)  NOT NULL CHECK (change_type IN ('birth', 'death', 'move_in', 'move_out', 'split_household', 'merge_household')),
+    change_type    varchar(30)  NOT NULL CHECK (change_type IN ('move_in', 'move_out', 'split_household', 'merge_household')),
     effective_date date         NOT NULL,
+    place          varchar(300), -- nơi chuyển đến / chuyển đi
     reference_no   varchar(100),
     note           text,
     created_at     timestamptz  NOT NULL DEFAULT now(),
@@ -421,10 +491,15 @@ INSERT INTO permissions (id, code, resource, action, description) VALUES
     ('019b0000-0001-7000-8000-000000000033', 'households:update',          'households',         'update',         'Cập nhật hộ và quản lý thành viên vào/rời hộ'),
     ('019b0000-0001-7000-8000-000000000034', 'households:delete',          'households',         'delete',         'Xoá hộ gia đình'),
 
-    ('019b0000-0001-7000-8000-000000000051', 'population_changes:read',    'population_changes', 'read',           'Xem hồ sơ khai sinh / khai tử'),
-    ('019b0000-0001-7000-8000-000000000052', 'population_changes:create',  'population_changes', 'create',         'Đăng ký mới khai sinh / khai tử'),
-    ('019b0000-0001-7000-8000-000000000053', 'population_changes:update',  'population_changes', 'update',         'Cập nhật hồ sơ khai sinh / khai tử'),
-    ('019b0000-0001-7000-8000-000000000054', 'population_changes:delete',  'population_changes', 'delete',         'Xoá hồ sơ khai sinh / khai tử'),
+    ('019b0000-0001-7000-8000-000000000051', 'population_changes:read',    'population_changes', 'read',           'Xem biến động dân cư (chuyển đến/đi, tách/nhập hộ)'),
+    ('019b0000-0001-7000-8000-000000000052', 'population_changes:create',  'population_changes', 'create',         'Ghi nhận biến động dân cư'),
+    ('019b0000-0001-7000-8000-000000000053', 'population_changes:update',  'population_changes', 'update',         'Cập nhật biến động dân cư'),
+    ('019b0000-0001-7000-8000-000000000054', 'population_changes:delete',  'population_changes', 'delete',         'Xoá biến động dân cư'),
+
+    ('019b0000-0001-7000-8000-000000000067', 'welfare_types:read',         'welfare_types',      'read',           'Xem danh mục diện an sinh xã hội'),
+    ('019b0000-0001-7000-8000-000000000068', 'welfare_types:create',       'welfare_types',      'create',         'Thêm mới diện an sinh xã hội'),
+    ('019b0000-0001-7000-8000-000000000069', 'welfare_types:update',       'welfare_types',      'update',         'Cập nhật diện an sinh xã hội'),
+    ('019b0000-0001-7000-8000-000000000070', 'welfare_types:delete',       'welfare_types',      'delete',         'Xoá diện an sinh xã hội'),
 
     ('019b0000-0001-7000-8000-000000000014', 'residences:read',            'residences',         'read',           'Xem đăng ký thường trú / tạm trú / tạm vắng'),
     ('019b0000-0001-7000-8000-000000000035', 'residences:create',          'residences',         'create',         'Đăng ký mới thường trú / tạm trú / tạm vắng'),
@@ -442,13 +517,14 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'users:read', 'roles:read', 'audit_logs:read',
     'areas:read', 'ethnicities:read', 'religions:read',
     'schools:read', 'school_levels:read', 'school_types:read',
+    'welfare_types:read',
     'residents:read', 'households:read', 'population_changes:read', 'residences:read'
 ) WHERE r.code = 'leader'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
-    'areas:read', 'ethnicities:read', 'religions:read',
+    'areas:read', 'ethnicities:read', 'religions:read', 'welfare_types:read',
     'schools:read', 'schools:create', 'schools:update', 'schools:delete',
     'school_levels:read', 'school_levels:create', 'school_levels:update', 'school_levels:delete',
     'school_types:read', 'school_types:create', 'school_types:update', 'school_types:delete',
@@ -493,6 +569,17 @@ INSERT INTO religions (id, code, name) VALUES
     ('019b0000-0004-7000-8000-000000000005', 'caodaism',     'Cao Đài'),
     ('019b0000-0004-7000-8000-000000000006', 'hoahao',       'Phật giáo Hoà Hảo'),
     ('019b0000-0004-7000-8000-000000000007', 'islam',        'Hồi giáo')
+ON CONFLICT (code) DO NOTHING;
+
+-- Basic catalogs: social welfare categories (diện an sinh xã hội)
+INSERT INTO welfare_types (id, code, name, has_level, sort_order) VALUES
+    ('019b0000-000c-7000-8000-000000000001', 'meritorious',        'Người có công với cách mạng',     false, 1),
+    ('019b0000-000c-7000-8000-000000000002', 'martyr_relative',    'Thân nhân liệt sĩ',               false, 2),
+    ('019b0000-000c-7000-8000-000000000003', 'disability',         'Người khuyết tật',                true,  3),
+    ('019b0000-000c-7000-8000-000000000004', 'elderly',            'Người cao tuổi hưởng trợ cấp',    false, 4),
+    ('019b0000-000c-7000-8000-000000000005', 'orphan',             'Trẻ em mồ côi, không nơi nương tựa', false, 5),
+    ('019b0000-000c-7000-8000-000000000006', 'single_parent_poor', 'Người đơn thân nuôi con thuộc hộ nghèo', false, 6),
+    ('019b0000-000c-7000-8000-000000000007', 'social_protection',  'Đối tượng bảo trợ xã hội khác',   false, 7)
 ON CONFLICT (code) DO NOTHING;
 
 -- Basic catalogs: school levels & school types

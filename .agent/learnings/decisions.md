@@ -106,6 +106,21 @@ Mẫu:
   - Middleware `AreaScope` dùng `WITH RECURSIVE` giải mã toàn bộ đơn vị được gán + đơn vị con cấp dưới; `admin` có `FullAccess`. Phạm vi chỉ áp dụng cho phân hệ **Dân cư** (Nhân khẩu, Hộ, Cư trú, Biến động, Đơn vị địa bàn) và **Dashboard thống kê**; không giới hạn phân hệ Tổ chức/Người dùng/Vai trò.
 - Trạng thái: Đã chốt (người dùng chọn).
 
+## D-021: Mô hình dữ liệu nhân khẩu mở rộng & tách Biến động khỏi Hộ tịch  (2026-12-09)
+- Bối cảnh: Mục tiêu đầu tiên của hệ thống là quản lý nhân khẩu và các thông tin liên quan. Người dùng chọn đủ 4 nhóm: giấy tờ & liên hệ, học vấn, an sinh xã hội, nghĩa vụ & hôn nhân.
+- Quyết định:
+  - Thông tin 1–1 với nhân khẩu được lưu thành cột trên `residents`; các giá trị liệt kê có CHECK ràng buộc.
+  - Diện chính sách là quan hệ 1–n theo thời gian: tách thành `resident_welfares`, tham chiếu danh mục `welfare_types` (`has_level` cho biết diện đó có cần ghi mức độ hay không).
+  - Hộ nghèo/cận nghèo được ghi trên `households`, kèm năm rà soát.
+  - Khai sinh/khai tử không còn là biến động dân cư mà chuyển sang phân hệ Tư pháp – Hộ tịch. `population_changes` chỉ còn 4 loại: chuyển đến, chuyển đi, tách hộ, nhập hộ. Ghi nhận chuyển đi/chuyển đến tự cập nhật trạng thái nhân khẩu, cư trú và hộ trong cùng một transaction.
+  - Dashboard tạm thời đếm khai sinh/khai tử từ `residents`; khi có Bước 2 sẽ đếm từ `civil_registrations`.
+- Trạng thái: Đã chốt (người dùng chọn).
+
+## D-022: Thông báo lỗi nghiệp vụ cụ thể qua `domain.RuleError`  (2026-12-09)
+- Bối cảnh: Trước đây lỗi chỉ trả mã chung chung (`VALIDATION_ERROR` hoặc `CONFLICT`) kèm thông báo mặc định, người dùng không biết sai ở đâu.
+- Quyết định: Service dùng `domain.Invalid(msg)` hoặc `domain.Conflict(msg)` (có Unwrap về sentinel). `apperror.Map` giữ mã HTTP theo sentinel và dùng `Message` tiếng Việt làm thông báo. Repo dùng `withConflictMessage` cho lỗi unique (ví dụ: trùng CCCD, trùng mã hộ).
+- Trạng thái: Đã áp dụng.
+
 ---
 
 ## Câu hỏi mở (cần người dùng chốt)

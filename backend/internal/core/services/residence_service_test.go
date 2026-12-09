@@ -12,18 +12,14 @@ import (
 )
 
 type fakeResidenceRepo struct {
-	items   map[uuid.UUID]domain.Residence
-	changes map[uuid.UUID]domain.PopulationChange
+	items map[uuid.UUID]domain.Residence
 }
 
 func newFakeResidenceRepo() *fakeResidenceRepo {
-	return &fakeResidenceRepo{
-		items:   make(map[uuid.UUID]domain.Residence),
-		changes: make(map[uuid.UUID]domain.PopulationChange),
-	}
+	return &fakeResidenceRepo{items: map[uuid.UUID]domain.Residence{}}
 }
 
-func (r *fakeResidenceRepo) List(_ context.Context, _ domain.ResidenceFilter) ([]domain.Residence, int64, error) {
+func (r *fakeResidenceRepo) List(context.Context, domain.ResidenceFilter) ([]domain.Residence, int64, error) {
 	return nil, 0, nil
 }
 func (r *fakeResidenceRepo) FindByID(_ context.Context, id uuid.UUID) (domain.Residence, error) {
@@ -45,84 +41,69 @@ func (r *fakeResidenceRepo) SoftDelete(_ context.Context, id uuid.UUID, _ uuid.U
 	delete(r.items, id)
 	return nil
 }
-func (r *fakeResidenceRepo) ListPopulationChanges(_ context.Context, _ domain.PopulationChangeFilter) ([]domain.PopulationChange, int64, error) {
-	return nil, 0, nil
-}
-func (r *fakeResidenceRepo) CreatePopulationChange(_ context.Context, ch domain.PopulationChange, _ uuid.UUID) error {
-	r.changes[ch.ID] = ch
-	return nil
-}
-func (r *fakeResidenceRepo) UpdatePopulationChange(_ context.Context, ch domain.PopulationChange) error {
-	r.changes[ch.ID] = ch
-	return nil
-}
-func (r *fakeResidenceRepo) DeletePopulationChange(_ context.Context, id uuid.UUID) error {
-	delete(r.changes, id)
-	return nil
-}
-func (r *fakeResidenceRepo) FindPopulationChangeByID(_ context.Context, id uuid.UUID) (domain.PopulationChange, error) {
-	v, ok := r.changes[id]
-	if !ok {
-		return domain.PopulationChange{}, domain.ErrNotFound
+
+func TestResidenceService_CreateRules(t *testing.T) {
+	start := date(2026, 1, 1)
+	base := func(typ string, end *time.Time) domain.ResidenceInput {
+		return domain.ResidenceInput{
+			ResidentID: uuid.New(), HamletID: uuid.New(), ResidenceType: typ,
+			AddressDetail: "Số 10, Thôn 1", StartDate: start, EndDate: end,
+		}
 	}
-	return v, nil
+	tests := []struct {
+		name    string
+		input   domain.ResidenceInput
+		wantErr error
+	}{
+		{"temporary without end", base(domain.ResidenceTypeTemporary, nil), domain.ErrInvalidInput},
+		{"temporary shorter than 30 days", base(domain.ResidenceTypeTemporary, ptr(start.AddDate(0, 0, 10))), domain.ErrInvalidInput},
+		{"temporary longer than 2 years", base(domain.ResidenceTypeTemporary, ptr(start.AddDate(2, 0, 1))), domain.ErrInvalidInput},
+		{"temporary valid", base(domain.ResidenceTypeTemporary, ptr(start.AddDate(1, 0, 0))), nil},
+		{"absence ending before start", base(domain.ResidenceTypeTemporaryAbsence, ptr(start.AddDate(0, 0, -1))), domain.ErrInvalidInput},
+		{"absence open-ended", base(domain.ResidenceTypeTemporaryAbsence, nil), nil},
+		{"unknown type", base("visit", nil), domain.ErrInvalidInput},
+		{"missing resident", func() domain.ResidenceInput {
+			in := base(domain.ResidenceTypePermanent, nil)
+			in.ResidentID = uuid.Nil
+			return in
+		}(), domain.ErrInvalidInput},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := NewResidenceService(newFakeResidenceRepo(), &fakeAuditRepo{})
+			if _, err := svc.Create(context.Background(), tc.input, uuid.New(), ""); !errors.Is(err, tc.wantErr) {
+				t.Fatalf("expected %v, got %v", tc.wantErr, err)
+			}
+		})
+	}
 }
 
-func TestResidenceService_Validation(t *testing.T) {
+func TestResidenceService_PermanentHasNoEndDate(t *testing.T) {
+	svc := NewResidenceService(newFakeResidenceRepo(), &fakeAuditRepo{})
+	end := date(2027, 1, 1)
+	created, err := svc.Create(context.Background(), domain.ResidenceInput{
+		ResidentID: uuid.New(), HamletID: uuid.New(), ResidenceType: domain.ResidenceTypePermanent,
+		AddressDetail: "Số 1", StartDate: date(2026, 1, 1), EndDate: &end,
+	}, uuid.New(), "")
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if created.EndDate != nil || created.Status != domain.ResidenceStatusActive {
+		t.Fatalf("permanent residence should be active with no end date, got end=%v status=%s", created.EndDate, created.Status)
+	}
+}
+
+func TestResidenceService_UpdateOutsideScope(t *testing.T) {
 	repo := newFakeResidenceRepo()
+	allowed, other := uuid.New(), uuid.New()
+	existing := domain.Residence{ID: uuid.New(), ResidentID: uuid.New(), HamletID: other, ResidenceType: domain.ResidenceTypePermanent}
+	repo.items[existing.ID] = existing
 	svc := NewResidenceService(repo, &fakeAuditRepo{})
-	actor := uuid.New()
-	resID := uuid.New()
-	hamletID := uuid.New()
-	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	endValid := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
-	endBefore := time.Date(2025, 12, 31, 0, 0, 0, 0, time.UTC)
-
-	// Temporary residence requires end_date
-	_, err := svc.Create(context.Background(), domain.CreateResidenceInput{
-		ResidentID:    resID,
-		HamletID:      hamletID,
-		ResidenceType: domain.ResidenceTypeTemporary,
-		AddressDetail: "Số 10, Thôn 1",
-		StartDate:     start,
-	}, actor, "")
-	if !errors.Is(err, domain.ErrInvalidInput) {
-		t.Fatalf("expected ErrInvalidInput when temporary has no end_date, got %v", err)
-	}
-
-	// end_date before start_date -> ErrInvalidInput
-	_, err = svc.Create(context.Background(), domain.CreateResidenceInput{
-		ResidentID:    resID,
-		HamletID:      hamletID,
-		ResidenceType: domain.ResidenceTypeTemporary,
-		AddressDetail: "Số 10, Thôn 1",
-		StartDate:     start,
-		EndDate:       &endBefore,
-	}, actor, "")
-	if !errors.Is(err, domain.ErrInvalidInput) {
-		t.Fatalf("expected ErrInvalidInput when end_date < start_date, got %v", err)
-	}
-
-	// Valid temporary residence
-	created, err := svc.Create(context.Background(), domain.CreateResidenceInput{
-		ResidentID:    resID,
-		HamletID:      hamletID,
-		ResidenceType: domain.ResidenceTypeTemporary,
-		AddressDetail: "Số 10, Thôn 1",
-		StartDate:     start,
-		EndDate:       &endValid,
-	}, actor, "127.0.0.1")
-	if err != nil || created.Status != domain.ResidenceStatusActive {
-		t.Fatalf("expected valid temporary residence, err=%v", err)
-	}
-
-	// Population change validation
-	_, err = svc.CreatePopulationChange(context.Background(), domain.CreatePopulationChangeInput{
-		ResidentID:    resID,
-		ChangeType:    "invalid",
-		EffectiveDate: start,
-	}, actor, "")
-	if !errors.Is(err, domain.ErrInvalidInput) {
-		t.Fatalf("expected ErrInvalidInput for invalid change_type, got %v", err)
+	ctx := domain.WithAreaScope(context.Background(), domain.AreaScope{HamletIDs: []uuid.UUID{allowed}})
+	_, err := svc.Update(ctx, existing.ID, domain.ResidenceInput{
+		HamletID: allowed, ResidenceType: domain.ResidenceTypePermanent, AddressDetail: "Số 2", StartDate: date(2026, 1, 1),
+	}, uuid.New(), "")
+	if !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden, got %v", err)
 	}
 }

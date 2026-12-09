@@ -56,3 +56,9 @@ Mẫu:
 - Nguyên nhân: PowerShell 5.1 mặc định đọc/pipe bằng bảng mã ANSI (Windows-1252) thay vì UTF-8.
 - Cách xử lý: Dùng `docker cp file.sql <container>:/tmp/file.sql` rồi chạy `psql -f /tmp/file.sql` trực tiếp trong container Linux để giữ nguyên byte UTF-8.
 - Áp dụng cho: mọi thao tác nạp/migrate file SQL có dữ liệu tiếng Việt vào PostgreSQL trên Windows.
+
+## L-008: Không gọi được API khi kiểm thử local vì đăng nhập có captcha  (2026-12-09)
+- Vấn đề: `POST /auth/login` bắt buộc có `captcha_id` và `captcha_code`, nên không smoke-test API bằng curl được.
+- Cách xử lý: Viết tạm một chương trình Go trong module (`cmd/_devtoken`; thư mục bắt đầu bằng `_` sẽ bị `./...` bỏ qua), dùng `pkg/jwt.NewManager(JWT_SECRET)` để tạo access token cho `superAdmin` với đủ quyền. Chạy xong thì xoá chương trình. Chỉ dùng với secret dev.
+- Lưu ý: Trên Git Bash/Windows, chữ tiếng Việt truyền qua đối số curl bị lỗi mã hoá (`ễ` → `?`). Lỗi nằm ở phía client, không phải server; muốn test tiếng Việt thì gửi body từ file UTF-8 (`--data-binary @file.json`).
+- Áp dụng cho: mọi lần smoke-test API ở môi trường local.

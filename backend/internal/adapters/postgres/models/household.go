@@ -15,6 +15,8 @@ type HouseholdModel struct {
 	AddressDetail  string         `gorm:"column:address_detail"`
 	HeadResidentID *uuid.UUID     `gorm:"column:head_resident_id"`
 	HeadResident   *ResidentModel `gorm:"foreignKey:HeadResidentID;references:ID"`
+	PovertyStatus  string         `gorm:"column:poverty_status"`
+	PovertyYear    *int           `gorm:"column:poverty_year"`
 	Status         string         `gorm:"column:status"`
 	Note           *string        `gorm:"column:note"`
 	CreatedAt      time.Time      `gorm:"column:created_at"`
@@ -78,6 +80,7 @@ type PopulationChangeModel struct {
 	Household     *HouseholdModel `gorm:"foreignKey:HouseholdID;references:ID"`
 	ChangeType    string          `gorm:"column:change_type"`
 	EffectiveDate time.Time       `gorm:"column:effective_date;type:date"`
+	Place         *string         `gorm:"column:place"`
 	ReferenceNo   *string         `gorm:"column:reference_no"`
 	Note          *string         `gorm:"column:note"`
 	CreatedAt     time.Time       `gorm:"column:created_at"`

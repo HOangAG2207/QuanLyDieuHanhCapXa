@@ -10,6 +10,15 @@ import (
 
 // Map converts a domain error into (HTTP status, error code, Vietnamese message).
 func Map(err error) (status int, code string, message string) {
+	status, code, message = mapSentinel(err)
+	var rule *domain.RuleError
+	if errors.As(err, &rule) && status != http.StatusInternalServerError {
+		message = rule.Message
+	}
+	return status, code, message
+}
+
+func mapSentinel(err error) (status int, code string, message string) {
 	switch {
 	case errors.Is(err, domain.ErrInvalidCredentials):
 		return http.StatusUnauthorized, "INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu không đúng"

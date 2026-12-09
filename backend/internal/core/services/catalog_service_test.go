@@ -80,6 +80,15 @@ func (r *fakeCatalogRepo) DeleteReligion(_ context.Context, _ uuid.UUID) error  
 func (r *fakeCatalogRepo) ListRelationshipTypes(_ context.Context) ([]domain.CatalogItem, error) {
 	return nil, nil
 }
+func (r *fakeCatalogRepo) ListWelfareTypes(_ context.Context, _ bool) ([]domain.WelfareType, error) {
+	return nil, nil
+}
+func (r *fakeCatalogRepo) FindWelfareTypeByID(_ context.Context, _ uuid.UUID) (domain.WelfareType, error) {
+	return domain.WelfareType{}, domain.ErrNotFound
+}
+func (r *fakeCatalogRepo) CreateWelfareType(_ context.Context, _ domain.WelfareType) error { return nil }
+func (r *fakeCatalogRepo) UpdateWelfareType(_ context.Context, _ domain.WelfareType) error { return nil }
+func (r *fakeCatalogRepo) DeleteWelfareType(_ context.Context, _ uuid.UUID) error        { return nil }
 func (r *fakeCatalogRepo) ListSchools(_ context.Context, _ domain.SchoolFilter) ([]domain.School, int64, error) {
 	return nil, 0, nil
 }

@@ -16,17 +16,18 @@ type Handlers struct {
 	Tokens        ports.TokenManager
 	ScopeResolver ports.AreaScopeResolver
 	Health        *handlers.HealthHandler
-	Auth        *handlers.AuthHandler
-	Departments *handlers.DepartmentHandler
-	Users       *handlers.UserHandler
-	Roles       *handlers.RoleHandler
-	Catalogs    *handlers.CatalogHandler
-	Residents   *handlers.ResidentHandler
-	Households  *handlers.HouseholdHandler
-	Residences  *handlers.ResidenceHandler
-	Dashboard   *handlers.DashboardHandler
-	Settings    *handlers.SettingsHandler
-	Events      *handlers.EventHandler
+	Auth          *handlers.AuthHandler
+	Departments   *handlers.DepartmentHandler
+	Users         *handlers.UserHandler
+	Roles         *handlers.RoleHandler
+	Catalogs      *handlers.CatalogHandler
+	Residents     *handlers.ResidentHandler
+	Households    *handlers.HouseholdHandler
+	Residences    *handlers.ResidenceHandler
+	Changes       *handlers.PopulationChangeHandler
+	Dashboard     *handlers.DashboardHandler
+	Settings      *handlers.SettingsHandler
+	Events        *handlers.EventHandler
 }
 
 // NewRouter builds the Gin engine and registers routes.
@@ -119,6 +120,11 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			catalogs.DELETE("/school-types/:id", middleware.RequirePermission("school_types:delete"), h.Catalogs.DeleteSchoolType)
 
 			catalogs.GET("/relationship-types", middleware.RequireAnyPermission("households:read", "residents:read", "areas:read"), h.Catalogs.ListRelationshipTypes)
+
+			catalogs.GET("/welfare-types", middleware.RequireAnyPermission("welfare_types:read", "residents:read"), h.Catalogs.ListWelfareTypes)
+			catalogs.POST("/welfare-types", middleware.RequirePermission("welfare_types:create"), h.Catalogs.CreateWelfareType)
+			catalogs.PUT("/welfare-types/:id", middleware.RequirePermission("welfare_types:update"), h.Catalogs.UpdateWelfareType)
+			catalogs.DELETE("/welfare-types/:id", middleware.RequirePermission("welfare_types:delete"), h.Catalogs.DeleteWelfareType)
 		}
 
 		residents := protected.Group("/residents")
@@ -128,6 +134,9 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 			residents.POST("", middleware.RequirePermission("residents:create"), h.Residents.Create)
 			residents.PUT("/:id", middleware.RequirePermission("residents:update"), h.Residents.Update)
 			residents.DELETE("/:id", middleware.RequirePermission("residents:delete"), h.Residents.Delete)
+			residents.POST("/:id/welfares", middleware.RequirePermission("residents:update"), h.Residents.AddWelfare)
+			residents.PUT("/:id/welfares/:welfare_id", middleware.RequirePermission("residents:update"), h.Residents.UpdateWelfare)
+			residents.DELETE("/:id/welfares/:welfare_id", middleware.RequirePermission("residents:update"), h.Residents.RemoveWelfare)
 		}
 
 		households := protected.Group("/households")
@@ -151,10 +160,10 @@ func NewRouter(logger *slog.Logger, h Handlers) *gin.Engine {
 
 		changes := protected.Group("/population-changes")
 		{
-			changes.GET("", middleware.RequirePermission("population_changes:read"), h.Residences.ListPopulationChanges)
-			changes.POST("", middleware.RequirePermission("population_changes:create"), h.Residences.CreatePopulationChange)
-			changes.PUT("/:id", middleware.RequirePermission("population_changes:update"), h.Residences.UpdatePopulationChange)
-			changes.DELETE("/:id", middleware.RequirePermission("population_changes:delete"), h.Residences.DeletePopulationChange)
+			changes.GET("", middleware.RequirePermission("population_changes:read"), h.Changes.List)
+			changes.POST("", middleware.RequirePermission("population_changes:create"), h.Changes.Create)
+			changes.PUT("/:id", middleware.RequirePermission("population_changes:update"), h.Changes.Update)
+			changes.DELETE("/:id", middleware.RequirePermission("population_changes:delete"), h.Changes.Delete)
 		}
 
 		protected.GET("/dashboard/stats", h.Dashboard.Stats)

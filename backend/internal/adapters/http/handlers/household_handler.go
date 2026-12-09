@@ -1,17 +1,14 @@
 package handlers
 
 import (
-	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/http/dto"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/adapters/http/middleware"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/domain"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/ports"
-	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/apperror"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/pagination"
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/response"
 )
@@ -29,191 +26,151 @@ func NewHouseholdHandler(svc ports.HouseholdService, hub *EventHub) *HouseholdHa
 
 func (h *HouseholdHandler) List(c *gin.Context) {
 	pg := pagination.Parse(c.Query("page"), c.Query("page_size"))
-	var hamletID *uuid.UUID
-	if raw := c.Query("hamlet_id"); raw != "" {
-		parsed, err := uuid.Parse(raw)
-		if err != nil {
-			response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "hamlet_id không hợp lệ")
-			return
-		}
-		hamletID = &parsed
-	}
-
-	items, total, err := h.svc.List(c.Request.Context(), domain.HouseholdFilter{
-		Search:   c.Query("search"),
-		HamletID: hamletID,
-		Status:   c.Query("status"),
-		Page:     pg.Page,
-		PageSize: pg.PageSize,
-	})
+	hamletID, err := queryUUID(c, "hamlet_id")
 	if err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
+		writeError(c, err)
 		return
 	}
-
+	items, total, err := h.svc.List(c.Request.Context(), domain.HouseholdFilter{
+		Search:        c.Query("search"),
+		HamletID:      hamletID,
+		Status:        c.Query("status"),
+		PovertyStatus: c.Query("poverty_status"),
+		Page:          pg.Page,
+		PageSize:      pg.PageSize,
+	})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
 	out := make([]dto.HouseholdResponse, 0, len(items))
 	for _, item := range items {
 		out = append(out, dto.ToHouseholdResponse(item))
 	}
-	response.Paginated(c, out, response.Meta{
-		Page:     pg.Page,
-		PageSize: pg.PageSize,
-		Total:    total,
-	})
+	response.Paginated(c, out, response.Meta{Page: pg.Page, PageSize: pg.PageSize, Total: total})
 }
 
 func (h *HouseholdHandler) GetByID(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã hộ gia đình không hợp lệ")
+	id, ok := pathUUID(c, "id", "Mã hộ")
+	if !ok {
 		return
 	}
-
-	item, err := h.svc.GetByID(c.Request.Context(), id)
+	hh, err := h.svc.GetByID(c.Request.Context(), id)
 	if err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
+		writeError(c, err)
 		return
 	}
-	response.OK(c, dto.ToHouseholdResponse(item))
+	response.OK(c, dto.ToHouseholdResponse(hh))
 }
 
 func (h *HouseholdHandler) Create(c *gin.Context) {
 	var req dto.HouseholdRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu hộ gia đình không hợp lệ")
+		badRequest(c, "Dữ liệu hộ gia đình không hợp lệ")
 		return
 	}
-
 	claims, _ := middleware.GetAuthClaims(c)
-	created, err := h.svc.Create(c.Request.Context(), domain.CreateHouseholdInput{
-		HouseholdCode:  req.HouseholdCode,
-		HamletID:       req.HamletID,
-		AddressDetail:  req.AddressDetail,
-		HeadResidentID: req.HeadResidentID,
-		Status:         req.Status,
-		Note:           req.Note,
-	}, claims.UserID, c.ClientIP())
+	created, err := h.svc.Create(c.Request.Context(), req.ToInput(), claims.UserID, c.ClientIP())
 	if err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
+		writeError(c, err)
 		return
 	}
-	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
+	h.broadcast()
 	response.Created(c, dto.ToHouseholdResponse(created))
 }
 
 func (h *HouseholdHandler) Update(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã hộ gia đình không hợp lệ")
+	id, ok := pathUUID(c, "id", "Mã hộ")
+	if !ok {
 		return
 	}
-
 	var req dto.HouseholdRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu hộ gia đình không hợp lệ")
+		badRequest(c, "Dữ liệu hộ gia đình không hợp lệ")
 		return
 	}
-
 	claims, _ := middleware.GetAuthClaims(c)
-	updated, err := h.svc.Update(c.Request.Context(), id, domain.UpdateHouseholdInput{
-		HouseholdCode:  req.HouseholdCode,
-		HamletID:       req.HamletID,
-		AddressDetail:  req.AddressDetail,
-		HeadResidentID: req.HeadResidentID,
-		Status:         req.Status,
-		Note:           req.Note,
-	}, claims.UserID, c.ClientIP())
+	updated, err := h.svc.Update(c.Request.Context(), id, req.ToInput(), claims.UserID, c.ClientIP())
 	if err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
+		writeError(c, err)
 		return
 	}
-	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
+	h.broadcast()
 	response.OK(c, dto.ToHouseholdResponse(updated))
 }
 
 func (h *HouseholdHandler) Delete(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã hộ gia đình không hợp lệ")
+	id, ok := pathUUID(c, "id", "Mã hộ")
+	if !ok {
 		return
 	}
-
 	claims, _ := middleware.GetAuthClaims(c)
 	if err := h.svc.Delete(c.Request.Context(), id, claims.UserID, c.ClientIP()); err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
+		writeError(c, err)
 		return
 	}
-	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
+	h.broadcast()
 	response.OK(c, gin.H{"message": "Xoá hộ gia đình thành công"})
 }
 
 func (h *HouseholdHandler) AddMember(c *gin.Context) {
-	householdID, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã hộ gia đình không hợp lệ")
+	id, ok := pathUUID(c, "id", "Mã hộ")
+	if !ok {
 		return
 	}
-
 	var req dto.AddHouseholdMemberRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Dữ liệu thành viên hộ không hợp lệ")
+		badRequest(c, "Dữ liệu thành viên không hợp lệ")
 		return
 	}
-	joinedAt, err := time.Parse("2006-01-02", req.JoinedAt)
+	joinedAt, err := dto.ParseDate(req.JoinedAt)
 	if err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Ngày vào hộ phải theo định dạng YYYY-MM-DD")
+		writeError(c, err)
 		return
 	}
-
 	claims, _ := middleware.GetAuthClaims(c)
-	updated, err := h.svc.AddMember(c.Request.Context(), householdID, domain.AddHouseholdMemberInput{
+	hh, err := h.svc.AddMember(c.Request.Context(), id, domain.AddHouseholdMemberInput{
 		ResidentID:     req.ResidentID,
 		RelationshipID: req.RelationshipID,
 		JoinedAt:       joinedAt,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
+		writeError(c, err)
 		return
 	}
-	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
-	response.Created(c, dto.ToHouseholdResponse(updated))
+	h.broadcast()
+	response.OK(c, dto.ToHouseholdResponse(hh))
 }
 
+// RemoveMember ends a membership. Optional query left_at=YYYY-MM-DD (defaults to today).
 func (h *HouseholdHandler) RemoveMember(c *gin.Context) {
-	householdID, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã hộ gia đình không hợp lệ")
+	id, ok := pathUUID(c, "id", "Mã hộ")
+	if !ok {
 		return
 	}
-	memberID, err := uuid.Parse(c.Param("member_id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Mã thành viên không hợp lệ")
+	memberID, ok := pathUUID(c, "member_id", "Mã thành viên")
+	if !ok {
 		return
 	}
-
-	leftAt := time.Now().UTC()
-	if raw := c.Query("left_at"); raw != "" {
-		parsed, err := time.Parse("2006-01-02", raw)
-		if err != nil {
-			response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "left_at phải theo định dạng YYYY-MM-DD")
-			return
-		}
-		leftAt = parsed
+	leftAt, err := queryDate(c, "left_at")
+	if err != nil {
+		writeError(c, err)
+		return
 	}
-
+	var at time.Time
+	if leftAt != nil {
+		at = *leftAt
+	}
 	claims, _ := middleware.GetAuthClaims(c)
-	updated, err := h.svc.RemoveMember(c.Request.Context(), householdID, memberID, leftAt, claims.UserID, c.ClientIP())
+	hh, err := h.svc.RemoveMember(c.Request.Context(), id, memberID, at, claims.UserID, c.ClientIP())
 	if err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
+		writeError(c, err)
 		return
 	}
+	h.broadcast()
+	response.OK(c, dto.ToHouseholdResponse(hh))
+}
+
+func (h *HouseholdHandler) broadcast() {
 	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
-	response.OK(c, dto.ToHouseholdResponse(updated))
 }

@@ -22,6 +22,7 @@ func dateUTC(y, m, d int) time.Time {
 
 func resetDemoResidentTables(ctx context.Context, logger *slog.Logger, db *gorm.DB) error {
 	tables := []string{
+		"resident_welfares",
 		"population_changes",
 		"residences",
 		"household_members",
@@ -265,7 +266,12 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		relTypes[rt.Code] = rt.ID
 	}
 
-	// 5. Synthetic Residents (32 realistic citizens in An Giang, 089... CCCD prefix, age 0–85)
+	schoolIDs, err := loadSchoolIDs(ctx, db)
+	if err != nil {
+		return err
+	}
+
+	// 5. Synthetic Residents (32 citizens, age 0–85; extended profile fields come from demoProfiles)
 	type resDef struct {
 		key        string
 		hamletCode string
@@ -282,7 +288,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		note       *string
 	}
 	resDefs := []resDef{
-		// --- Age 0–5 (5 children, all have birth records / Khai sinh) ---
+		// --- Age 0–5 (5 children) ---
 		{"r01", "LX-DA1", nil, "Nguyễn Gia Huy", today.AddDate(-1, -2, 0), "male", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Trẻ nhỏ", "active", strPtr("Đăng ký khai sinh tại UBND Phường Long Xuyên")},
 		{"r02", "LX-DT5", nil, "Lê Bảo Ngọc", today.AddDate(0, -10, 0), "female", "kinh", "hoahao", "Phường Long Xuyên, An Giang", nil, "Trẻ nhỏ", "active", strPtr("Trẻ sơ sinh mới khai sinh")},
 		{"r03", "LX-BK1", strPtr("089223000103"), "Châu Minh Khang", today.AddDate(-3, -4, 0), "male", "khmer", "buddhism", "Xã Tri Tôn, An Giang", nil, "Trẻ mầm non", "active", nil},
@@ -312,7 +318,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		{"r23", "RG-VTV", strPtr("089097000313"), "Huỳnh Minh Tú", dateUTC(1997, 9, 25), "male", "hoa", "buddhism", "Phường Rạch Giá, An Giang", strPtr("0918002013"), "Thiết kế đồ hoạ", "active", nil},
 		{"r24", "CM-MH", strPtr("089090000314"), "Trần Quốc Tuấn", dateUTC(1990, 4, 11), "male", "kinh", "none", "Xã Chợ Mới, An Giang", strPtr("0918002014"), "Bác sĩ Trạm Y tế xã", "active", nil},
 
-		// --- Age 60–85 (8 seniors: 4 active + 4 deceased / Khai tử) ---
+		// --- Age 60–85 (8 seniors: 4 active + 4 deceased) ---
 		{"r25", "LX-DA1", strPtr("089058000401"), "Nguyễn Văn Hùng", dateUTC(1958, 5, 10), "male", "kinh", "hoahao", "Phường Long Xuyên, An Giang", strPtr("0918002201"), "Hưu trí", "active", nil},
 		{"r26", "RG-NTT", strPtr("089161000402"), "Lê Thị Lan", dateUTC(1961, 11, 20), "female", "kinh", "buddhism", "Phường Rạch Giá, An Giang", strPtr("0918002202"), "Hưu trí", "active", nil},
 		{"r27", "LX-BK1", strPtr("089055000403"), "Phan Văn Bảy", dateUTC(1955, 7, 8), "male", "kinh", "hoahao", "Phường Châu Đốc, An Giang", strPtr("0918002203"), "Cựu chiến binh", "active", nil},
@@ -342,6 +348,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 				Status: rd.status, Note: rd.note,
 				CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
 			}
+			applyDemoProfile(&m, rd.key, today, schoolIDs)
 			if err := db.WithContext(ctx).Create(&m).Error; err != nil {
 				return fmt.Errorf("seed resident %s: %w", rd.fullName, err)
 			}
@@ -364,7 +371,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		{"HO-AG007", "LX-BK1", "Số 72, Đường Lê Minh Ngươn, Khóm Bình Khánh 1, Phường Long Xuyên", "r22", "active"},
 		{"HO-AG008", "LX-MT", "Số 08, Quốc lộ 91, Khóm Mỹ Thạnh, Phường Long Xuyên", "r18", "active"},
 		{"HO-AG009", "LX-MT", "Số 114, Đường Trần Hưng Đạo, Khóm Mỹ Thạnh, Phường Long Xuyên", "r28", "active"},
-		{"HO-AG010", "CM-LH", "Số 90, Đường Ven Sông Tiền, Ấp Long Hoà, Xã Chợ Mới", "r21", "dissolved"},
+		{"HO-AG010", "CM-LH", "Số 90, Đường Ven Sông Tiền, Ấp Long Hoà, Xã Chợ Mới", "", "dissolved"},
 	}
 	hhIDs := make(map[string]uuid.UUID, len(hhDefs))
 	for _, hd := range hhDefs {
@@ -372,10 +379,22 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		err := db.WithContext(ctx).Where("household_code = ? AND deleted_at IS NULL", hd.code).First(&m).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			id, _ := uuid.NewV7()
-			headID := resIDs[hd.headKey]
+			var headID *uuid.UUID
+			if hd.headKey != "" {
+				id := resIDs[hd.headKey]
+				headID = &id
+			}
+			poverty := demoPoverty[hd.code]
+			var povertyYear *int
+			if poverty == "" {
+				poverty = "none"
+			} else {
+				y := today.Year()
+				povertyYear = &y
+			}
 			m = models.HouseholdModel{
 				ID: id, HouseholdCode: hd.code, HamletID: hamletIDs[hd.hamletCode], AddressDetail: hd.addr,
-				HeadResidentID: &headID, Status: hd.status,
+				HeadResidentID: headID, PovertyStatus: poverty, PovertyYear: povertyYear, Status: hd.status,
 				CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
 			}
 			if err := db.WithContext(ctx).Create(&m).Error; err != nil {
@@ -510,34 +529,20 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		}
 	}
 
-	// 9. Vital Events (9 records: 5 birth, 4 death)
-	var existingChanges int64
-	db.WithContext(ctx).Model(&models.PopulationChangeModel{}).Count(&existingChanges)
-	if existingChanges == 0 {
-		hhPtr := func(code string) *uuid.UUID { id := hhIDs[code]; return &id }
-		changes := []models.PopulationChangeModel{
-			// 5 births (Khai sinh)
-			{ResidentID: resIDs["r01"], HouseholdID: hhPtr("HO-AG001"), ChangeType: "birth", EffectiveDate: today.AddDate(-1, -2, 0), ReferenceNo: strPtr("KS-LX-2025-012"), Note: strPtr("Đăng ký khai sinh tại UBND Phường Long Xuyên")},
-			{ResidentID: resIDs["r02"], HouseholdID: hhPtr("HO-AG004"), ChangeType: "birth", EffectiveDate: today.AddDate(0, -10, 0), ReferenceNo: strPtr("KS-LX-2026-001"), Note: strPtr("Đăng ký khai sinh mới tại Khóm Đông Thịnh 5")},
-			{ResidentID: resIDs["r03"], HouseholdID: hhPtr("HO-AG007"), ChangeType: "birth", EffectiveDate: today.AddDate(-3, -4, 0), ReferenceNo: strPtr("KS-LX-2023-045"), Note: strPtr("Đăng ký khai sinh đúng hạn")},
-			{ResidentID: resIDs["r04"], HouseholdID: hhPtr("HO-AG008"), ChangeType: "birth", EffectiveDate: today.AddDate(-4, -6, 0), ReferenceNo: strPtr("KS-LX-2022-031"), Note: strPtr("Đăng ký khai sinh tại Khóm Mỹ Thạnh")},
-			{ResidentID: resIDs["r05"], HouseholdID: hhPtr("HO-AG002"), ChangeType: "birth", EffectiveDate: today.AddDate(-2, -1, 0), ReferenceNo: strPtr("KS-CM-2024-019"), Note: strPtr("Đăng ký khai sinh tại UBND Xã Chợ Mới")},
+	// 9. Former member r21 moved out of HO-AG010 (household dissolved)
+	if err := db.WithContext(ctx).Model(&models.HouseholdMemberModel{}).
+		Where("household_id = ? AND resident_id = ? AND is_current = true", hhIDs["HO-AG010"], resIDs["r21"]).
+		Updates(map[string]any{"is_current": false, "left_at": today.AddDate(0, -8, 0), "updated_at": now}).Error; err != nil {
+		return fmt.Errorf("close membership of moved-out resident: %w", err)
+	}
 
-			// 4 deaths (Khai tử)
-			{ResidentID: resIDs["r29"], HouseholdID: hhPtr("HO-AG003"), ChangeType: "death", EffectiveDate: today.AddDate(0, -3, 0), ReferenceNo: strPtr("KT-LX-2026-004"), Note: strPtr("Khai tử do tuổi cao tại Khóm Đông An 1")},
-			{ResidentID: resIDs["r30"], HouseholdID: hhPtr("HO-AG005"), ChangeType: "death", EffectiveDate: today.AddDate(0, -2, 0), ReferenceNo: strPtr("KT-RG-2026-007"), Note: strPtr("Khai tử đúng hạn tại Phường Rạch Giá")},
-			{ResidentID: resIDs["r31"], HouseholdID: hhPtr("HO-AG007"), ChangeType: "death", EffectiveDate: today.AddDate(-1, -1, 0), ReferenceNo: strPtr("KT-LX-2025-018"), Note: strPtr("Khai tử tại Khóm Bình Khánh 1")},
-			{ResidentID: resIDs["r32"], HouseholdID: hhPtr("HO-AG009"), ChangeType: "death", EffectiveDate: today.AddDate(0, -1, 0), ReferenceNo: strPtr("KT-LX-2026-011"), Note: strPtr("Khai tử tại Khóm Mỹ Thạnh")},
-		}
-		for i := range changes {
-			id, _ := uuid.NewV7()
-			changes[i].ID = id
-			changes[i].CreatedAt = now
-			changes[i].CreatedBy = &actorID
-			if err := db.WithContext(ctx).Create(&changes[i]).Error; err != nil {
-				return fmt.Errorf("seed population change %d: %w", i, err)
-			}
-		}
+	// 10. Social welfare entitlements and population changes. Birth/death records belong to
+	// the Tư pháp – Hộ tịch module and are seeded there.
+	if err := seedDemoWelfares(ctx, db, resIDs, now, actorID); err != nil {
+		return err
+	}
+	if err := seedDemoChanges(ctx, db, resIDs, hhIDs, today, now, actorID); err != nil {
+		return err
 	}
 
 	logger.Info("An Giang demo seed completed",

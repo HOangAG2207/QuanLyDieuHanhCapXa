@@ -8,19 +8,35 @@ import (
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/internal/core/domain"
 )
 
+// HouseholdRequest is the body of POST/PUT /households.
 type HouseholdRequest struct {
 	HouseholdCode  string     `json:"household_code" binding:"required,min=1,max=50"`
 	HamletID       uuid.UUID  `json:"hamlet_id" binding:"required"`
 	AddressDetail  string     `json:"address_detail" binding:"required,min=2,max=300"`
 	HeadResidentID *uuid.UUID `json:"head_resident_id"`
+	PovertyStatus  string     `json:"poverty_status" binding:"omitempty,oneof=none near_poor poor"`
+	PovertyYear    *int       `json:"poverty_year"`
 	Status         string     `json:"status" binding:"omitempty,oneof=active dissolved"`
 	Note           *string    `json:"note"`
+}
+
+func (r HouseholdRequest) ToInput() domain.HouseholdInput {
+	return domain.HouseholdInput{
+		HouseholdCode:  r.HouseholdCode,
+		HamletID:       r.HamletID,
+		AddressDetail:  r.AddressDetail,
+		HeadResidentID: r.HeadResidentID,
+		PovertyStatus:  r.PovertyStatus,
+		PovertyYear:    r.PovertyYear,
+		Status:         r.Status,
+		Note:           r.Note,
+	}
 }
 
 type AddHouseholdMemberRequest struct {
 	ResidentID     uuid.UUID `json:"resident_id" binding:"required"`
 	RelationshipID uuid.UUID `json:"relationship_id" binding:"required"`
-	JoinedAt       string    `json:"joined_at" binding:"required"` // YYYY-MM-DD
+	JoinedAt       string    `json:"joined_at" binding:"required"`
 }
 
 type HouseholdMemberResponse struct {
@@ -29,6 +45,8 @@ type HouseholdMemberResponse struct {
 	ResidentID       uuid.UUID `json:"resident_id"`
 	ResidentName     string    `json:"resident_name"`
 	PersonalID       *string   `json:"personal_id,omitempty"`
+	DateOfBirth      *string   `json:"date_of_birth,omitempty"`
+	Gender           string    `json:"gender,omitempty"`
 	RelationshipID   uuid.UUID `json:"relationship_id"`
 	RelationshipName string    `json:"relationship_name"`
 	JoinedAt         string    `json:"joined_at"`
@@ -44,6 +62,8 @@ type HouseholdResponse struct {
 	AddressDetail    string                    `json:"address_detail"`
 	HeadResidentID   *uuid.UUID                `json:"head_resident_id,omitempty"`
 	HeadResidentName *string                   `json:"head_resident_name,omitempty"`
+	PovertyStatus    string                    `json:"poverty_status"`
+	PovertyYear      *int                      `json:"poverty_year,omitempty"`
 	Status           string                    `json:"status"`
 	Note             *string                   `json:"note,omitempty"`
 	MemberCount      int64                     `json:"member_count"`
@@ -53,30 +73,7 @@ type HouseholdResponse struct {
 }
 
 func ToHouseholdResponse(h domain.Household) HouseholdResponse {
-	var members []HouseholdMemberResponse
-	if h.Members != nil {
-		members = make([]HouseholdMemberResponse, 0, len(h.Members))
-		for _, m := range h.Members {
-			var leftAt *string
-			if m.LeftAt != nil {
-				s := m.LeftAt.Format("2006-01-02")
-				leftAt = &s
-			}
-			members = append(members, HouseholdMemberResponse{
-				ID:               m.ID,
-				HouseholdID:      m.HouseholdID,
-				ResidentID:       m.ResidentID,
-				ResidentName:     m.ResidentName,
-				PersonalID:       m.PersonalID,
-				RelationshipID:   m.RelationshipID,
-				RelationshipName: m.RelationshipName,
-				JoinedAt:         m.JoinedAt.Format("2006-01-02"),
-				LeftAt:           leftAt,
-				IsCurrent:        m.IsCurrent,
-			})
-		}
-	}
-	return HouseholdResponse{
+	out := HouseholdResponse{
 		ID:               h.ID,
 		HouseholdCode:    h.HouseholdCode,
 		HamletID:         h.HamletID,
@@ -84,17 +81,37 @@ func ToHouseholdResponse(h domain.Household) HouseholdResponse {
 		AddressDetail:    h.AddressDetail,
 		HeadResidentID:   h.HeadResidentID,
 		HeadResidentName: h.HeadResidentName,
+		PovertyStatus:    h.PovertyStatus,
+		PovertyYear:      h.PovertyYear,
 		Status:           h.Status,
 		Note:             h.Note,
 		MemberCount:      h.MemberCount,
-		Members:          members,
 		CreatedAt:        h.CreatedAt,
 		UpdatedAt:        h.UpdatedAt,
 	}
+	for _, m := range h.Members {
+		out.Members = append(out.Members, HouseholdMemberResponse{
+			ID:               m.ID,
+			HouseholdID:      m.HouseholdID,
+			ResidentID:       m.ResidentID,
+			ResidentName:     m.ResidentName,
+			PersonalID:       m.PersonalID,
+			DateOfBirth:      FormatOptionalDate(m.DateOfBirth),
+			Gender:           m.Gender,
+			RelationshipID:   m.RelationshipID,
+			RelationshipName: m.RelationshipName,
+			JoinedAt:         FormatDate(m.JoinedAt),
+			LeftAt:           FormatOptionalDate(m.LeftAt),
+			IsCurrent:        m.IsCurrent,
+		})
+	}
+	return out
 }
 
-type CreateResidenceRequest struct {
-	ResidentID    uuid.UUID  `json:"resident_id" binding:"required"`
+// ResidenceRequest is the body of POST/PUT /residences. resident_id is required on create
+// and ignored on update.
+type ResidenceRequest struct {
+	ResidentID    uuid.UUID  `json:"resident_id"`
 	HouseholdID   *uuid.UUID `json:"household_id"`
 	HamletID      uuid.UUID  `json:"hamlet_id" binding:"required"`
 	ResidenceType string     `json:"residence_type" binding:"required,oneof=permanent temporary temporary_absence"`
@@ -105,15 +122,27 @@ type CreateResidenceRequest struct {
 	Reason        *string    `json:"reason"`
 }
 
-type UpdateResidenceRequest struct {
-	HouseholdID   *uuid.UUID `json:"household_id"`
-	HamletID      uuid.UUID  `json:"hamlet_id" binding:"required"`
-	ResidenceType string     `json:"residence_type" binding:"required,oneof=permanent temporary temporary_absence"`
-	AddressDetail string     `json:"address_detail" binding:"required,min=2,max=300"`
-	StartDate     string     `json:"start_date" binding:"required"`
-	EndDate       *string    `json:"end_date"`
-	Status        string     `json:"status" binding:"omitempty,oneof=active expired cancelled"`
-	Reason        *string    `json:"reason"`
+// ToInput converts the request into a domain input; it fails only on malformed dates.
+func (r ResidenceRequest) ToInput() (domain.ResidenceInput, error) {
+	start, err := ParseDate(r.StartDate)
+	if err != nil {
+		return domain.ResidenceInput{}, err
+	}
+	end, err := ParseOptionalDate(r.EndDate)
+	if err != nil {
+		return domain.ResidenceInput{}, err
+	}
+	return domain.ResidenceInput{
+		ResidentID:    r.ResidentID,
+		HouseholdID:   r.HouseholdID,
+		HamletID:      r.HamletID,
+		ResidenceType: r.ResidenceType,
+		AddressDetail: r.AddressDetail,
+		StartDate:     start,
+		EndDate:       end,
+		Status:        r.Status,
+		Reason:        r.Reason,
+	}, nil
 }
 
 type ResidenceResponse struct {
@@ -136,11 +165,6 @@ type ResidenceResponse struct {
 }
 
 func ToResidenceResponse(r domain.Residence) ResidenceResponse {
-	var endDate *string
-	if r.EndDate != nil {
-		s := r.EndDate.Format("2006-01-02")
-		endDate = &s
-	}
 	return ResidenceResponse{
 		ID:            r.ID,
 		ResidentID:    r.ResidentID,
@@ -152,8 +176,8 @@ func ToResidenceResponse(r domain.Residence) ResidenceResponse {
 		HamletName:    r.HamletName,
 		ResidenceType: r.ResidenceType,
 		AddressDetail: r.AddressDetail,
-		StartDate:     r.StartDate.Format("2006-01-02"),
-		EndDate:       endDate,
+		StartDate:     FormatDate(r.StartDate),
+		EndDate:       FormatOptionalDate(r.EndDate),
 		Status:        r.Status,
 		Reason:        r.Reason,
 		CreatedAt:     r.CreatedAt,
@@ -161,16 +185,33 @@ func ToResidenceResponse(r domain.Residence) ResidenceResponse {
 	}
 }
 
-type CreatePopulationChangeRequest struct {
-	ResidentID        *uuid.UUID       `json:"resident_id"`
-	HouseholdID       *uuid.UUID       `json:"household_id"`
-	ChangeType        string           `json:"change_type" binding:"required,oneof=birth death move_in move_out split_household merge_household"`
-	EffectiveDate     string           `json:"effective_date" binding:"required"`
-	ReferenceNo       *string          `json:"reference_no" binding:"omitempty,max=100"`
-	Note              *string          `json:"note"`
-	NewResident       *ResidentRequest `json:"new_resident"`
-	RegisterPermanent bool             `json:"register_permanent"`
-	NewHeadResidentID *uuid.UUID       `json:"new_head_resident_id"`
+// PopulationChangeRequest is the body of POST/PUT /population-changes. resident_id is
+// required on create; resident_id and change_type cannot change on update.
+type PopulationChangeRequest struct {
+	ResidentID    uuid.UUID  `json:"resident_id"`
+	HouseholdID   *uuid.UUID `json:"household_id"`
+	ChangeType    string     `json:"change_type" binding:"omitempty,oneof=move_in move_out split_household merge_household"`
+	EffectiveDate string     `json:"effective_date" binding:"required"`
+	Place         *string    `json:"place" binding:"omitempty,max=300"`
+	ReferenceNo   *string    `json:"reference_no" binding:"omitempty,max=100"`
+	Note          *string    `json:"note"`
+}
+
+// ToInput converts the request into a domain input; it fails only on malformed dates.
+func (r PopulationChangeRequest) ToInput() (domain.PopulationChangeInput, error) {
+	eff, err := ParseDate(r.EffectiveDate)
+	if err != nil {
+		return domain.PopulationChangeInput{}, err
+	}
+	return domain.PopulationChangeInput{
+		ResidentID:    r.ResidentID,
+		HouseholdID:   r.HouseholdID,
+		ChangeType:    r.ChangeType,
+		EffectiveDate: eff,
+		Place:         r.Place,
+		ReferenceNo:   r.ReferenceNo,
+		Note:          r.Note,
+	}, nil
 }
 
 type PopulationChangeResponse struct {
@@ -182,6 +223,7 @@ type PopulationChangeResponse struct {
 	HouseholdCode *string    `json:"household_code,omitempty"`
 	ChangeType    string     `json:"change_type"`
 	EffectiveDate string     `json:"effective_date"`
+	Place         *string    `json:"place,omitempty"`
 	ReferenceNo   *string    `json:"reference_no,omitempty"`
 	Note          *string    `json:"note,omitempty"`
 	CreatedAt     time.Time  `json:"created_at"`
@@ -196,7 +238,8 @@ func ToPopulationChangeResponse(c domain.PopulationChange) PopulationChangeRespo
 		HouseholdID:   c.HouseholdID,
 		HouseholdCode: c.HouseholdCode,
 		ChangeType:    c.ChangeType,
-		EffectiveDate: c.EffectiveDate.Format("2006-01-02"),
+		EffectiveDate: FormatDate(c.EffectiveDate),
+		Place:         c.Place,
 		ReferenceNo:   c.ReferenceNo,
 		Note:          c.Note,
 		CreatedAt:     c.CreatedAt,

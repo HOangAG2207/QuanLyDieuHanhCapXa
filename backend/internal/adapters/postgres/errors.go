@@ -30,3 +30,14 @@ func mapDBError(err error) error {
 	}
 	return err
 }
+
+// withConflictMessage replaces a bare unique-violation ErrConflict with a user-facing message.
+func withConflictMessage(err error, msg string) error {
+	if errors.Is(err, domain.ErrConflict) {
+		var rule *domain.RuleError
+		if !errors.As(err, &rule) {
+			return domain.Conflict(msg)
+		}
+	}
+	return err
+}

@@ -60,6 +60,7 @@ func run(logger *slog.Logger) error {
 	residentRepo := postgres.NewResidentRepository(db.Gorm)
 	householdRepo := postgres.NewHouseholdRepository(db.Gorm)
 	residenceRepo := postgres.NewResidenceRepository(db.Gorm)
+	changeRepo := postgres.NewPopulationChangeRepository(db.Gorm)
 	dashboardRepo := postgres.NewDashboardRepository(db.Gorm)
 	settingsRepo := postgres.NewSettingsRepository(db.Gorm)
 	scopeResolver := postgres.NewAreaScopeResolver(db.Gorm)
@@ -74,9 +75,10 @@ func run(logger *slog.Logger) error {
 	userSvc := services.NewUserService(userRepo, authRepo, hasher, auditRepo)
 	roleSvc := services.NewRoleService(roleRepo, auditRepo)
 	catalogSvc := services.NewCatalogService(catalogRepo, auditRepo)
-	residentSvc := services.NewResidentService(residentRepo, auditRepo)
+	residentSvc := services.NewResidentService(residentRepo, catalogRepo, auditRepo)
 	householdSvc := services.NewHouseholdService(householdRepo, auditRepo)
 	residenceSvc := services.NewResidenceService(residenceRepo, auditRepo)
+	changeSvc := services.NewPopulationChangeService(changeRepo, residentRepo, auditRepo)
 	dashboardSvc := services.NewDashboardService(dashboardRepo)
 	settingsSvc := services.NewSettingsService(settingsRepo, auditRepo)
 
@@ -94,6 +96,7 @@ func run(logger *slog.Logger) error {
 		Residents:     handlers.NewResidentHandler(residentSvc, eventHub),
 		Households:    handlers.NewHouseholdHandler(householdSvc, eventHub),
 		Residences:    handlers.NewResidenceHandler(residenceSvc, eventHub),
+		Changes:       handlers.NewPopulationChangeHandler(changeSvc, eventHub),
 		Dashboard:     handlers.NewDashboardHandler(dashboardSvc),
 		Settings:      handlers.NewSettingsHandler(settingsSvc, cfg.StorageDir, eventHub),
 		Events:        handlers.NewEventHandler(eventHub),

@@ -71,21 +71,21 @@ func (r *dashboardRepository) GetStats(ctx context.Context) (domain.DashboardSta
 		return stats, fmt.Errorf("count expiring temporary residences: %w", err)
 	}
 
+	// Until the Tư pháp – Hộ tịch module provides registration records, births are residents
+	// born in the current year and deaths are residents marked deceased.
 	if err := applyScope(
-		db.Table("population_changes").
-			Joins("JOIN residents ON residents.id = population_changes.resident_id").
-			Where("residents.deleted_at IS NULL AND population_changes.change_type = ?", domain.ChangeTypeBirth),
-		"residents.hamlet_id",
+		db.Table("residents").
+			Where("deleted_at IS NULL AND date_of_birth >= date_trunc('year', CURRENT_DATE)"),
+		"hamlet_id",
 	).Count(&stats.BirthRecords).Error; err != nil {
-		return stats, fmt.Errorf("count birth records: %w", err)
+		return stats, fmt.Errorf("count births this year: %w", err)
 	}
 	if err := applyScope(
-		db.Table("population_changes").
-			Joins("JOIN residents ON residents.id = population_changes.resident_id").
-			Where("residents.deleted_at IS NULL AND population_changes.change_type = ?", domain.ChangeTypeDeath),
-		"residents.hamlet_id",
+		db.Table("residents").
+			Where("deleted_at IS NULL AND status = ?", domain.ResidentStatusDeceased),
+		"hamlet_id",
 	).Count(&stats.DeathRecords).Error; err != nil {
-		return stats, fmt.Errorf("count death records: %w", err)
+		return stats, fmt.Errorf("count deceased residents: %w", err)
 	}
 
 	return stats, nil
