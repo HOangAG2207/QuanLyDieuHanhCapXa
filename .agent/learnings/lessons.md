@@ -62,3 +62,10 @@ Mẫu:
 - Cách xử lý: Viết tạm một chương trình Go trong module (`cmd/_devtoken`; thư mục bắt đầu bằng `_` sẽ bị `./...` bỏ qua), dùng `pkg/jwt.NewManager(JWT_SECRET)` để tạo access token cho `superAdmin` với đủ quyền. Chạy xong thì xoá chương trình. Chỉ dùng với secret dev.
 - Lưu ý: Trên Git Bash/Windows, chữ tiếng Việt truyền qua đối số curl bị lỗi mã hoá (`ễ` → `?`). Lỗi nằm ở phía client, không phải server; muốn test tiếng Việt thì gửi body từ file UTF-8 (`--data-binary @file.json`).
 - Áp dụng cho: mọi lần smoke-test API ở môi trường local.
+
+## L-009: Tiếng Việt trong tham số dòng lệnh `psql` trên Git Bash/Windows bị lỗi mã hoá  (2026-12-09)
+- Vấn đề: `psql -c "... where full_name='Ngô Quang Huy'"` báo `invalid byte sequence for encoding "UTF8"`.
+- Nguyên nhân: Git Bash truyền tham số cho chương trình Windows theo bảng mã ANSI, không phải UTF-8.
+- Cách xử lý: Tra cứu theo khoá ASCII (id, số CCCD). Khi cần ghi tiếng Việt thì viết câu SQL vào file UTF-8 rồi chạy `psql -f file.sql`.
+- Thêm: smoke-test có ghi dữ liệu vào DB demo (ví dụ khai tử rồi xoá) có thể để lại thay đổi không hoàn tác được (cư trú đã bị huỷ). Nên kiểm thử trên nhân khẩu tạo riêng cho bài test, hoặc khôi phục lại ngay sau khi test.
+- Áp dụng cho: mọi thao tác kiểm thử hoặc sửa dữ liệu local trên Windows.

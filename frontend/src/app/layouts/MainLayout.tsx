@@ -187,8 +187,8 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    id: 'civil-status',
-    title: 'Tư pháp – Hộ tịch',
+    id: 'population',
+    title: 'Cư dân – Hộ gia đình',
     items: [
       {
         to: '/residents',
@@ -212,34 +212,6 @@ const navGroups: NavGroup[] = [
           </svg>
         ),
       },
-      {
-        to: '/vital-events',
-        label: 'Khai sinh/tử',
-        permission: 'population_changes:read',
-        icon: (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="size-4.5 shrink-0"
-          >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <path d="M14 2v6h6" />
-            <path d="M9 15h6" />
-            <path d="M12 12v6" />
-          </svg>
-        ),
-      },
-    ],
-  },
-  {
-    id: 'residence-household',
-    title: 'Cư trú – Hộ gia đình',
-    items: [
       {
         to: '/households',
         label: 'Hộ gia đình',
@@ -277,6 +249,28 @@ const navGroups: NavGroup[] = [
           >
             <rect width="18" height="14" x="3" y="5" rx="2" />
             <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
+          </svg>
+        ),
+      },
+      {
+        to: '/population-changes',
+        label: 'Biến động dân cư',
+        permission: 'population_changes:read',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <path d="m16 3 4 4-4 4" />
+            <path d="M20 7H4" />
+            <path d="m8 21-4-4 4-4" />
+            <path d="M4 17h16" />
           </svg>
         ),
       },
@@ -481,7 +475,7 @@ export function MainLayout() {
                   ) : (
                     <NavLink
                       to={item.to}
-                      end
+                      end={item.to === '/'}
                       tabIndex={options.hidden ? -1 : undefined}
                       onClick={options.onItemClick}
                       className={({ isActive }) =>

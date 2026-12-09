@@ -19,8 +19,10 @@ const RESOURCE_QUERY_KEYS: Record<string, ReadonlyArray<readonly string[]>> = {
   school_types: [['catalogs', 'school-types'], ['schools']],
   residents: [['residents'], ['households'], ['system', 'dashboard-stats']],
   households: [['households'], ['residents'], ['system', 'dashboard-stats']],
-  residences: [['residences'], ['residents'], ['system', 'dashboard-stats']],
-  population_changes: [['population-changes'], ['residents'], ['system', 'dashboard-stats']],
+  residences: [['residences'], ['residents'], ['households'], ['system', 'dashboard-stats']],
+  population_changes: [['population-changes'], ['residents'], ['households'], ['residences'], ['system', 'dashboard-stats']],
+  civil_registrations: [['civil-registrations'], ['residents'], ['households'], ['residences'], ['system', 'dashboard-stats']],
+  welfare_types: [['catalogs', 'welfare-types']],
   settings: [['system', 'public-settings']],
 }
 

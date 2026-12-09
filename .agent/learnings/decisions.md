@@ -121,7 +121,25 @@ Mẫu:
 - Quyết định: Service dùng `domain.Invalid(msg)` hoặc `domain.Conflict(msg)` (có Unwrap về sentinel). `apperror.Map` giữ mã HTTP theo sentinel và dùng `Message` tiếng Việt làm thông báo. Repo dùng `withConflictMessage` cho lỗi unique (ví dụ: trùng CCCD, trùng mã hộ).
 - Trạng thái: Đã áp dụng.
 
+## D-023: Sổ hộ tịch dùng chung 1 bảng + người liên quan theo vai trò  (2026-12-09)
+- Bối cảnh: Người dùng chọn đủ các loại việc hộ tịch: khai sinh, khai tử, kết hôn, xác nhận tình trạng hôn nhân, nhận cha mẹ con, giám hộ, thay đổi/cải chính.
+- Quyết định:
+  - Một bảng `civil_registrations`, phân loại bằng `registration_type`. Các trường riêng của từng loại lưu trong `details` JSONB, map với struct có kiểu `domain.CivilDetails`; service chỉ giữ lại các trường thuộc đúng loại.
+  - Người liên quan lưu ở `civil_registration_parties`, mỗi vai trò tối đa 1 người (vai trò hợp lệ theo từng loại khai báo tại `domain.CivilPartyRules`). Thông tin cá nhân là bản ghi tại thời điểm đăng ký; `resident_id` liên kết nhân khẩu nếu có, khi đó ngày sinh và giới tính luôn lấy từ hồ sơ nhân khẩu.
+  - Hiệu ứng lên hồ sơ nhân khẩu được áp dụng trong cùng transaction khi tạo. Trạng thái cũ lưu ở `previous_status` và `created_resident` để hoàn tác khi xoá. Khi sửa thì không đổi được loại việc và nhân khẩu liên kết (muốn đổi phải xoá rồi đăng ký lại).
+  - Xoá khai tử chỉ khôi phục trạng thái nhân khẩu, không khôi phục cư trú và thành viên hộ: cán bộ đăng ký lại nếu cần.
+  - Số đăng ký là duy nhất trong từng loại việc (`uq_civil_registrations_no_active`).
+- Trạng thái: Đã áp dụng.
+
 ---
 
 ## Câu hỏi mở (cần người dùng chốt)
 - (hiện không có)
+
+## D-024: Frontend nhân khẩu tách thành module `features/population`  (2026-12-09)
+- **Bối cảnh:** `features/residents` vừa chứa danh mục vừa chứa nghiệp vụ nhân khẩu, mỗi màn hình là một tab lớn dùng react-hook-form/zod, trong khi mô hình dữ liệu đã mở rộng nhiều (D-021).
+- **Quyết định:**
+  - Nghiệp vụ Cư dân – Hộ gia đình chuyển sang `features/population`, với form controlled và kiểm tra hợp lệ do backend đảm nhận (RuleError, D-022).
+  - Nhân khẩu có trang chi tiết riêng `/residents/:id` thay cho modal.
+  - `features/residents` chỉ giữ danh mục (thôn, dân tộc, tôn giáo, trường) vì nhiều nơi khác đang import.
+- **Hệ quả:** mọi mutation trong population đều làm mới các key `residents`, `households`, `residences`, `population-changes`, `civil-registrations` và dashboard, để các màn hình luôn khớp nhau khi một nghiệp vụ có hiệu ứng chéo.

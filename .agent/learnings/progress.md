@@ -108,11 +108,40 @@
   - Đã xoá và tạo lại các bảng dân cư trên PostgreSQL local (có sự đồng ý của người dùng), chạy lại seed `-demo`, `go build/vet/test` đều pass và smoke-test API thành công.
   - Màn hình cũ ở Frontend (Nhân khẩu, Hộ, Cư trú, Khai sinh/tử) chưa khớp API mới; sẽ làm ở Bước 3.
 
+- **2026-12-09** - Làm lại **Tư pháp – Hộ tịch**, Bước 2/5: Backend (D-023):
+  - DB (`backend/db/init.sql`, 26 bảng):
+    - Thêm 2 bảng: `civil_registrations` (số đăng ký, quyển số, ngày đăng ký, đơn vị địa bàn, người ký, `details` JSONB) và `civil_registration_parties` (người liên quan theo vai trò, liên kết nhân khẩu nếu có, kèm bản ghi thông tin tại thời điểm đăng ký).
+    - Thêm 4 quyền `civil_registrations:*`: leader được xem, officer có đủ 4 quyền.
+  - Backend: API `/api/v1/civil-registrations` (list/get/create/update/delete), lọc theo loại, đơn vị, nhân khẩu, khoảng ngày, tìm theo số đăng ký, họ tên hoặc CCCD. Có 7 loại việc:
+    - Khai sinh: tạo nhân khẩu mới nếu trẻ chưa có hồ sơ; gắn cha mẹ vào hồ sơ.
+    - Khai tử: chuyển nhân khẩu sang đã mất, huỷ cư trú, rời hộ; không cho khai tử chủ hộ khi hộ còn thành viên khác.
+    - Kết hôn: kiểm tra tuổi kết hôn (nam ≥ 20, nữ ≥ 18) và người đang có vợ/chồng; cập nhật tình trạng hôn nhân.
+    - Xác nhận tình trạng hôn nhân: hiệu lực mặc định 6 tháng.
+    - Nhận cha, mẹ, con: gắn cha/mẹ vào hồ sơ người con.
+    - Giám hộ: người giám hộ phải ≥ 18 tuổi.
+    - Thay đổi, cải chính, bổ sung hộ tịch.
+  - Xoá đăng ký sẽ hoàn tác hiệu ứng: khôi phục trạng thái và tình trạng hôn nhân trước đó, gỡ cha/mẹ; xoá luôn nhân khẩu do khai sinh tạo ra nếu nhân khẩu đó chưa phát sinh dữ liệu khác.
+  - Tách `releaseResident` (`postgres/resident_release.go`) dùng chung cho chuyển đi và khai tử.
+  - Dashboard: số khai sinh/khai tử trong năm nay đếm từ sổ hộ tịch.
+  - Seed demo (`cmd/seed/demo_civil.go`): 15 đăng ký (5 khai sinh, 4 khai tử, 2 kết hôn và 1 cho mỗi loại còn lại), gắn cha mẹ cho trẻ. Phần seed này làm sớm (dự kiến ở Bước 5) để có dữ liệu kiểm thử.
+  - Đã nạp schema và seed vào PostgreSQL local; `go build/vet/test` đều pass (`civil_registration_service_test.go`); đã smoke-test đủ các luồng qua API.
+- **2026-12-09** - Làm lại **Cư dân – Hộ gia đình**, Bước 3/5: Frontend (D-024):
+  - Module mới `frontend/src/features/population/` gồm `types`, `labels`, `api` và các component dùng chung (PageHeader, ListToolbar, Section, ResidentPicker tìm kiếm nhân khẩu bất đồng bộ).
+  - Nhân khẩu:
+    - Danh sách có bộ lọc nâng cao (thôn, trạng thái, giới tính, học vấn, hôn nhân, nghĩa vụ quân sự, diện an sinh, đảng viên, đoàn viên, độ tuổi) và xoá hàng loạt.
+    - Trang chi tiết `/residents/:id` có 5 tab: Cá nhân; Học vấn & Nghĩa vụ; An sinh (thêm/sửa/xoá); Hộ & Cư trú; Lịch sử biến động (gồm cả sổ hộ tịch).
+  - Hộ gia đình: lọc theo diện nghèo; modal chi tiết có thành viên hiện tại và đã rời, thêm/bớt thành viên kèm ngày rời; mở trực tiếp bằng `?open=<id>`.
+  - Cư trú: chia tab theo loại, cảnh báo sắp hết hạn trong 15 ngày, kiểm tra tạm trú từ 30 ngày đến 2 năm.
+  - Màn hình mới **Biến động dân cư** `/population-changes`: form chọn loại bằng thẻ, có gợi ý hệ quả của từng loại.
+  - Menu: gộp thành nhóm "Cư dân – Hộ gia đình" (Nhân khẩu, Hộ gia đình, Cư trú, Biến động dân cư); bỏ mục Khai sinh/tử cũ.
+  - Router: đổi sang các trang mới, bỏ route `vital-events`.
+  - SSE: thêm `civil_registrations` và `welfare_types`; biến động và cư trú làm mới thêm `households`.
+  - Xoá màn hình cũ trong `features/residents` (các tab Resident/Household/Residence/PopulationChange/VitalEvent cùng 4 trang); `residents/` chỉ còn danh mục (thôn, dân tộc, tôn giáo, trường) và phần api, schemas, types liên quan.
+  - `npm run build` và `npm run lint` đều sạch.
+
 ## Đang làm
-- Làm lại 2 nhóm **Cư dân – Hộ gia đình** và **Tư pháp – Hộ tịch** theo 5 bước. Đã xong Bước 1.
+- Làm lại 2 nhóm **Cư dân – Hộ gia đình** và **Tư pháp – Hộ tịch** theo 5 bước. Đã xong Bước 1, 2 và 3.
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
-- Bước 2: Backend Hộ tịch. Gồm 2 bảng `civil_registrations` + `civil_registration_parties` (chi tiết lưu dạng JSONB) và 4 quyền `civil_registrations:*`. Các loại: khai sinh, khai tử, kết hôn, xác nhận tình trạng hôn nhân, nhận cha mẹ con, giám hộ, thay đổi/cải chính.
-- Bước 3: Frontend Cư dân (`features/population/`): trang chi tiết nhân khẩu có 5 tab.
 - Bước 4: Frontend Hộ tịch (`features/civil-status/`), cập nhật menu, ma trận quyền và dashboard.
-- Bước 5: Seed Hộ tịch, kiểm tra toàn bộ và cập nhật `.agent`.
+- Bước 5: Kiểm tra toàn bộ, bỏ màn hình Khai sinh/tử cũ, cập nhật `.agent`.

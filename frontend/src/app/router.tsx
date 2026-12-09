@@ -3,12 +3,13 @@ import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { OrgManagementPage } from '../features/org/pages/OrgManagementPage'
 import { AreasPage } from '../features/residents/pages/AreasPage'
-import { HouseholdsPage } from '../features/residents/pages/HouseholdsPage'
-import { ResidencesPage } from '../features/residents/pages/ResidencesPage'
-import { ResidentsPage } from '../features/residents/pages/ResidentsPage'
+import { HouseholdListPage } from '../features/population/pages/HouseholdListPage'
+import { PopulationChangePage } from '../features/population/pages/PopulationChangePage'
+import { ResidencePage } from '../features/population/pages/ResidencePage'
+import { ResidentDetailPage } from '../features/population/pages/ResidentDetailPage'
+import { ResidentListPage } from '../features/population/pages/ResidentListPage'
 import { SchoolsPage } from '../features/residents/pages/SchoolsPage'
 import { SimpleCatalogPage } from '../features/residents/pages/SimpleCatalogPage'
-import { VitalEventsPage } from '../features/residents/pages/VitalEventsPage'
 import { AuditLogsPage } from '../features/system/pages/AuditLogsPage'
 import { GuidePage } from '../features/system/pages/GuidePage'
 import { HomePage } from '../features/system/pages/HomePage'
@@ -27,10 +28,11 @@ export const router = createBrowserRouter([
         element: <MainLayout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'residents', element: <ResidentsPage /> },
-          { path: 'households', element: <HouseholdsPage /> },
-          { path: 'residences', element: <ResidencesPage /> },
-          { path: 'vital-events', element: <VitalEventsPage /> },
+          { path: 'residents', element: <ResidentListPage /> },
+          { path: 'residents/:id', element: <ResidentDetailPage /> },
+          { path: 'households', element: <HouseholdListPage /> },
+          { path: 'residences', element: <ResidencePage /> },
+          { path: 'population-changes', element: <PopulationChangePage /> },
           { path: 'areas', element: <AreasPage /> },
           { path: 'catalogs/ethnicities', element: <SimpleCatalogPage kind="ethnicities" /> },
           { path: 'catalogs/religions', element: <SimpleCatalogPage kind="religions" /> },
