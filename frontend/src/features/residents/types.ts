@@ -8,6 +8,10 @@ export type Hamlet = {
   name: string
   sort_order: number
   is_active: boolean
+  /** Number of direct child units; returned by list queries. */
+  child_count?: number
+  /** false when the unit is shown only as context (an ancestor of the user's units). */
+  in_scope?: boolean
   created_at: string
   updated_at: string
 }

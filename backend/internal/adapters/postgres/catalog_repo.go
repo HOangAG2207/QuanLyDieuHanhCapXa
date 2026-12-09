@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,18 +26,33 @@ func NewCatalogRepository(db *gorm.DB) ports.CatalogRepository {
 
 func (r *catalogRepository) ListHamlets(ctx context.Context, filter domain.HamletFilter) ([]domain.Hamlet, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.HamletModel{}).Where("deleted_at IS NULL")
+	// scoped is non-nil when the caller sees only part of the tree; it then also
+	// limits child_count, so a count never reveals units outside the caller's scope.
+	var scoped map[uuid.UUID]bool
 	if !filter.Unscoped {
 		scope := domain.AreaScopeFromContext(ctx)
 		if scope.IsEmpty() {
 			return []domain.Hamlet{}, 0, nil
 		}
 		if !scope.FullAccess {
-			q = q.Where("id IN ?", scope.HamletIDs)
+			scoped = make(map[uuid.UUID]bool, len(scope.HamletIDs))
+			for _, id := range scope.HamletIDs {
+				scoped[id] = true
+			}
+			visible := scope.HamletIDs
+			if filter.WithAncestors {
+				ancestors, err := hamletAncestors(ctx, r.db, scope.HamletIDs)
+				if err != nil {
+					return nil, 0, err
+				}
+				visible = append(slices.Clone(visible), ancestors...)
+			}
+			q = q.Where("id IN ?", visible)
 		}
 	}
-	if search := strings.TrimSpace(filter.Search); search != "" {
+	if search := vnFold(filter.Search); search != "" {
 		pattern := "%" + search + "%"
-		q = q.Where("code ILIKE ? OR name ILIKE ?", pattern, pattern)
+		q = q.Where(vnFoldSQL("code")+" LIKE ? OR "+vnFoldSQL("name")+" LIKE ?", pattern, pattern)
 	}
 	if filter.Level != nil {
 		q = q.Where("level = ?", *filter.Level)
@@ -59,9 +75,26 @@ func (r *catalogRepository) ListHamlets(ctx context.Context, filter domain.Hamle
 		pageSize = 20
 	}
 
+	childCount := `(SELECT count(*) FROM hamlets c WHERE c.parent_id = hamlets.id AND c.deleted_at IS NULL) AS child_count`
+	var childArgs []any
+	if scoped != nil {
+		childCount = `(SELECT count(*) FROM hamlets c WHERE c.parent_id = hamlets.id AND c.deleted_at IS NULL AND c.id IN ?) AS child_count`
+		ids := make([]uuid.UUID, 0, len(scoped))
+		for id := range scoped {
+			ids = append(ids, id)
+		}
+		childArgs = append(childArgs, ids)
+	}
+	// When the list is limited to active units, so is the count of their children.
+	if filter.IsActive != nil {
+		childCount = strings.Replace(childCount, ") AS child_count", " AND c.is_active = ?) AS child_count", 1)
+		childArgs = append(childArgs, *filter.IsActive)
+	}
+
 	var rows []models.HamletModel
-	if err := q.Preload("Parent").
-		Order("level ASC, sort_order ASC, code ASC").
+	if err := q.Select("hamlets.*, "+childCount, childArgs...).
+		Preload("Parent").
+		Order("level ASC, sort_order ASC, name ASC").
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
 		Find(&rows).Error; err != nil {
@@ -70,9 +103,32 @@ func (r *catalogRepository) ListHamlets(ctx context.Context, filter domain.Hamle
 
 	out := make([]domain.Hamlet, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, toDomainHamlet(row))
+		h := toDomainHamlet(row)
+		h.InScope = scoped == nil || scoped[h.ID]
+		out = append(out, h)
 	}
 	return out, total, nil
+}
+
+// hamletAncestors returns every non-deleted ancestor of ids (not ids themselves).
+func hamletAncestors(ctx context.Context, db *gorm.DB, ids []uuid.UUID) ([]uuid.UUID, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	const query = `
+		WITH RECURSIVE up AS (
+			SELECT parent_id AS id FROM hamlets WHERE id IN ? AND parent_id IS NOT NULL
+			UNION
+			SELECT h.parent_id FROM hamlets h JOIN up ON h.id = up.id
+			WHERE h.parent_id IS NOT NULL
+		)
+		SELECT up.id FROM up JOIN hamlets h ON h.id = up.id WHERE h.deleted_at IS NULL
+	`
+	var out []uuid.UUID
+	if err := db.WithContext(ctx).Raw(query, ids).Scan(&out).Error; err != nil {
+		return nil, fmt.Errorf("load hamlet ancestors: %w", err)
+	}
+	return out, nil
 }
 
 func (r *catalogRepository) FindHamletByID(ctx context.Context, id uuid.UUID) (domain.Hamlet, error) {
@@ -274,6 +330,7 @@ func toDomainHamlet(m models.HamletModel) domain.Hamlet {
 		Name:       m.Name,
 		SortOrder:  m.SortOrder,
 		IsActive:   m.IsActive,
+		ChildCount: m.ChildCount,
 		CreatedAt:  m.CreatedAt,
 		UpdatedAt:  m.UpdatedAt,
 	}

@@ -22,6 +22,8 @@ type HamletModel struct {
 	CreatedBy *uuid.UUID   `gorm:"column:created_by"`
 	UpdatedBy *uuid.UUID   `gorm:"column:updated_by"`
 	DeletedAt *time.Time   `gorm:"column:deleted_at"`
+	// ChildCount is filled only by list queries that select it; never written.
+	ChildCount int `gorm:"->;column:child_count;-:migration"`
 }
 
 func (HamletModel) TableName() string { return "hamlets" }

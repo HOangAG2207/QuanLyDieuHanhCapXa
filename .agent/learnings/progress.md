@@ -166,11 +166,14 @@
 - **2026-12-09** - Vai trò: chỉ superAdmin không xoá được; leader, officer và vai trò tuỳ biến xoá được (D-026). Backend `role_service.go` và test, frontend `RoleTab.tsx`.
 - **2026-12-09** - Giao diện: bỏ lọc trạng thái chọn sẵn ("đang hoạt động") ở Nhân khẩu, Hộ gia đình, Cư trú; mở trang là hiện tất cả. Đổi toàn bộ chữ "đơn vị địa bàn" thành "đơn vị hành chính" (frontend, thông báo lỗi backend, comment init.sql).
 - **2026-12-09** - Tách "Quan hệ với chủ hộ" thành mục riêng trong Danh mục chung (D-027): trang `/catalogs/relationship-types` (thêm/sửa/xoá/ngừng dùng, thứ tự), quyền `relationship_types:read/create/update/delete` (seed init.sql + đã thêm vào DB local, leader/officer có quyền xem). Backend: `relationship_type_{repo,service,handler}.go`, test `TestCatalogService_SystemRelationshipTypesAreProtected`. Kiểm tra: go vet/test, tsc, lint, build pass; route mới đã đăng ký. Chưa smoke-test CRUD qua API vì token dev đã hết hạn — cần kiểm tra trên trình duyệt.
+- **2026-12-09** - Làm lại trang Đơn vị hành chính cho quy mô cả tỉnh (An Giang 102 xã, mỗi xã nhiều khóm/ấp), D-028: thanh tỉnh + cột danh sách xã (tìm không dấu, lọc loại/trạng thái, số khóm ấp) + khung chi tiết xã với bảng khóm/ấp phân trang; tìm khóm/ấp toàn tỉnh nhảy tới xã; URL `?unit=`; form thêm tự điền cấp và cấp trên. Backend: `child_count`, tìm không dấu (`vnfold.go`, translate() không cần extension), `/hamlets` cho page_size tới 500. Bỏ `HamletTab.tsx`. Kiểm tra: go vet/test, tsc, lint, build pass; SQL tìm không dấu chạy thử trên DB.
+- **2026-12-09** - Tinh chỉnh Danh mục chung theo phản hồi: phạm vi một phần (giao vài khóm của phường) thấy phường cấp trên ở chế độ chỉ xem, không hiện nhãn "một phần"; trạng thái hoạt động chỉ hiện với superAdmin (D-029); bỏ dòng "Phạm vi quản lý" ở PageHeader chung; bỏ thanh tỉnh và ô tìm khóm/ấp toàn tỉnh (nút Sửa tỉnh chuyển lên tiêu đề); gộp Dân tộc + Tôn giáo thành trang `/catalogs/ethnicities-religions` dạng 2 tab, lưới thẻ (đường dẫn cũ tự chuyển). Chưa kiểm thử trên trình duyệt bởi Claude.
 
 ## Đang làm
 - Không có. Đã xong cả 5 bước làm lại Cư dân – Hộ gia đình và Tư pháp – Hộ tịch.
 
 ## Việc tiếp theo (đề xuất - chờ người dùng xác nhận)
+- **Quan trọng ở quy mô tỉnh:** các màn Nhân khẩu, Hộ, Cư trú, Hộ tịch, Trường học, Người dùng đang tải đơn vị hành chính bằng `useHamlets({pageSize: 100/200})` để đổ vào ô chọn → với ~2.000 đơn vị sẽ bị thiếu. Cần ô chọn dạng chọn xã → chọn khóm (tải theo cha) hoặc tìm kiếm.
 - Người dùng kiểm thử trên trình duyệt các màn hình: Nhân khẩu, Hộ gia đình, Cư trú, Biến động, Sổ hộ tịch, Diện an sinh.
 - Xuất báo cáo/thống kê (theo thôn, độ tuổi, diện an sinh, hộ tịch theo kỳ), in giấy tờ hộ tịch.
 - Phân hệ Tiếp nhận phản ánh, kiến nghị (docs nhóm D) chưa triển khai.

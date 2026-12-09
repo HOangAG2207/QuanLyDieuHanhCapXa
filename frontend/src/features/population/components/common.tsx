@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
-import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
-import { useAuthStore } from '../../../stores/authStore'
 
-/** Page title with the user's management scope, as on every population page. */
+/** Page title and description, with optional actions on the right. */
 export function PageHeader({
   title,
   description,
@@ -14,34 +12,13 @@ export function PageHeader({
   description: string
   actions?: ReactNode
 }) {
-  const user = useAuthStore((s) => s.user)
-  const isAdmin = user?.roles.includes('superAdmin') ?? false
-  const managed = user?.managed_hamlets ?? []
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="text-xl font-bold text-slate-900">{title}</h2>
         <p className="mt-0.5 text-sm text-slate-500">{description}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {actions}
-        <span className="text-xs font-medium text-slate-500">Phạm vi quản lý:</span>
-        {isAdmin ? (
-          <Badge color="indigo" dot>
-            Toàn hệ thống
-          </Badge>
-        ) : managed.length > 0 ? (
-          managed.map((h) => (
-            <Badge key={h.id} color="blue">
-              {h.name}
-            </Badge>
-          ))
-        ) : (
-          <Badge color="amber" dot>
-            Chưa gán đơn vị
-          </Badge>
-        )}
-      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-1.5">{actions}</div> : null}
     </div>
   )
 }

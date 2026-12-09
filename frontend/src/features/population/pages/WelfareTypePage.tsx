@@ -5,7 +5,7 @@ import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Select } from '../../../components/ui/Select'
 import { ApiError } from '../../../lib/apiClient'
-import { useAuthStore } from '../../../stores/authStore'
+import { selectIsSuperAdmin, useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
 import { useDeleteWelfareType, useSaveWelfareType, useWelfareTypes } from '../api'
 import {
@@ -37,12 +37,13 @@ export function WelfareTypePage() {
   const canUpdate = useAuthStore((s) => s.hasPermission('welfare_types:update'))
   const canDelete = useAuthStore((s) => s.hasPermission('welfare_types:delete'))
 
+  const isAdmin = useAuthStore(selectIsSuperAdmin)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<WelfareType | null>(null)
 
-  const { data = [], isPending, isError } = useWelfareTypes(true)
+  const { data = [], isPending, isError } = useWelfareTypes(isAdmin)
   const remove = useDeleteWelfareType()
 
   const rows = useMemo(() => {
@@ -88,13 +89,13 @@ export function WelfareTypePage() {
         }
         createLabel="+ Thêm diện"
         extra={
-          <div className="w-44">
+          isAdmin ? <div className="w-44">
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">Mọi trạng thái</option>
               <option value="active">Đang sử dụng</option>
               <option value="inactive">Ngừng sử dụng</option>
             </Select>
-          </div>
+          </div> : undefined
         }
       />
 
@@ -107,19 +108,19 @@ export function WelfareTypePage() {
                 <th className={thClass}>Mã</th>
                 <th className={thClass}>Tên diện</th>
                 <th className={thClass}>Ghi mức độ</th>
-                <th className={thClass}>Trạng thái</th>
+                {isAdmin ? <th className={thClass}>Trạng thái</th> : null}
                 {canUpdate || canDelete ? <th className={`${thClass} text-right`}>Thao tác</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
-                <StateRow colSpan={6}>Đang tải dữ liệu...</StateRow>
+                <StateRow colSpan={isAdmin ? 6 : 5}>Đang tải dữ liệu...</StateRow>
               ) : isError ? (
-                <StateRow colSpan={6} error>
+                <StateRow colSpan={isAdmin ? 6 : 5} error>
                   Không tải được danh mục.
                 </StateRow>
               ) : rows.length === 0 ? (
-                <StateRow colSpan={6}>Không có diện an sinh phù hợp.</StateRow>
+                <StateRow colSpan={isAdmin ? 6 : 5}>Không có diện an sinh phù hợp.</StateRow>
               ) : (
                 rows.map((w) => (
                   <tr key={w.id} className="hover:bg-slate-50/70">
@@ -127,11 +128,13 @@ export function WelfareTypePage() {
                     <td className="px-4 py-3 font-mono text-[13px] text-slate-600">{w.code}</td>
                     <td className="px-4 py-3 font-semibold text-slate-900">{w.name}</td>
                     <td className="px-4 py-3 text-slate-700">{w.has_level ? 'Có' : '—'}</td>
-                    <td className="px-4 py-3">
-                      <Badge color={w.is_active ? 'emerald' : 'slate'} dot>
-                        {w.is_active ? 'Đang sử dụng' : 'Ngừng sử dụng'}
-                      </Badge>
-                    </td>
+                    {isAdmin ? (
+                      <td className="px-4 py-3">
+                        <Badge color={w.is_active ? 'emerald' : 'slate'} dot>
+                          {w.is_active ? 'Đang sử dụng' : 'Ngừng sử dụng'}
+                        </Badge>
+                      </td>
+                    ) : null}
                     {canUpdate || canDelete ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
@@ -181,6 +184,7 @@ function WelfareTypeForm({
   onClose: () => void
 }) {
   const save = useSaveWelfareType()
+  const isAdmin = useAuthStore(selectIsSuperAdmin)
   const [code, setCode] = useState(editing?.code ?? '')
   const [name, setName] = useState(editing?.name ?? '')
   const [order, setOrder] = useState(String(editing?.sort_order ?? nextOrder))
@@ -236,7 +240,7 @@ function WelfareTypeForm({
       />
       <div className="flex flex-wrap gap-x-6">
         <Checkbox label="Cần ghi mức độ (VD: khuyết tật nặng, đặc biệt nặng)" checked={hasLevel} onChange={setHasLevel} />
-        <Checkbox label="Đang sử dụng" checked={active} onChange={setActive} />
+        {isAdmin ? <Checkbox label="Đang sử dụng" checked={active} onChange={setActive} /> : null}
       </div>
       <FormActions onCancel={onClose} submitLabel={editing ? 'Lưu thay đổi' : 'Thêm diện'} loading={save.isPending} />
     </form>

@@ -165,7 +165,10 @@ func (s *catalogService) UpdateHamlet(ctx context.Context, id uuid.UUID, input d
 	if err != nil {
 		return domain.Hamlet{}, err
 	}
-	if !scope.FullAccess && input.ParentID != nil && !scope.Allows(*input.ParentID) {
+	// Moving a unit needs the new parent in scope; keeping the current parent does not,
+	// so a user who manages only some khóm of a phường can still edit those khóm.
+	parentUnchanged := input.ParentID != nil && existing.ParentID != nil && *input.ParentID == *existing.ParentID
+	if !scope.FullAccess && input.ParentID != nil && !parentUnchanged && !scope.Allows(*input.ParentID) {
 		return domain.Hamlet{}, domain.ErrForbidden
 	}
 

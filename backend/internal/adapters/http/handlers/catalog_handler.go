@@ -27,8 +27,15 @@ func NewCatalogHandler(svc ports.CatalogService, hub *EventHub) *CatalogHandler 
 	return &CatalogHandler{svc: svc, hub: hub}
 }
 
+// maxHamletPageSize lets the catalog page load every commune of a province
+// (An Giang has 102) in one request; other lists keep the global cap.
+const maxHamletPageSize = 500
+
 func (h *CatalogHandler) ListHamlets(c *gin.Context) {
-	pg := pagination.Parse(c.Query("page"), c.Query("page_size"))
+	pg := pagination.Parse(c.Query("page"), "")
+	if v, err := strconv.Atoi(c.Query("page_size")); err == nil && v >= 1 {
+		pg.PageSize = min(v, maxHamletPageSize)
+	}
 	var isActive *bool
 	if raw := c.Query("is_active"); raw != "" {
 		if b, err := strconv.ParseBool(raw); err == nil {
@@ -58,13 +65,14 @@ func (h *CatalogHandler) ListHamlets(c *gin.Context) {
 	}
 
 	items, total, err := h.svc.ListHamlets(c.Request.Context(), domain.HamletFilter{
-		Search:   c.Query("search"),
-		Level:    level,
-		ParentID: parentID,
-		IsActive: isActive,
-		Unscoped: unscoped,
-		Page:     pg.Page,
-		PageSize: pg.PageSize,
+		Search:        c.Query("search"),
+		Level:         level,
+		ParentID:      parentID,
+		IsActive:      isActive,
+		Unscoped:      unscoped,
+		WithAncestors: c.Query("with_ancestors") == "true",
+		Page:          pg.Page,
+		PageSize:      pg.PageSize,
 	})
 	if err != nil {
 		status, code, msg := apperror.Map(err)

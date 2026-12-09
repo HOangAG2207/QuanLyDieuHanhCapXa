@@ -5,7 +5,7 @@ import { Input } from '../../../components/ui/Input'
 import { Modal } from '../../../components/ui/Modal'
 import { Select } from '../../../components/ui/Select'
 import { ApiError } from '../../../lib/apiClient'
-import { useAuthStore } from '../../../stores/authStore'
+import { selectIsSuperAdmin, useAuthStore } from '../../../stores/authStore'
 import { toast } from '../../../stores/toastStore'
 import { useDeleteRelationshipType, useRelationshipTypes, useSaveRelationshipType } from '../api'
 import {
@@ -39,12 +39,13 @@ export function RelationshipTypePage() {
   const canUpdate = useAuthStore((s) => s.hasPermission('relationship_types:update'))
   const canDelete = useAuthStore((s) => s.hasPermission('relationship_types:delete'))
 
+  const isAdmin = useAuthStore(selectIsSuperAdmin)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<RelationshipType | null>(null)
 
-  const { data = [], isPending, isError } = useRelationshipTypes(true)
+  const { data = [], isPending, isError } = useRelationshipTypes(isAdmin)
   const remove = useDeleteRelationshipType()
 
   const rows = useMemo(() => {
@@ -90,13 +91,13 @@ export function RelationshipTypePage() {
         }
         createLabel="+ Thêm quan hệ"
         extra={
-          <div className="w-44">
+          isAdmin ? <div className="w-44">
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">Mọi trạng thái</option>
               <option value="active">Đang sử dụng</option>
               <option value="inactive">Ngừng sử dụng</option>
             </Select>
-          </div>
+          </div> : undefined
         }
       />
 
@@ -108,19 +109,19 @@ export function RelationshipTypePage() {
                 <th className={`${thClass} w-20`}>Thứ tự</th>
                 <th className={thClass}>Mã</th>
                 <th className={thClass}>Tên quan hệ</th>
-                <th className={thClass}>Trạng thái</th>
+                {isAdmin ? <th className={thClass}>Trạng thái</th> : null}
                 {canUpdate || canDelete ? <th className={`${thClass} text-right`}>Thao tác</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isPending ? (
-                <StateRow colSpan={5}>Đang tải dữ liệu...</StateRow>
+                <StateRow colSpan={isAdmin ? 5 : 4}>Đang tải dữ liệu...</StateRow>
               ) : isError ? (
-                <StateRow colSpan={5} error>
+                <StateRow colSpan={isAdmin ? 5 : 4} error>
                   Không tải được danh mục.
                 </StateRow>
               ) : rows.length === 0 ? (
-                <StateRow colSpan={5}>Không có quan hệ phù hợp.</StateRow>
+                <StateRow colSpan={isAdmin ? 5 : 4}>Không có quan hệ phù hợp.</StateRow>
               ) : (
                 rows.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50/70">
@@ -134,11 +135,13 @@ export function RelationshipTypePage() {
                         </Badge>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3">
-                      <Badge color={r.is_active ? 'emerald' : 'slate'} dot>
-                        {r.is_active ? 'Đang sử dụng' : 'Ngừng sử dụng'}
-                      </Badge>
-                    </td>
+                    {isAdmin ? (
+                      <td className="px-4 py-3">
+                        <Badge color={r.is_active ? 'emerald' : 'slate'} dot>
+                          {r.is_active ? 'Đang sử dụng' : 'Ngừng sử dụng'}
+                        </Badge>
+                      </td>
+                    ) : null}
                     {canUpdate || canDelete ? (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
@@ -190,6 +193,7 @@ function RelationshipTypeForm({
   onClose: () => void
 }) {
   const save = useSaveRelationshipType()
+  const isAdmin = useAuthStore(selectIsSuperAdmin)
   const locked = editing ? isSystem(editing) : false
   const [code, setCode] = useState(editing?.code ?? '')
   const [name, setName] = useState(editing?.name ?? '')
@@ -244,7 +248,7 @@ function RelationshipTypeForm({
         error={errors.name}
         onChange={(e) => setName(e.target.value)}
       />
-      {locked ? (
+      {!isAdmin ? null : locked ? (
         <p className="text-[13px] text-slate-500">Quan hệ hệ thống: chỉ được đổi tên và thứ tự.</p>
       ) : (
         <Checkbox label="Đang sử dụng" checked={active} onChange={setActive} />

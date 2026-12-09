@@ -24,19 +24,25 @@ export function useHamlets(params: {
   search?: string
   level?: number
   parentId?: string
+  isActive?: boolean
   unscoped?: boolean
+  /** Also return the ancestors of the user's units, flagged in_scope=false. */
+  withAncestors?: boolean
   page: number
   pageSize: number
-}) {
+}, enabled = true) {
   return useQuery({
     queryKey: ['hamlets', params],
+    enabled,
     queryFn: () =>
       apiRequest<PaginatedResponse<Hamlet>>(
         `/hamlets${buildQuery({
           search: params.search,
           level: params.level,
           parent_id: params.parentId,
+          is_active: params.isActive === undefined ? undefined : String(params.isActive),
           unscoped: params.unscoped ? 'true' : undefined,
+          with_ancestors: params.withAncestors ? 'true' : undefined,
           page: params.page,
           page_size: params.pageSize,
         })}`,

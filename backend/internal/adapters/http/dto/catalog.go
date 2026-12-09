@@ -40,6 +40,8 @@ type HamletResponse struct {
 	Name       string     `json:"name"`
 	SortOrder  int        `json:"sort_order"`
 	IsActive   bool       `json:"is_active"`
+	ChildCount int        `json:"child_count"`
+	InScope    bool       `json:"in_scope"`
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
 }
@@ -55,6 +57,8 @@ func ToHamletResponse(h domain.Hamlet) HamletResponse {
 		Name:       h.Name,
 		SortOrder:  h.SortOrder,
 		IsActive:   h.IsActive,
+		ChildCount: h.ChildCount,
+		InScope:    h.InScope,
 		CreatedAt:  h.CreatedAt,
 		UpdatedAt:  h.UpdatedAt,
 	}

@@ -167,3 +167,15 @@ Mẫu:
 - Mã `head` (chủ hộ) và `other` (gán khi đổi chủ hộ) là quan hệ hệ thống: không xoá, không đổi mã, không ngừng dùng; chỉ đổi tên/thứ tự.
 - Quan hệ đã gán cho thành viên hộ (kể cả lịch sử) không xoá được, chỉ ngừng sử dụng.
 - API GET vẫn mở cho `households:read`/`residents:read` để form thêm thành viên dùng được; bỏ `areas:read` vì không cần.
+
+## D-028: Trang Đơn vị hành chính theo mô hình "chọn xã → khóm/ấp"  (2026-12-09)
+- Thiết kế cho cả tỉnh (~100 xã, ~2.000 khóm/ấp): chỉ tải danh sách xã; khóm/ấp tải theo xã, phân trang ở server.
+- Danh mục chung chỉ hiển thị dữ liệu danh mục (số đơn vị con), không thống kê hộ/nhân khẩu (theo yêu cầu người dùng).
+- Không còn chọn "cấp" bằng tay khi thêm: cấp và đơn vị cấp trên lấy theo vị trí thêm.
+- Phạm vi một phần: tài khoản được giao một số khóm/ấp (không giao cả phường) vẫn thấy phường và tỉnh làm khung tham chiếu (`/hamlets?with_ancestors=true`, `in_scope=false`, chỉ xem); `child_count` chỉ đếm đơn vị trong phạm vi; sửa khóm giữ nguyên cấp trên không cần cấp trên nằm trong phạm vi, chuyển sang cấp trên khác thì cần.
+
+## D-029: Trạng thái hoạt động trong Danh mục chung chỉ hiện với quản trị viên tổng  (2026-12-09)
+- superAdmin: thấy cả mục ngừng hoạt động, cột/lọc/nhãn trạng thái và ô "Đang sử dụng" trong form.
+- Người dùng khác: chỉ tải mục đang hoạt động, không có giao diện trạng thái; số đơn vị con chỉ đếm đơn vị đang hoạt động.
+- Áp dụng: Đơn vị hành chính, Dân tộc, Tôn giáo, Cấp học, Loại hình trường, Diện an sinh, Quan hệ với chủ hộ. Helper `selectIsSuperAdmin` trong authStore.
+- Chỉ ở giao diện: backend chưa chặn người dùng khác đổi is_active qua API.

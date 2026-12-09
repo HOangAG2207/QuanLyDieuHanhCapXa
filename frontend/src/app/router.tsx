@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { CivilRegistrationPage } from '../features/civil-status/pages/CivilRegistrationPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
@@ -12,7 +12,7 @@ import { ResidentListPage } from '../features/population/pages/ResidentListPage'
 import { RelationshipTypePage } from '../features/population/pages/RelationshipTypePage'
 import { WelfareTypePage } from '../features/population/pages/WelfareTypePage'
 import { SchoolsPage } from '../features/residents/pages/SchoolsPage'
-import { SimpleCatalogPage } from '../features/residents/pages/SimpleCatalogPage'
+import { EthnicReligionPage } from '../features/residents/pages/EthnicReligionPage'
 import { AuditLogsPage } from '../features/system/pages/AuditLogsPage'
 import { GuidePage } from '../features/system/pages/GuidePage'
 import { HomePage } from '../features/system/pages/HomePage'
@@ -38,8 +38,9 @@ export const router = createBrowserRouter([
           { path: 'population-changes', element: <PopulationChangePage /> },
           { path: 'civil-registrations', element: <CivilRegistrationPage /> },
           { path: 'areas', element: <AreasPage /> },
-          { path: 'catalogs/ethnicities', element: <SimpleCatalogPage kind="ethnicities" /> },
-          { path: 'catalogs/religions', element: <SimpleCatalogPage kind="religions" /> },
+          { path: 'catalogs/ethnicities-religions', element: <EthnicReligionPage /> },
+          { path: 'catalogs/ethnicities', element: <Navigate to="/catalogs/ethnicities-religions" replace /> },
+          { path: 'catalogs/religions', element: <Navigate to="/catalogs/ethnicities-religions" replace /> },
           { path: 'catalogs/schools', element: <SchoolsPage /> },
           { path: 'catalogs/welfare-types', element: <WelfareTypePage /> },
           { path: 'catalogs/relationship-types', element: <RelationshipTypePage /> },

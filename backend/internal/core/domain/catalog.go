@@ -18,6 +18,8 @@ type Hamlet struct {
 	Name       string
 	SortOrder  int
 	IsActive   bool
+	ChildCount int  // direct, non-deleted child units the caller may see (list queries only)
+	InScope    bool // false for an ancestor shown only as context (see HamletFilter.WithAncestors)
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
@@ -29,8 +31,11 @@ type HamletFilter struct {
 	ParentID *uuid.UUID
 	IsActive *bool
 	Unscoped bool // when true (only allowed for user-management callers), bypasses area scope filtering
-	Page     int
-	PageSize int
+	// WithAncestors also returns, read-only, the ancestors of the caller's units, so a user
+	// managing some khóm of a phường still sees that phường as context (InScope=false).
+	WithAncestors bool
+	Page          int
+	PageSize      int
 }
 
 // CreateHamletInput holds data to create an administrative unit.

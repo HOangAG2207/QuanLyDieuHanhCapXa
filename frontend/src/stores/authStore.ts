@@ -37,3 +37,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     return user.permissions.includes(permission)
   },
 }))
+
+/**
+ * Only the system administrator sees whether catalog entries are active: other users
+ * see active entries only, with no status column, filter or checkbox.
+ */
+export const selectIsSuperAdmin = (s: { user: { roles: string[] } | null }) =>
+  s.user?.roles.includes('superAdmin') ?? false

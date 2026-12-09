@@ -249,6 +249,30 @@ func TestCatalogService_HierarchyAndAreaScope(t *testing.T) {
 	}, actor, "127.0.0.1"); !errors.Is(err, domain.ErrForbidden) {
 		t.Fatalf("expected ErrForbidden for out-of-scope CreateHamlet, got %v", err)
 	}
+
+	// A user managing only the khóm (not its phường) may edit it while it stays in place...
+	if _, err := svc.UpdateHamlet(scopedCtx, hamlet.ID, domain.UpdateHamletInput{
+		Level:    3,
+		ParentID: &commune.ID,
+		UnitType: "hamlet",
+		Code:     "KHOM-1",
+		Name:     "Khóm 1 (đổi tên)",
+		IsActive: true,
+	}, actor, "127.0.0.1"); err != nil {
+		t.Fatalf("scoped edit keeping the parent should succeed, got %v", err)
+	}
+	// ...but cannot move it under a phường outside their scope.
+	other, err := svc.CreateHamlet(adminCtx, domain.CreateHamletInput{
+		Level: 2, ParentID: &prov.ID, UnitType: "ward", Code: "PHUONG-MT", Name: "Phường Mỹ Thới", IsActive: true,
+	}, actor, "127.0.0.1")
+	if err != nil {
+		t.Fatalf("create second commune failed: %v", err)
+	}
+	if _, err := svc.UpdateHamlet(scopedCtx, hamlet.ID, domain.UpdateHamletInput{
+		Level: 3, ParentID: &other.ID, UnitType: "hamlet", Code: "KHOM-1", Name: "Khóm 1", IsActive: true,
+	}, actor, "127.0.0.1"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden moving into an out-of-scope parent, got %v", err)
+	}
 }
 
 func TestCatalogService_SystemRelationshipTypesAreProtected(t *testing.T) {
