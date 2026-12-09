@@ -20,7 +20,7 @@ export type CatalogItem = {
   is_active: boolean
 }
 
-export type Gender = 'male' | 'female' | 'other'
+export type Gender = 'male' | 'female'
 export type ResidentStatus = 'active' | 'deceased' | 'moved_out'
 
 export type Resident = {

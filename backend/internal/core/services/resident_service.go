@@ -190,7 +190,7 @@ func isValidPersonalID(pid *string) bool {
 }
 
 func isValidGender(g string) bool {
-	return g == domain.GenderMale || g == domain.GenderFemale || g == domain.GenderOther
+	return g == domain.GenderMale || g == domain.GenderFemale
 }
 
 func isValidResidentStatus(st string) bool {

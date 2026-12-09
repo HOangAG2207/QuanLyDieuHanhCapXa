@@ -34,7 +34,7 @@ export const residentSchema = z.object({
     .optional(),
   full_name: z.string().trim().min(2, 'Họ và tên tối thiểu 2 ký tự').max(200),
   date_of_birth: z.string().min(1, 'Vui lòng chọn ngày sinh'),
-  gender: z.enum(['male', 'female', 'other']),
+  gender: z.enum(['male', 'female']),
   ethnicity_id: z.string().optional(),
   religion_id: z.string().optional(),
   hometown: z.string().trim().max(300).optional(),

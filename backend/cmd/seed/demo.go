@@ -255,7 +255,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		{"r20", "TDP-TT", strPtr("099099000310"), "Ngô Quang Huy", dateUTC(1999, 5, 9), "male", "kinh", "none", "Kiên Giang", strPtr("0900002010"), "Công nhân khu công nghiệp", "active", nil},
 		{"r21", "THON-2", strPtr("099091000311"), "Đinh Thị Tuyết", dateUTC(1991, 10, 15), "female", "kinh", "none", "An Giang", strPtr("0900002011"), "Nhân viên văn phòng", "moved_out", strPtr("Đã chuyển cư trú sang địa phương khác")},
 		{"r22", "THON-3", strPtr("099088000312"), "Châu Văn Sóc", dateUTC(1988, 2, 18), "male", "khmer", "buddhism", "An Giang", strPtr("0900002012"), "Lái xe tải", "active", nil},
-		{"r23", "TDP-TT", strPtr("099097000313"), "Huỳnh Minh Tú", dateUTC(1997, 9, 25), "other", "hoa", "none", "TP.HCM", strPtr("0900002013"), "Thiết kế đồ hoạ", "active", nil},
+		{"r23", "TDP-TT", strPtr("099097000313"), "Huỳnh Minh Tú", dateUTC(1997, 9, 25), "male", "hoa", "none", "TP.HCM", strPtr("0900002013"), "Thiết kế đồ hoạ", "active", nil},
 		{"r24", "THON-1", strPtr("099090000314"), "Trần Quốc Tuấn", dateUTC(1990, 4, 11), "male", "kinh", "none", "An Giang", strPtr("0900002014"), "Bác sĩ trạm y tế", "active", nil},
 
 		// --- Age 60–85 (8 seniors: 4 active + 4 deceased / Khai tử) ---

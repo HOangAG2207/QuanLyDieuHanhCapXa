@@ -37,7 +37,6 @@ const PAGE_SIZE = 10
 const genderLabels: Record<Gender, string> = {
   male: 'Nam',
   female: 'Nữ',
-  other: 'Khác',
 }
 
 function formatDateVN(isoDate: string) {
@@ -649,7 +648,6 @@ export function ResidentTab() {
               <Select label="Giới tính *" {...register('gender')}>
                 <option value="male">Nam</option>
                 <option value="female">Nữ</option>
-                <option value="other">Khác</option>
               </Select>
             </div>
 
@@ -819,7 +817,6 @@ export function ResidentTab() {
                 <option value="">Tất cả giới tính</option>
                 <option value="male">Nam</option>
                 <option value="female">Nữ</option>
-                <option value="other">Khác</option>
               </Select>
 
               <Select

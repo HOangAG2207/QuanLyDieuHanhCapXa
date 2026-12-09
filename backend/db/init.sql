@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS residents (
     personal_id   varchar(12),
     full_name     varchar(200) NOT NULL,
     date_of_birth date         NOT NULL,
-    gender        varchar(10)  NOT NULL CHECK (gender IN ('male', 'female', 'other')),
+    gender        varchar(10)  NOT NULL CHECK (gender IN ('male', 'female')),
     ethnicity_id  uuid         REFERENCES ethnicities (id),
     religion_id   uuid         REFERENCES religions (id),
     hometown      varchar(300),

@@ -9,7 +9,6 @@ import (
 const (
 	GenderMale   = "male"
 	GenderFemale = "female"
-	GenderOther  = "other"
 
 	ResidentStatusActive   = "active"
 	ResidentStatusDeceased = "deceased"

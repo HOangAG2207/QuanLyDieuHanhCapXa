@@ -91,7 +91,7 @@ type ResidentRequest struct {
 	PersonalID  *string    `json:"personal_id" binding:"omitempty,max=12"`
 	FullName    string     `json:"full_name" binding:"required,min=2,max=200"`
 	DateOfBirth string     `json:"date_of_birth" binding:"required"` // YYYY-MM-DD
-	Gender      string     `json:"gender" binding:"required,oneof=male female other"`
+	Gender      string     `json:"gender" binding:"required,oneof=male female"`
 	EthnicityID *uuid.UUID `json:"ethnicity_id"`
 	ReligionID  *uuid.UUID `json:"religion_id"`
 	Hometown    *string    `json:"hometown" binding:"omitempty,max=300"`
