@@ -354,10 +354,13 @@ export function MainLayout() {
   }
 
   const renderNavGroups = (options: { hidden?: boolean; onItemClick?: () => void }) => (
-    <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-      {visibleGroups.map((group) => (
-        <div key={group.id} className="space-y-1">
-          <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-white/55 uppercase">
+    <nav className="flex-1 space-y-3.5 overflow-y-auto p-3">
+      {visibleGroups.map((group, idx) => (
+        <div
+          key={group.id}
+          className={`space-y-1 ${idx > 0 ? 'border-t border-white/10 pt-3' : ''}`}
+        >
+          <p className="px-2.5 pt-0.5 pb-0.5 text-[11px] font-semibold tracking-wider text-amber-300/80 uppercase">
             {group.title}
           </p>
 
