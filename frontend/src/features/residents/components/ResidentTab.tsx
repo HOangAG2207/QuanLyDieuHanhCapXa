@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { ActionIconButton } from '../../../components/ui/ActionIconButton'
-import { Badge } from '../../../components/ui/Badge'
+import { Badge, type BadgeColor } from '../../../components/ui/Badge'
 import {
   BulkDeleteBar,
   RowCheckbox,
@@ -25,18 +25,63 @@ import {
   useEthnicities,
   useHamlets,
   useReligions,
+  useResidentDetail,
   useResidents,
   useUpdateResident,
 } from '../api'
 import { buildHamletTreeList, formatHamletOptionLabel } from '../areaLevels'
 import { residentSchema, type ResidentFormValues } from '../schemas'
-import type { Gender, Resident } from '../types'
+import type { Gender, ResidenceType, Resident, ResidentResidenceSummary } from '../types'
 
 const PAGE_SIZE = 10
 
 const genderLabels: Record<Gender, string> = {
   male: 'Nam',
   female: 'Nữ',
+}
+
+const residenceTypeLabels: Record<ResidenceType, string> = {
+  permanent: 'Thường trú',
+  temporary: 'Tạm trú',
+  temporary_absence: 'Tạm vắng',
+}
+
+const residenceTypeColors: Record<ResidenceType, BadgeColor> = {
+  permanent: 'indigo',
+  temporary: 'sky',
+  temporary_absence: 'purple',
+}
+
+function calcAge(isoDate: string): number | null {
+  const parts = isoDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+  const today = new Date()
+  let age = today.getFullYear() - parts[0]
+  const m = today.getMonth() + 1 - parts[1]
+  if (m < 0 || (m === 0 && today.getDate() < parts[2])) age -= 1
+  return age >= 0 ? age : null
+}
+
+function getResidenceBadge(r: ResidentResidenceSummary): { label: string; color: BadgeColor } {
+  if (r.status === 'cancelled') return { label: 'Đã huỷ', color: 'red' }
+  if (r.status === 'expired') return { label: 'Hết hạn', color: 'amber' }
+  if (r.residence_type !== 'permanent' && r.end_date) {
+    const parts = r.end_date.split('-').map(Number)
+    if (parts.length === 3 && !parts.some((n) => Number.isNaN(n))) {
+      const now = new Date()
+      const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+      const targetUTC = Date.UTC(parts[0], parts[1] - 1, parts[2])
+      const daysLeft = Math.round((targetUTC - todayUTC) / 86_400_000)
+      if (daysLeft < 0) return { label: 'Hết hạn', color: 'amber' }
+      if (daysLeft <= 15) {
+        return {
+          label: daysLeft === 0 ? 'Sắp hết hạn (hôm nay)' : `Sắp hết hạn (còn ${daysLeft} ngày)`,
+          color: 'orange',
+        }
+      }
+    }
+  }
+  return { label: 'Còn hiệu lực', color: 'emerald' }
 }
 
 function formatDateVN(isoDate: string) {
@@ -70,6 +115,8 @@ export function ResidentTab() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Resident | null>(null)
   const [viewing, setViewing] = useState<Resident | null>(null)
+  const { data: viewingDetail, isPending: detailPending } = useResidentDetail(viewing?.id)
+  const detail = viewingDetail ?? viewing
 
   const parsedMinAge = minAgeFilter.trim() !== '' ? Number(minAgeFilter) : undefined
   const parsedMaxAge = maxAgeFilter.trim() !== '' ? Number(maxAgeFilter) : undefined
@@ -717,68 +764,250 @@ export function ResidentTab() {
       {/* Resident Detail Modal */}
       <Modal
         open={Boolean(viewing)}
-        title={viewing ? `Hồ sơ nhân khẩu: ${viewing.full_name}` : 'Hồ sơ nhân khẩu'}
+        title={detail ? `Hồ sơ nhân khẩu: ${detail.full_name}` : 'Hồ sơ nhân khẩu'}
         onClose={() => setViewing(null)}
-        maxWidthClass="max-w-2xl"
+        maxWidthClass="max-w-3xl"
       >
-        {viewing ? (
+        {detail ? (
           <div className="space-y-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-4 py-3">
+            {/* Summary Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-3">
               <div>
-                <p className="text-base font-bold text-slate-900">{viewing.full_name}</p>
+                <p className="text-base font-bold text-slate-900">{detail.full_name}</p>
                 <p className="mt-0.5 font-mono text-xs text-slate-600">
-                  CCCD/Định danh: {viewing.personal_id ?? 'Chưa cấp'}
+                  CCCD / Số định danh: {detail.personal_id ?? 'Chưa cấp'}
                 </p>
               </div>
-              {viewing.hamlet_name ? (
-                <Badge color="sky">{viewing.hamlet_name}</Badge>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {detail.hamlet_name ? <Badge color="sky">{detail.hamlet_name}</Badge> : null}
+                {detail.status === 'deceased' ? (
+                  <Badge color="slate" dot>
+                    Đã khai tử
+                  </Badge>
+                ) : detail.status === 'moved_out' ? (
+                  <Badge color="amber" dot>
+                    Đã chuyển đi
+                  </Badge>
+                ) : (
+                  <Badge color="emerald" dot>
+                    Đang sinh sống
+                  </Badge>
+                )}
+              </div>
             </div>
 
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Ngày sinh</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">
-                  {formatDateVN(viewing.date_of_birth)}
-                </dd>
+            {/* Group 1: Thông tin cá nhân */}
+            <section className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="h-4 w-1 rounded-full bg-primary-600" aria-hidden="true" />
+                <h4 className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+                  1. Thông tin cá nhân
+                </h4>
               </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Giới tính</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">
-                  {genderLabels[viewing.gender]}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Dân tộc</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">
-                  {viewing.ethnicity_name ?? '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Tôn giáo</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">
-                  {viewing.religion_name ?? '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Số điện thoại</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">{viewing.phone ?? '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Nghề nghiệp</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">{viewing.occupation ?? '—'}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-medium text-slate-500">Quê quán</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">{viewing.hometown ?? '—'}</dd>
-              </div>
-              {viewing.note ? (
-                <div className="sm:col-span-2">
-                  <dt className="text-xs font-medium text-slate-500">Ghi chú</dt>
-                  <dd className="mt-0.5 text-slate-700">{viewing.note}</dd>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Ngày sinh</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {formatDateVN(detail.date_of_birth)}
+                    {calcAge(detail.date_of_birth) !== null ? (
+                      <span className="ml-1.5 text-xs font-normal text-slate-500">
+                        ({calcAge(detail.date_of_birth)} tuổi)
+                      </span>
+                    ) : null}
+                  </dd>
                 </div>
-              ) : null}
-            </dl>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Giới tính</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {genderLabels[detail.gender]}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Dân tộc</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {detail.ethnicity_name ?? '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Tôn giáo</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {detail.religion_name ?? '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Số điện thoại</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">{detail.phone ?? '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Nghề nghiệp</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">{detail.occupation ?? '—'}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-slate-500">Quê quán</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">{detail.hometown ?? '—'}</dd>
+                </div>
+                {detail.note ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-medium text-slate-500">Ghi chú</dt>
+                    <dd className="mt-0.5 text-slate-700">{detail.note}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+
+            {/* Group 2: Hộ gia đình */}
+            <section className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="h-4 w-1 rounded-full bg-emerald-600" aria-hidden="true" />
+                <h4 className="text-xs font-bold tracking-wider text-emerald-700 uppercase">
+                  2. Hộ gia đình
+                </h4>
+              </div>
+              {detailPending && !viewingDetail ? (
+                <p className="text-xs text-slate-500">Đang tải thông tin hộ gia đình...</p>
+              ) : detail.current_household ? (
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Mã hộ gia đình</dt>
+                    <dd className="mt-0.5 flex items-center gap-2">
+                      <span className="font-mono font-semibold text-slate-900">
+                        {detail.current_household.household_code}
+                      </span>
+                      <Badge
+                        color={detail.current_household.status === 'active' ? 'emerald' : 'slate'}
+                        dot
+                      >
+                        {detail.current_household.status === 'active' ? 'Hoạt động' : 'Đã giải thể'}
+                      </Badge>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Quan hệ với chủ hộ</dt>
+                    <dd className="mt-0.5 font-medium text-slate-900">
+                      {detail.current_household.relationship_name || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Đơn vị địa bàn</dt>
+                    <dd className="mt-0.5 font-medium text-slate-900">
+                      {detail.current_household.hamlet_name || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Ngày vào hộ</dt>
+                    <dd className="mt-0.5 font-medium text-slate-900">
+                      {formatDateVN(detail.current_household.joined_at)}
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-medium text-slate-500">Địa chỉ hộ</dt>
+                    <dd className="mt-0.5 font-medium text-slate-900">
+                      {detail.current_household.address_detail}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-xs text-slate-500">Chưa gắn vào hộ gia đình nào.</p>
+              )}
+            </section>
+
+            {/* Group 3: Thông tin cư trú */}
+            <section className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="h-4 w-1 rounded-full bg-indigo-600" aria-hidden="true" />
+                <h4 className="text-xs font-bold tracking-wider text-indigo-700 uppercase">
+                  3. Thông tin cư trú ({detail.residences?.length ?? 0})
+                </h4>
+              </div>
+              {detailPending && !viewingDetail ? (
+                <p className="text-xs text-slate-500">Đang tải thông tin cư trú...</p>
+              ) : detail.residences && detail.residences.length > 0 ? (
+                <div className="space-y-2.5">
+                  {detail.residences.map((r) => {
+                    const st = getResidenceBadge(r)
+                    return (
+                      <div
+                        key={r.id}
+                        className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge color={residenceTypeColors[r.residence_type]}>
+                              {residenceTypeLabels[r.residence_type]}
+                            </Badge>
+                            <Badge color={st.color} dot>
+                              {st.label}
+                            </Badge>
+                          </div>
+                          <span className="text-xs font-medium text-slate-600">
+                            {r.residence_type === 'permanent'
+                              ? `Từ ${formatDateVN(r.start_date)} • Không thời hạn`
+                              : `${formatDateVN(r.start_date)} → ${r.end_date ? formatDateVN(r.end_date) : 'Chưa xác định'}`}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 font-medium text-slate-800">
+                          {r.hamlet_name ? `${r.hamlet_name} — ` : ''}
+                          {r.address_detail}
+                        </p>
+                        {r.reason ? (
+                          <p className="mt-0.5 text-xs text-slate-500">Ghi chú: {r.reason}</p>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">Chưa có thông tin đăng ký cư trú nào.</p>
+              )}
+            </section>
+
+            {/* Group 4: Khai sinh / Khai tử */}
+            <section className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="h-4 w-1 rounded-full bg-amber-500" aria-hidden="true" />
+                <h4 className="text-xs font-bold tracking-wider text-amber-700 uppercase">
+                  4. Hồ sơ khai sinh/tử ({detail.vital_events?.length ?? 0})
+                </h4>
+              </div>
+              {detailPending && !viewingDetail ? (
+                <p className="text-xs text-slate-500">Đang tải hồ sơ khai sinh/tử...</p>
+              ) : detail.vital_events && detail.vital_events.length > 0 ? (
+                <div className="space-y-2.5">
+                  {detail.vital_events.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge color={ev.change_type === 'birth' ? 'emerald' : 'slate'} dot>
+                            {ev.change_type === 'birth' ? 'Khai sinh' : 'Khai tử'}
+                          </Badge>
+                          {ev.reference_no ? (
+                            <span className="font-mono text-xs font-semibold text-slate-700">
+                              Số: {ev.reference_no}
+                            </span>
+                          ) : null}
+                          {ev.household_code ? (
+                            <span className="font-mono text-xs text-slate-500">
+                              • Hộ {ev.household_code}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="text-xs font-medium text-slate-600">
+                          Ngày đăng ký: {formatDateVN(ev.effective_date)}
+                        </span>
+                      </div>
+                      {ev.note ? (
+                        <p className="mt-1 text-xs text-slate-600">{ev.note}</p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">Chưa có hồ sơ khai sinh hoặc khai tử.</p>
+              )}
+            </section>
 
             <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
               <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
@@ -788,7 +1017,7 @@ export function ResidentTab() {
                 <Button
                   type="button"
                   onClick={() => {
-                    const target = viewing
+                    const target = detail
                     setViewing(null)
                     openEdit(target)
                   }}

@@ -80,26 +80,62 @@ type CatalogItemInput struct {
 	IsActive bool
 }
 
+// ResidentHouseholdSummary holds current household membership info for resident detail view.
+type ResidentHouseholdSummary struct {
+	HouseholdID      uuid.UUID
+	HouseholdCode    string
+	HamletName       string
+	AddressDetail    string
+	Status           string
+	RelationshipName string
+	JoinedAt         time.Time
+}
+
+// ResidentResidenceSummary holds a residence registration summary for resident detail view.
+type ResidentResidenceSummary struct {
+	ID            uuid.UUID
+	ResidenceType string
+	HamletName    string
+	AddressDetail string
+	StartDate     time.Time
+	EndDate       *time.Time
+	Status        string
+	Reason        *string
+}
+
+// ResidentVitalEventSummary holds a birth/death registration summary for resident detail view.
+type ResidentVitalEventSummary struct {
+	ID            uuid.UUID
+	ChangeType    string
+	EffectiveDate time.Time
+	ReferenceNo   *string
+	HouseholdCode *string
+	Note          *string
+}
+
 // Resident represents a citizen / resident record (nhân khẩu).
 type Resident struct {
-	ID            uuid.UUID
-	HamletID      *uuid.UUID
-	HamletName    *string
-	PersonalID    *string // 12-digit CCCD / số định danh cá nhân (optional for newborns)
-	FullName      string
-	DateOfBirth   time.Time
-	Gender        string
-	EthnicityID   *uuid.UUID
-	EthnicityName *string
-	ReligionID    *uuid.UUID
-	ReligionName  *string
-	Hometown      *string
-	Phone         *string
-	Occupation    *string
-	Status        string
-	Note          *string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID               uuid.UUID
+	HamletID         *uuid.UUID
+	HamletName       *string
+	PersonalID       *string // 12-digit CCCD / số định danh cá nhân (optional for newborns)
+	FullName         string
+	DateOfBirth      time.Time
+	Gender           string
+	EthnicityID      *uuid.UUID
+	EthnicityName    *string
+	ReligionID       *uuid.UUID
+	ReligionName     *string
+	Hometown         *string
+	Phone            *string
+	Occupation       *string
+	Status           string
+	Note             *string
+	CurrentHousehold *ResidentHouseholdSummary
+	Residences       []ResidentResidenceSummary
+	VitalEvents      []ResidentVitalEventSummary
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 // ResidentFilter filters resident list queries.

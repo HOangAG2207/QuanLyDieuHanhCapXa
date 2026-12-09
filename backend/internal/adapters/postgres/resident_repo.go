@@ -82,8 +82,9 @@ func (r *residentRepository) List(ctx context.Context, filter domain.ResidentFil
 }
 
 func (r *residentRepository) FindByID(ctx context.Context, id uuid.UUID) (domain.Resident, error) {
+	db := r.db.WithContext(ctx)
 	var m models.ResidentModel
-	if err := r.db.WithContext(ctx).
+	if err := db.
 		Preload("Hamlet").
 		Preload("Ethnicity").
 		Preload("Religion").
@@ -91,7 +92,90 @@ func (r *residentRepository) FindByID(ctx context.Context, id uuid.UUID) (domain
 		First(&m).Error; err != nil {
 		return domain.Resident{}, mapDBError(err)
 	}
-	return toDomainResident(m), nil
+	res := toDomainResident(m)
+
+	// Load current household membership (if any)
+	var member models.HouseholdMemberModel
+	if err := db.
+		Preload("Relationship").
+		Where("resident_id = ? AND is_current = true", id).
+		First(&member).Error; err == nil {
+		var hh models.HouseholdModel
+		if err := db.
+			Preload("Hamlet").
+			Where("id = ? AND deleted_at IS NULL", member.HouseholdID).
+			First(&hh).Error; err == nil {
+			var hamletName, relName string
+			if hh.Hamlet != nil {
+				hamletName = hh.Hamlet.Name
+			}
+			if member.Relationship != nil {
+				relName = member.Relationship.Name
+			}
+			res.CurrentHousehold = &domain.ResidentHouseholdSummary{
+				HouseholdID:      hh.ID,
+				HouseholdCode:    hh.HouseholdCode,
+				HamletName:       hamletName,
+				AddressDetail:    hh.AddressDetail,
+				Status:           hh.Status,
+				RelationshipName: relName,
+				JoinedAt:         member.JoinedAt,
+			}
+		}
+	}
+
+	// Load residence registrations (latest first)
+	var residenceRows []models.ResidenceModel
+	if err := db.
+		Preload("Hamlet").
+		Where("resident_id = ? AND deleted_at IS NULL", id).
+		Order("start_date DESC, created_at DESC").
+		Find(&residenceRows).Error; err == nil && len(residenceRows) > 0 {
+		res.Residences = make([]domain.ResidentResidenceSummary, 0, len(residenceRows))
+		for _, rr := range residenceRows {
+			var hamletName string
+			if rr.Hamlet != nil {
+				hamletName = rr.Hamlet.Name
+			}
+			res.Residences = append(res.Residences, domain.ResidentResidenceSummary{
+				ID:            rr.ID,
+				ResidenceType: rr.ResidenceType,
+				HamletName:    hamletName,
+				AddressDetail: rr.AddressDetail,
+				StartDate:     rr.StartDate,
+				EndDate:       rr.EndDate,
+				Status:        rr.Status,
+				Reason:        rr.Reason,
+			})
+		}
+	}
+
+	// Load vital events (birth / death)
+	var eventRows []models.PopulationChangeModel
+	if err := db.
+		Preload("Household").
+		Where("resident_id = ? AND change_type IN ?", id, []string{domain.ChangeTypeBirth, domain.ChangeTypeDeath}).
+		Order("effective_date DESC, created_at DESC").
+		Find(&eventRows).Error; err == nil && len(eventRows) > 0 {
+		res.VitalEvents = make([]domain.ResidentVitalEventSummary, 0, len(eventRows))
+		for _, ev := range eventRows {
+			var hhCode *string
+			if ev.Household != nil {
+				c := ev.Household.HouseholdCode
+				hhCode = &c
+			}
+			res.VitalEvents = append(res.VitalEvents, domain.ResidentVitalEventSummary{
+				ID:            ev.ID,
+				ChangeType:    ev.ChangeType,
+				EffectiveDate: ev.EffectiveDate,
+				ReferenceNo:   ev.ReferenceNo,
+				HouseholdCode: hhCode,
+				Note:          ev.Note,
+			})
+		}
+	}
+
+	return res, nil
 }
 
 func (r *residentRepository) Create(ctx context.Context, res domain.Resident, actorID uuid.UUID) error {

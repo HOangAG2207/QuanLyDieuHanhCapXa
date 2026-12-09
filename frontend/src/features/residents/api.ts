@@ -253,6 +253,14 @@ export function useResidents(params: {
   })
 }
 
+export function useResidentDetail(id?: string) {
+  return useQuery({
+    queryKey: ['residents', 'detail', id],
+    queryFn: async () => (await apiRequest<{ data: Resident }>(`/residents/${id}`)).data,
+    enabled: Boolean(id),
+  })
+}
+
 function residentPayload(values: ResidentFormValues) {
   return {
     hamlet_id: values.hamlet_id || null,

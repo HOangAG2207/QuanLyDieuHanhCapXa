@@ -23,6 +23,36 @@ export type CatalogItem = {
 export type Gender = 'male' | 'female'
 export type ResidentStatus = 'active' | 'deceased' | 'moved_out'
 
+export type ResidentHouseholdSummary = {
+  household_id: string
+  household_code: string
+  hamlet_name: string
+  address_detail: string
+  status: HouseholdStatus
+  relationship_name: string
+  joined_at: string
+}
+
+export type ResidentResidenceSummary = {
+  id: string
+  residence_type: ResidenceType
+  hamlet_name: string
+  address_detail: string
+  start_date: string
+  end_date?: string
+  status: ResidenceStatus
+  reason?: string
+}
+
+export type ResidentVitalEventSummary = {
+  id: string
+  change_type: 'birth' | 'death'
+  effective_date: string
+  reference_no?: string
+  household_code?: string
+  note?: string
+}
+
 export type Resident = {
   id: string
   hamlet_id?: string
@@ -40,6 +70,9 @@ export type Resident = {
   occupation?: string
   status: ResidentStatus
   note?: string
+  current_household?: ResidentHouseholdSummary
+  residences?: ResidentResidenceSummary[]
+  vital_events?: ResidentVitalEventSummary[]
   created_at: string
   updated_at: string
 }

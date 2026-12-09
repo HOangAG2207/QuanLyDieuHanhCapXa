@@ -101,29 +101,62 @@ type ResidentRequest struct {
 	Note        *string    `json:"note"`
 }
 
+type ResidentHouseholdSummaryResponse struct {
+	HouseholdID      uuid.UUID `json:"household_id"`
+	HouseholdCode    string    `json:"household_code"`
+	HamletName       string    `json:"hamlet_name"`
+	AddressDetail    string    `json:"address_detail"`
+	Status           string    `json:"status"`
+	RelationshipName string    `json:"relationship_name"`
+	JoinedAt         string    `json:"joined_at"`
+}
+
+type ResidentResidenceSummaryResponse struct {
+	ID            uuid.UUID `json:"id"`
+	ResidenceType string    `json:"residence_type"`
+	HamletName    string    `json:"hamlet_name"`
+	AddressDetail string    `json:"address_detail"`
+	StartDate     string    `json:"start_date"`
+	EndDate       *string   `json:"end_date,omitempty"`
+	Status        string    `json:"status"`
+	Reason        *string   `json:"reason,omitempty"`
+}
+
+type ResidentVitalEventSummaryResponse struct {
+	ID            uuid.UUID `json:"id"`
+	ChangeType    string    `json:"change_type"`
+	EffectiveDate string    `json:"effective_date"`
+	ReferenceNo   *string   `json:"reference_no,omitempty"`
+	HouseholdCode *string   `json:"household_code,omitempty"`
+	Note          *string   `json:"note,omitempty"`
+}
+
 type ResidentResponse struct {
-	ID            uuid.UUID  `json:"id"`
-	HamletID      *uuid.UUID `json:"hamlet_id,omitempty"`
-	HamletName    *string    `json:"hamlet_name,omitempty"`
-	PersonalID    *string    `json:"personal_id,omitempty"`
-	FullName      string     `json:"full_name"`
-	DateOfBirth   string     `json:"date_of_birth"` // YYYY-MM-DD
-	Gender        string     `json:"gender"`
-	EthnicityID   *uuid.UUID `json:"ethnicity_id,omitempty"`
-	EthnicityName *string    `json:"ethnicity_name,omitempty"`
-	ReligionID    *uuid.UUID `json:"religion_id,omitempty"`
-	ReligionName  *string    `json:"religion_name,omitempty"`
-	Hometown      *string    `json:"hometown,omitempty"`
-	Phone         *string    `json:"phone,omitempty"`
-	Occupation    *string    `json:"occupation,omitempty"`
-	Status        string     `json:"status"`
-	Note          *string    `json:"note,omitempty"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	ID               uuid.UUID                           `json:"id"`
+	HamletID         *uuid.UUID                          `json:"hamlet_id,omitempty"`
+	HamletName       *string                             `json:"hamlet_name,omitempty"`
+	PersonalID       *string                             `json:"personal_id,omitempty"`
+	FullName         string                              `json:"full_name"`
+	DateOfBirth      string                              `json:"date_of_birth"` // YYYY-MM-DD
+	Gender           string                              `json:"gender"`
+	EthnicityID      *uuid.UUID                          `json:"ethnicity_id,omitempty"`
+	EthnicityName    *string                             `json:"ethnicity_name,omitempty"`
+	ReligionID       *uuid.UUID                          `json:"religion_id,omitempty"`
+	ReligionName     *string                             `json:"religion_name,omitempty"`
+	Hometown         *string                             `json:"hometown,omitempty"`
+	Phone            *string                             `json:"phone,omitempty"`
+	Occupation       *string                             `json:"occupation,omitempty"`
+	Status           string                              `json:"status"`
+	Note             *string                             `json:"note,omitempty"`
+	CurrentHousehold *ResidentHouseholdSummaryResponse   `json:"current_household,omitempty"`
+	Residences       []ResidentResidenceSummaryResponse  `json:"residences,omitempty"`
+	VitalEvents      []ResidentVitalEventSummaryResponse `json:"vital_events,omitempty"`
+	CreatedAt        time.Time                           `json:"created_at"`
+	UpdatedAt        time.Time                           `json:"updated_at"`
 }
 
 func ToResidentResponse(r domain.Resident) ResidentResponse {
-	return ResidentResponse{
+	out := ResidentResponse{
 		ID:            r.ID,
 		HamletID:      r.HamletID,
 		HamletName:    r.HamletName,
@@ -143,4 +176,49 @@ func ToResidentResponse(r domain.Resident) ResidentResponse {
 		CreatedAt:     r.CreatedAt,
 		UpdatedAt:     r.UpdatedAt,
 	}
+	if r.CurrentHousehold != nil {
+		out.CurrentHousehold = &ResidentHouseholdSummaryResponse{
+			HouseholdID:      r.CurrentHousehold.HouseholdID,
+			HouseholdCode:    r.CurrentHousehold.HouseholdCode,
+			HamletName:       r.CurrentHousehold.HamletName,
+			AddressDetail:    r.CurrentHousehold.AddressDetail,
+			Status:           r.CurrentHousehold.Status,
+			RelationshipName: r.CurrentHousehold.RelationshipName,
+			JoinedAt:         r.CurrentHousehold.JoinedAt.Format("2006-01-02"),
+		}
+	}
+	if len(r.Residences) > 0 {
+		out.Residences = make([]ResidentResidenceSummaryResponse, 0, len(r.Residences))
+		for _, rr := range r.Residences {
+			var endStr *string
+			if rr.EndDate != nil {
+				s := rr.EndDate.Format("2006-01-02")
+				endStr = &s
+			}
+			out.Residences = append(out.Residences, ResidentResidenceSummaryResponse{
+				ID:            rr.ID,
+				ResidenceType: rr.ResidenceType,
+				HamletName:    rr.HamletName,
+				AddressDetail: rr.AddressDetail,
+				StartDate:     rr.StartDate.Format("2006-01-02"),
+				EndDate:       endStr,
+				Status:        rr.Status,
+				Reason:        rr.Reason,
+			})
+		}
+	}
+	if len(r.VitalEvents) > 0 {
+		out.VitalEvents = make([]ResidentVitalEventSummaryResponse, 0, len(r.VitalEvents))
+		for _, ev := range r.VitalEvents {
+			out.VitalEvents = append(out.VitalEvents, ResidentVitalEventSummaryResponse{
+				ID:            ev.ID,
+				ChangeType:    ev.ChangeType,
+				EffectiveDate: ev.EffectiveDate.Format("2006-01-02"),
+				ReferenceNo:   ev.ReferenceNo,
+				HouseholdCode: ev.HouseholdCode,
+				Note:          ev.Note,
+			})
+		}
+	}
+	return out
 }
