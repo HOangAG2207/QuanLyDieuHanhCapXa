@@ -21,6 +21,56 @@ type NavGroup = {
 
 const SIDEBAR_STORAGE_KEY = 'qlxa_sidebar_collapsed'
 
+const WEEKDAYS_VN = [
+  'Chủ Nhật',
+  'Thứ Hai',
+  'Thứ Ba',
+  'Thứ Tư',
+  'Thứ Năm',
+  'Thứ Sáu',
+  'Thứ Bảy',
+]
+
+function HeaderClock() {
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const timeText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  const dateText = `${WEEKDAYS_VN[now.getDay()]}, ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="hidden size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700 sm:flex">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-4"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+      </span>
+      <div className="min-w-0 leading-tight">
+        <p className="font-mono text-[15px] font-bold tracking-tight text-slate-800 tabular-nums">
+          {timeText}
+        </p>
+        <p className="truncate text-[11px] font-medium text-slate-500">{dateText}</p>
+      </div>
+    </div>
+  )
+}
+
 const navGroups: NavGroup[] = [
   {
     id: 'general',
@@ -555,9 +605,7 @@ export function MainLayout() {
               </svg>
             </button>
 
-            <h1 className="truncate text-base font-semibold text-slate-900">
-              Hệ thống quản lý điều hành
-            </h1>
+            <HeaderClock />
           </div>
 
           {user ? (
