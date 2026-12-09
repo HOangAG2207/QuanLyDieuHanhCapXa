@@ -118,9 +118,14 @@ type ResidentModel struct {
 	Religion    *ReligionModel  `gorm:"foreignKey:ReligionID;references:ID"`
 	Hometown    *string         `gorm:"column:hometown"`
 	Phone       *string         `gorm:"column:phone"`
-	Occupation  *string         `gorm:"column:occupation"`
-	Status      string          `gorm:"column:status"`
-	Note        *string         `gorm:"column:note"`
+	Occupation       *string        `gorm:"column:occupation"`
+	Status           string         `gorm:"column:status"`
+	FatherResidentID *uuid.UUID     `gorm:"column:father_resident_id"`
+	Father           *ResidentModel `gorm:"foreignKey:FatherResidentID;references:ID"`
+	MotherResidentID *uuid.UUID     `gorm:"column:mother_resident_id"`
+	Mother           *ResidentModel `gorm:"foreignKey:MotherResidentID;references:ID"`
+	DateOfDeath      *time.Time     `gorm:"column:date_of_death;type:date"`
+	Note             *string        `gorm:"column:note"`
 	CreatedAt   time.Time       `gorm:"column:created_at"`
 	UpdatedAt   time.Time       `gorm:"column:updated_at"`
 	CreatedBy   *uuid.UUID      `gorm:"column:created_by"`

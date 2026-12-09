@@ -132,9 +132,11 @@ func (h *ResidentHandler) Create(c *gin.Context) {
 		ReligionID:  req.ReligionID,
 		Hometown:    req.Hometown,
 		Phone:       req.Phone,
-		Occupation:  req.Occupation,
-		Status:      req.Status,
-		Note:        req.Note,
+		Occupation:       req.Occupation,
+		Status:           req.Status,
+		FatherResidentID: req.FatherResidentID,
+		MotherResidentID: req.MotherResidentID,
+		Note:             req.Note,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)
@@ -174,9 +176,11 @@ func (h *ResidentHandler) Update(c *gin.Context) {
 		ReligionID:  req.ReligionID,
 		Hometown:    req.Hometown,
 		Phone:       req.Phone,
-		Occupation:  req.Occupation,
-		Status:      req.Status,
-		Note:        req.Note,
+		Occupation:       req.Occupation,
+		Status:           req.Status,
+		FatherResidentID: req.FatherResidentID,
+		MotherResidentID: req.MotherResidentID,
+		Note:             req.Note,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)

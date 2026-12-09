@@ -131,6 +131,11 @@ type Resident struct {
 	Phone            *string
 	Occupation       *string
 	Status           string
+	FatherResidentID *uuid.UUID
+	FatherName       *string
+	MotherResidentID *uuid.UUID
+	MotherName       *string
+	DateOfDeath      *time.Time
 	Note             *string
 	CurrentHousehold *ResidentHouseholdSummary
 	Residences       []ResidentResidenceSummary
@@ -163,23 +168,27 @@ type CreateResidentInput struct {
 	ReligionID  *uuid.UUID
 	Hometown    *string
 	Phone       *string
-	Occupation  *string
-	Status      string
-	Note        *string
+	Occupation       *string
+	Status           string
+	FatherResidentID *uuid.UUID
+	MotherResidentID *uuid.UUID
+	Note             *string
 }
 
 // UpdateResidentInput holds data to update a resident.
 type UpdateResidentInput struct {
-	HamletID    *uuid.UUID
-	PersonalID  *string
-	FullName    string
-	DateOfBirth time.Time
-	Gender      string
-	EthnicityID *uuid.UUID
-	ReligionID  *uuid.UUID
-	Hometown    *string
-	Phone       *string
-	Occupation  *string
-	Status      string
-	Note        *string
+	HamletID         *uuid.UUID
+	PersonalID       *string
+	FullName         string
+	DateOfBirth      time.Time
+	Gender           string
+	EthnicityID      *uuid.UUID
+	ReligionID       *uuid.UUID
+	Hometown         *string
+	Phone            *string
+	Occupation       *string
+	Status           string
+	FatherResidentID *uuid.UUID
+	MotherResidentID *uuid.UUID
+	Note             *string
 }

@@ -61,6 +61,8 @@ export const residentSchema = z.object({
   hometown: z.string().trim().max(300).optional(),
   phone: z.string().trim().max(20).optional(),
   occupation: z.string().trim().max(150).optional(),
+  father_resident_id: z.string().optional(),
+  mother_resident_id: z.string().optional(),
   note: z.string().trim().max(1000).optional(),
 })
 

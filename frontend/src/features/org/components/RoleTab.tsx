@@ -64,9 +64,14 @@ const SIDEBAR_PERMISSION_SECTIONS: Array<{
     resources: ['areas', 'ethnicities', 'religions', 'schools', 'school_levels', 'school_types'],
   },
   {
-    id: 'population',
-    title: 'Tư pháp, Hộ tịch',
-    resources: ['residents', 'households', 'population_changes', 'residences'],
+    id: 'civil-status',
+    title: 'Tư pháp – Hộ tịch',
+    resources: ['residents', 'population_changes'],
+  },
+  {
+    id: 'residence-household',
+    title: 'Cư trú – Hộ gia đình',
+    resources: ['households', 'residences'],
   },
   {
     id: 'admin',

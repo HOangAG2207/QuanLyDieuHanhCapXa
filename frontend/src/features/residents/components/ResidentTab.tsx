@@ -153,6 +153,21 @@ export function ResidentTab() {
   )
   const { data: ethnicities = [] } = useEthnicities()
   const { data: religions = [] } = useReligions()
+  const { data: allResidentsForParent } = useResidents({ page: 1, pageSize: 200 })
+  const fatherOptions = useMemo(
+    () =>
+      (allResidentsForParent?.data ?? []).filter(
+        (r) => r.gender === 'male' && r.id !== editing?.id,
+      ),
+    [allResidentsForParent, editing?.id],
+  )
+  const motherOptions = useMemo(
+    () =>
+      (allResidentsForParent?.data ?? []).filter(
+        (r) => r.gender === 'female' && r.id !== editing?.id,
+      ),
+    [allResidentsForParent, editing?.id],
+  )
 
   const createMutation = useCreateResident()
   const updateMutation = useUpdateResident()
@@ -195,6 +210,8 @@ export function ResidentTab() {
       hometown: '',
       phone: '',
       occupation: '',
+      father_resident_id: '',
+      mother_resident_id: '',
       note: '',
     },
   })
@@ -213,6 +230,8 @@ export function ResidentTab() {
         hometown: editing.hometown ?? '',
         phone: editing.phone ?? '',
         occupation: editing.occupation ?? '',
+        father_resident_id: editing.father_resident_id ?? '',
+        mother_resident_id: editing.mother_resident_id ?? '',
         note: editing.note ?? '',
       })
     } else {
@@ -227,6 +246,8 @@ export function ResidentTab() {
         hometown: '',
         phone: '',
         occupation: '',
+        father_resident_id: '',
+        mother_resident_id: '',
         note: '',
       })
     }
@@ -751,6 +772,30 @@ export function ResidentTab() {
 
           <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+              Quan hệ gia đình (Hộ tịch)
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select label="Cha (Hồ sơ nhân khẩu)" {...register('father_resident_id')}>
+                <option value="">-- Chưa liên kết --</option>
+                {fatherOptions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+                  </option>
+                ))}
+              </Select>
+              <Select label="Mẹ (Hồ sơ nhân khẩu)" {...register('mother_resident_id')}>
+                <option value="">-- Chưa liên kết --</option>
+                {motherOptions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-bold tracking-wider text-primary-700 uppercase">
               Liên hệ &amp; Thông tin bổ sung
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -859,6 +904,22 @@ export function ResidentTab() {
                     {detail.religion_name ?? '—'}
                   </dd>
                 </div>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Cha (Quan hệ hộ tịch)</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">{detail.father_name ?? '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Mẹ (Quan hệ hộ tịch)</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">{detail.mother_name ?? '—'}</dd>
+                </div>
+                {detail.date_of_death ? (
+                  <div>
+                    <dt className="text-xs font-medium text-red-600">Ngày mất (Đóng hồ sơ)</dt>
+                    <dd className="mt-0.5 font-semibold text-red-700">
+                      {formatDateVN(detail.date_of_death)}
+                    </dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt className="text-xs font-medium text-slate-500">Số điện thoại</dt>
                   <dd className="mt-0.5 font-medium text-slate-900">{detail.phone ?? '—'}</dd>

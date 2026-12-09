@@ -62,7 +62,8 @@ const TYPE_META: Record<
     endLabel: 'Ngày kết thúc',
     reasonLabel: 'Ghi chú',
     reasonPlaceholder: 'Nhập ghi chú thêm (nếu có)',
-    ruleHint: 'Thường trú là nơi sinh sống ổn định, lâu dài và không giới hạn thời gian.',
+    ruleHint:
+      'Thường trú là nơi sinh sống ổn định, lâu dài và không giới hạn thời gian. Mỗi nhân khẩu chỉ có 1 nơi thường trú đang hiệu lực; đăng ký thường trú mới sẽ tự động đóng nơi thường trú cũ.',
   },
   temporary: {
     noun: 'đăng ký tạm trú',
@@ -548,7 +549,7 @@ export function ResidenceTab({ fixedType }: { fixedType: ResidenceType }) {
               {...form.register('resident_id')}
             >
               <option value="">-- Chọn nhân khẩu --</option>
-              {residents.map((r) => (
+              {(editing ? residents : residents.filter((r) => r.status !== 'deceased')).map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
                 </option>

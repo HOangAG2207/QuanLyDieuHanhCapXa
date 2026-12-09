@@ -1,78 +1,21 @@
-import { useState, type ReactNode } from 'react'
 import { Badge } from '../../../components/ui/Badge'
 import { useAuthStore } from '../../../stores/authStore'
-import { useDashboardStats } from '../../system/api'
-import { HouseholdTab } from '../components/HouseholdTab'
 import { ResidentTab } from '../components/ResidentTab'
-
-type TabKey = 'residents' | 'households'
 
 export function ResidentsPage() {
   const user = useAuthStore((s) => s.user)
   const isAdmin = user?.roles.includes('superAdmin') ?? false
   const managedHamlets = user?.managed_hamlets ?? []
-  const canReadResidents = useAuthStore((s) => s.hasPermission('residents:read'))
-  const canReadHouseholds = useAuthStore((s) => s.hasPermission('households:read'))
+  const canRead = useAuthStore((s) => s.hasPermission('residents:read'))
 
-  const { data: stats } = useDashboardStats()
-
-  const tabs: {
-    key: TabKey
-    label: string
-    visible: boolean
-    count?: number
-    icon: ReactNode
-  }[] = [
-    {
-      key: 'residents',
-      label: 'Nhân khẩu',
-      visible: canReadResidents,
-      count: stats?.total_residents,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-      ),
-    },
-    {
-      key: 'households',
-      label: 'Hộ gia đình',
-      visible: canReadHouseholds,
-      count: stats?.total_households,
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-          <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        </svg>
-      ),
-    },
-  ]
-
-  const visibleTabs = tabs.filter((t) => t.visible)
-  const [tab, setTab] = useState<TabKey>(visibleTabs[0]?.key ?? 'residents')
+  if (!canRead) {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
+        Bạn chưa được cấp quyền xem phân hệ <strong>Nhân khẩu</strong>. Vui lòng liên hệ quản trị hệ
+        thống.
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-5">
@@ -80,7 +23,8 @@ export function ResidentsPage() {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Quản lý nhân khẩu</h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            Quản lý thông tin nhân khẩu và hộ gia đình theo đơn vị địa bàn quản lý.
+            Hồ sơ gốc định danh từng công dân, liên kết quan hệ gia đình (cha/mẹ), hộ gia đình, cư
+            trú và khai sinh/khai tử.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -103,98 +47,7 @@ export function ResidentsPage() {
         </div>
       </div>
 
-      {/* Compact KPI Summary Strip */}
-      {stats ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Tổng nhân khẩu</p>
-              <p className="mt-0.5 text-2xl font-bold text-slate-900">
-                {stats.total_residents.toLocaleString('vi-VN')}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">Trong phạm vi quản lý</p>
-            </div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-5"
-                aria-hidden="true"
-              >
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Hộ gia đình</p>
-              <p className="mt-0.5 text-2xl font-bold text-slate-900">
-                {stats.total_households.toLocaleString('vi-VN')}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">Đang hoạt động trên địa bàn</p>
-            </div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-5"
-                aria-hidden="true"
-              >
-                <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-                <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              </svg>
-            </span>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Icon + Count Tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-slate-200">
-        {visibleTabs.map((t) => {
-          const active = tab === t.key
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`inline-flex cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                active
-                  ? 'border-primary-600 text-primary-700'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t.icon}
-              <span>{t.label}</span>
-              {t.count !== undefined ? (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                    active ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {t.count.toLocaleString('vi-VN')}
-                </span>
-              ) : null}
-            </button>
-          )
-        })}
-      </div>
-
-      {tab === 'residents' && canReadResidents ? <ResidentTab /> : null}
-      {tab === 'households' && canReadHouseholds ? <HouseholdTab /> : null}
+      <ResidentTab />
     </div>
   )
 }

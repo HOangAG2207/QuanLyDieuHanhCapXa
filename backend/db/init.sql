@@ -251,9 +251,12 @@ CREATE TABLE IF NOT EXISTS residents (
     religion_id   uuid         REFERENCES religions (id),
     hometown      varchar(300),
     phone         varchar(20),
-    occupation    varchar(150),
-    status        varchar(20)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'deceased', 'moved_out')),
-    note          text,
+    occupation         varchar(150),
+    status             varchar(20)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'deceased', 'moved_out')),
+    father_resident_id uuid         REFERENCES residents (id),
+    mother_resident_id uuid         REFERENCES residents (id),
+    date_of_death      date,
+    note               text,
     created_at    timestamptz  NOT NULL DEFAULT now(),
     updated_at    timestamptz  NOT NULL DEFAULT now(),
     created_by    uuid,
@@ -332,6 +335,9 @@ CREATE TABLE IF NOT EXISTS residences (
 
 CREATE INDEX IF NOT EXISTS idx_residences_resident_status ON residences (resident_id, status);
 CREATE INDEX IF NOT EXISTS idx_residences_type_end_date ON residences (residence_type, end_date) WHERE status = 'active';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_residences_resident_permanent_active
+    ON residences (resident_id)
+    WHERE residence_type = 'permanent' AND status = 'active' AND deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS population_changes (
     id             uuid         PRIMARY KEY,

@@ -3,6 +3,7 @@ import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { OrgManagementPage } from '../features/org/pages/OrgManagementPage'
 import { AreasPage } from '../features/residents/pages/AreasPage'
+import { HouseholdsPage } from '../features/residents/pages/HouseholdsPage'
 import { ResidencesPage } from '../features/residents/pages/ResidencesPage'
 import { ResidentsPage } from '../features/residents/pages/ResidentsPage'
 import { SchoolsPage } from '../features/residents/pages/SchoolsPage'
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'residents', element: <ResidentsPage /> },
+          { path: 'households', element: <HouseholdsPage /> },
           { path: 'residences', element: <ResidencesPage /> },
           { path: 'vital-events', element: <VitalEventsPage /> },
           { path: 'areas', element: <AreasPage /> },

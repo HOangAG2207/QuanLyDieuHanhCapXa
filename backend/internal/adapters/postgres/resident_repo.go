@@ -88,6 +88,8 @@ func (r *residentRepository) FindByID(ctx context.Context, id uuid.UUID) (domain
 		Preload("Hamlet").
 		Preload("Ethnicity").
 		Preload("Religion").
+		Preload("Father").
+		Preload("Mother").
 		Where("id = ? AND deleted_at IS NULL", id).
 		First(&m).Error; err != nil {
 		return domain.Resident{}, mapDBError(err)
@@ -190,9 +192,12 @@ func (r *residentRepository) Create(ctx context.Context, res domain.Resident, ac
 		ReligionID:  res.ReligionID,
 		Hometown:    res.Hometown,
 		Phone:       res.Phone,
-		Occupation:  res.Occupation,
-		Status:      res.Status,
-		Note:        res.Note,
+		Occupation:       res.Occupation,
+		Status:           res.Status,
+		FatherResidentID: res.FatherResidentID,
+		MotherResidentID: res.MotherResidentID,
+		DateOfDeath:      res.DateOfDeath,
+		Note:             res.Note,
 		CreatedAt:   res.CreatedAt,
 		UpdatedAt:   res.UpdatedAt,
 		CreatedBy:   &actorID,
@@ -215,9 +220,11 @@ func (r *residentRepository) Update(ctx context.Context, res domain.Resident, ac
 			"religion_id":   res.ReligionID,
 			"hometown":      res.Hometown,
 			"phone":         res.Phone,
-			"occupation":    res.Occupation,
-			"status":        res.Status,
-			"note":          res.Note,
+			"occupation":         res.Occupation,
+			"status":             res.Status,
+			"father_resident_id": res.FatherResidentID,
+			"mother_resident_id": res.MotherResidentID,
+			"note":               res.Note,
 			"updated_at":    res.UpdatedAt,
 			"updated_by":    actorID,
 		}).Error
@@ -256,24 +263,38 @@ func toDomainResident(m models.ResidentModel) domain.Resident {
 		n := m.Religion.Name
 		relName = &n
 	}
+	var fatherName, motherName *string
+	if m.Father != nil {
+		n := m.Father.FullName
+		fatherName = &n
+	}
+	if m.Mother != nil {
+		n := m.Mother.FullName
+		motherName = &n
+	}
 	return domain.Resident{
-		ID:            m.ID,
-		HamletID:      m.HamletID,
-		HamletName:    hamletName,
-		PersonalID:    m.PersonalID,
-		FullName:      m.FullName,
-		DateOfBirth:   m.DateOfBirth,
-		Gender:        m.Gender,
-		EthnicityID:   m.EthnicityID,
-		EthnicityName: ethName,
-		ReligionID:    m.ReligionID,
-		ReligionName:  relName,
-		Hometown:      m.Hometown,
-		Phone:         m.Phone,
-		Occupation:    m.Occupation,
-		Status:        m.Status,
-		Note:          m.Note,
-		CreatedAt:     m.CreatedAt,
-		UpdatedAt:     m.UpdatedAt,
+		ID:               m.ID,
+		HamletID:         m.HamletID,
+		HamletName:       hamletName,
+		PersonalID:       m.PersonalID,
+		FullName:         m.FullName,
+		DateOfBirth:      m.DateOfBirth,
+		Gender:           m.Gender,
+		EthnicityID:      m.EthnicityID,
+		EthnicityName:    ethName,
+		ReligionID:       m.ReligionID,
+		ReligionName:     relName,
+		Hometown:         m.Hometown,
+		Phone:            m.Phone,
+		Occupation:       m.Occupation,
+		Status:           m.Status,
+		FatherResidentID: m.FatherResidentID,
+		FatherName:       fatherName,
+		MotherResidentID: m.MotherResidentID,
+		MotherName:       motherName,
+		DateOfDeath:      m.DateOfDeath,
+		Note:             m.Note,
+		CreatedAt:        m.CreatedAt,
+		UpdatedAt:        m.UpdatedAt,
 	}
 }

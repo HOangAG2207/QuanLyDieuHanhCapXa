@@ -210,13 +210,49 @@ func (h *ResidenceHandler) CreatePopulationChange(c *gin.Context) {
 	}
 
 	claims, _ := middleware.GetAuthClaims(c)
+	var residentID uuid.UUID
+	if req.ResidentID != nil {
+		residentID = *req.ResidentID
+	}
+	var newResInput *domain.CreateResidentInput
+	if req.NewResident != nil {
+		dob := effDate
+		if req.NewResident.DateOfBirth != "" {
+			parsedDOB, err := time.Parse("2006-01-02", req.NewResident.DateOfBirth)
+			if err != nil {
+				response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Ngày sinh phải theo định dạng YYYY-MM-DD")
+				return
+			}
+			dob = parsedDOB
+		}
+		newResInput = &domain.CreateResidentInput{
+			HamletID:         req.NewResident.HamletID,
+			PersonalID:       req.NewResident.PersonalID,
+			FullName:         req.NewResident.FullName,
+			DateOfBirth:      dob,
+			Gender:           req.NewResident.Gender,
+			EthnicityID:      req.NewResident.EthnicityID,
+			ReligionID:       req.NewResident.ReligionID,
+			Hometown:         req.NewResident.Hometown,
+			Phone:            req.NewResident.Phone,
+			Occupation:       req.NewResident.Occupation,
+			Status:           domain.ResidentStatusActive,
+			FatherResidentID: req.NewResident.FatherResidentID,
+			MotherResidentID: req.NewResident.MotherResidentID,
+			Note:             req.NewResident.Note,
+		}
+	}
+
 	created, err := h.svc.CreatePopulationChange(c.Request.Context(), domain.CreatePopulationChangeInput{
-		ResidentID:    req.ResidentID,
-		HouseholdID:   req.HouseholdID,
-		ChangeType:    req.ChangeType,
-		EffectiveDate: effDate,
-		ReferenceNo:   req.ReferenceNo,
-		Note:          req.Note,
+		ResidentID:        residentID,
+		HouseholdID:       req.HouseholdID,
+		ChangeType:        req.ChangeType,
+		EffectiveDate:     effDate,
+		ReferenceNo:       req.ReferenceNo,
+		Note:              req.Note,
+		NewResident:       newResInput,
+		RegisterPermanent: req.RegisterPermanent,
+		NewHeadResidentID: req.NewHeadResidentID,
 	}, claims.UserID, c.ClientIP())
 	if err != nil {
 		status, code, msg := apperror.Map(err)
@@ -224,6 +260,9 @@ func (h *ResidenceHandler) CreatePopulationChange(c *gin.Context) {
 		return
 	}
 	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "population_changes"})
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residents"})
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "households"})
+	h.hub.Broadcast(SSEEvent{Type: "data_updated", Resource: "residences"})
 	response.Created(c, dto.ToPopulationChangeResponse(created))
 }
 

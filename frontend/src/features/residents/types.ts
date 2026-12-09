@@ -90,6 +90,11 @@ export type Resident = {
   phone?: string
   occupation?: string
   status: ResidentStatus
+  father_resident_id?: string
+  father_name?: string
+  mother_resident_id?: string
+  mother_name?: string
+  date_of_death?: string
   note?: string
   current_household?: ResidentHouseholdSummary
   residences?: ResidentResidenceSummary[]

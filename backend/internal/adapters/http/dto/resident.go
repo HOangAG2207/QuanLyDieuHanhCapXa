@@ -96,9 +96,11 @@ type ResidentRequest struct {
 	ReligionID  *uuid.UUID `json:"religion_id"`
 	Hometown    *string    `json:"hometown" binding:"omitempty,max=300"`
 	Phone       *string    `json:"phone" binding:"omitempty,max=20"`
-	Occupation  *string    `json:"occupation" binding:"omitempty,max=150"`
-	Status      string     `json:"status" binding:"omitempty,oneof=active deceased moved_out"`
-	Note        *string    `json:"note"`
+	Occupation       *string    `json:"occupation" binding:"omitempty,max=150"`
+	Status           string     `json:"status" binding:"omitempty,oneof=active deceased moved_out"`
+	FatherResidentID *uuid.UUID `json:"father_resident_id"`
+	MotherResidentID *uuid.UUID `json:"mother_resident_id"`
+	Note             *string    `json:"note"`
 }
 
 type ResidentHouseholdSummaryResponse struct {
@@ -147,6 +149,11 @@ type ResidentResponse struct {
 	Phone            *string                             `json:"phone,omitempty"`
 	Occupation       *string                             `json:"occupation,omitempty"`
 	Status           string                              `json:"status"`
+	FatherResidentID *uuid.UUID                          `json:"father_resident_id,omitempty"`
+	FatherName       *string                             `json:"father_name,omitempty"`
+	MotherResidentID *uuid.UUID                          `json:"mother_resident_id,omitempty"`
+	MotherName       *string                             `json:"mother_name,omitempty"`
+	DateOfDeath      *string                             `json:"date_of_death,omitempty"`
 	Note             *string                             `json:"note,omitempty"`
 	CurrentHousehold *ResidentHouseholdSummaryResponse   `json:"current_household,omitempty"`
 	Residences       []ResidentResidenceSummaryResponse  `json:"residences,omitempty"`
@@ -170,11 +177,19 @@ func ToResidentResponse(r domain.Resident) ResidentResponse {
 		ReligionName:  r.ReligionName,
 		Hometown:      r.Hometown,
 		Phone:         r.Phone,
-		Occupation:    r.Occupation,
-		Status:        r.Status,
-		Note:          r.Note,
-		CreatedAt:     r.CreatedAt,
-		UpdatedAt:     r.UpdatedAt,
+		Occupation:       r.Occupation,
+		Status:           r.Status,
+		FatherResidentID: r.FatherResidentID,
+		FatherName:       r.FatherName,
+		MotherResidentID: r.MotherResidentID,
+		MotherName:       r.MotherName,
+		Note:             r.Note,
+		CreatedAt:        r.CreatedAt,
+		UpdatedAt:        r.UpdatedAt,
+	}
+	if r.DateOfDeath != nil {
+		s := r.DateOfDeath.Format("2006-01-02")
+		out.DateOfDeath = &s
 	}
 	if r.CurrentHousehold != nil {
 		out.CurrentHousehold = &ResidentHouseholdSummaryResponse{

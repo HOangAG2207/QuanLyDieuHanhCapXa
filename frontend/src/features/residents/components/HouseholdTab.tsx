@@ -550,11 +550,13 @@ export function HouseholdTab() {
                     {...memberForm.register('resident_id')}
                   >
                     <option value="">-- Chọn nhân khẩu --</option>
-                    {residents.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
-                      </option>
-                    ))}
+                    {residents
+                      .filter((r) => r.status !== 'deceased')
+                      .map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.full_name} {r.personal_id ? `(${r.personal_id})` : ''}
+                        </option>
+                      ))}
                   </Select>
                   <Select
                     aria-label="Quan hệ với chủ hộ"
@@ -589,39 +591,89 @@ export function HouseholdTab() {
               </form>
             ) : null}
 
-            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-              {!detail.members || detail.members.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-slate-500">
-                  Chưa có thành viên nào trong hộ.
-                </p>
-              ) : (
-                detail.members.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
-                    <div>
-                      <p className="font-medium text-slate-900">
-                        {m.resident_name}{' '}
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-normal text-slate-600">
-                          {m.relationship_name}
-                        </span>
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Vào hộ: {formatDateVN(m.joined_at)}
-                        {m.left_at ? ` • Rời hộ: ${formatDateVN(m.left_at)}` : ''}
-                      </p>
+            {(() => {
+              const allMembers = detail.members ?? []
+              const currentMembers = allMembers.filter((m) => m.is_current)
+              const pastMembers = allMembers.filter((m) => !m.is_current)
+
+              return (
+                <div className="space-y-4">
+                  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-3 py-2">
+                      <span className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+                        Thành viên hiện tại ({currentMembers.length})
+                      </span>
                     </div>
-                    {m.is_current && canUpdate ? (
-                      <ActionIconButton
-                        icon="delete"
-                        label="Cho rời hộ"
-                        onClick={() => handleRemoveMember(m.id, m.resident_name)}
-                      />
-                    ) : !m.is_current ? (
-                      <span className="text-xs text-slate-400">Đã rời hộ</span>
-                    ) : null}
+                    <div className="divide-y divide-slate-100">
+                      {currentMembers.length === 0 ? (
+                        <p className="px-3 py-5 text-center text-sm text-slate-500">
+                          Chưa có thành viên hiện tại trong hộ.
+                        </p>
+                      ) : (
+                        currentMembers.map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm"
+                          >
+                            <div>
+                              <p className="font-medium text-slate-900">
+                                {m.resident_name}{' '}
+                                <span className="rounded bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">
+                                  {m.relationship_name}
+                                </span>
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                {m.personal_id ? `CCCD: ${m.personal_id} • ` : ''}
+                                Vào hộ: {formatDateVN(m.joined_at)}
+                              </p>
+                            </div>
+                            {canUpdate ? (
+                              <ActionIconButton
+                                icon="delete"
+                                label="Cho rời hộ"
+                                onClick={() => handleRemoveMember(m.id, m.resident_name)}
+                              />
+                            ) : null}
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </div>
-                ))
-              )}
-            </div>
+
+                  {pastMembers.length > 0 ? (
+                    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-3 py-2">
+                        <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                          Lịch sử thành viên đã rời hộ ({pastMembers.length})
+                        </span>
+                      </div>
+                      <div className="divide-y divide-slate-100">
+                        {pastMembers.map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 px-3 py-2 text-sm opacity-80"
+                          >
+                            <div>
+                              <p className="font-medium text-slate-700">
+                                {m.resident_name}{' '}
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-normal text-slate-500">
+                                  {m.relationship_name}
+                                </span>
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                Vào hộ: {formatDateVN(m.joined_at)}
+                                {m.left_at ? ` → Rời hộ: ${formatDateVN(m.left_at)}` : ''}
+                              </p>
+                            </div>
+                            <Badge color="slate">Đã rời hộ</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })()}
           </div>
         ) : null}
       </Modal>

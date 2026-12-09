@@ -187,8 +187,8 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    id: 'population',
-    title: 'Tư pháp, Hộ tịch',
+    id: 'civil-status',
+    title: 'Tư pháp – Hộ tịch',
     items: [
       {
         to: '/residents',
@@ -213,26 +213,6 @@ const navGroups: NavGroup[] = [
         ),
       },
       {
-        to: '/residences',
-        label: 'Cư trú',
-        permission: 'residences:read',
-        icon: (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="size-4.5 shrink-0"
-          >
-            <rect width="18" height="14" x="3" y="5" rx="2" />
-            <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
-          </svg>
-        ),
-      },
-      {
         to: '/vital-events',
         label: 'Khai sinh/tử',
         permission: 'population_changes:read',
@@ -251,6 +231,52 @@ const navGroups: NavGroup[] = [
             <path d="M14 2v6h6" />
             <path d="M9 15h6" />
             <path d="M12 12v6" />
+          </svg>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'residence-household',
+    title: 'Cư trú – Hộ gia đình',
+    items: [
+      {
+        to: '/households',
+        label: 'Hộ gia đình',
+        permission: 'households:read',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+            <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          </svg>
+        ),
+      },
+      {
+        to: '/residences',
+        label: 'Cư trú',
+        permission: 'residences:read',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4.5 shrink-0"
+          >
+            <rect width="18" height="14" x="3" y="5" rx="2" />
+            <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
           </svg>
         ),
       },

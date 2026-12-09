@@ -163,7 +163,58 @@ func (s *residenceService) ListPopulationChanges(ctx context.Context, filter dom
 }
 
 func (s *residenceService) CreatePopulationChange(ctx context.Context, input domain.CreatePopulationChangeInput, actorID uuid.UUID, ip string) (domain.PopulationChange, error) {
-	if input.ResidentID == uuid.Nil || input.EffectiveDate.IsZero() || !isValidChangeType(input.ChangeType) {
+	if input.EffectiveDate.IsZero() || !isValidChangeType(input.ChangeType) {
+		return domain.PopulationChange{}, domain.ErrInvalidInput
+	}
+
+	now := time.Now().UTC()
+	residentID := input.ResidentID
+	var newRes *domain.Resident
+
+	if input.ChangeType == domain.ChangeTypeBirth && input.NewResident != nil {
+		nr := input.NewResident
+		fullName := strings.TrimSpace(nr.FullName)
+		personalID := trimPtr(nr.PersonalID)
+		dob := nr.DateOfBirth
+		if dob.IsZero() {
+			dob = input.EffectiveDate
+		}
+		if fullName == "" || !isValidGender(nr.Gender) || !isValidPersonalID(personalID) {
+			return domain.PopulationChange{}, domain.ErrInvalidInput
+		}
+		if !domain.AreaScopeFromContext(ctx).AllowsPtr(nr.HamletID) {
+			return domain.PopulationChange{}, domain.ErrForbidden
+		}
+		newResID, err := uuid.NewV7()
+		if err != nil {
+			return domain.PopulationChange{}, fmt.Errorf("generate resident id: %w", err)
+		}
+		residentID = newResID
+		occ := trimPtr(nr.Occupation)
+		if occ == nil {
+			defaultOcc := "Trẻ sơ sinh"
+			occ = &defaultOcc
+		}
+		newRes = &domain.Resident{
+			ID:               newResID,
+			HamletID:         nr.HamletID,
+			PersonalID:       personalID,
+			FullName:         fullName,
+			DateOfBirth:      dob,
+			Gender:           nr.Gender,
+			EthnicityID:      nr.EthnicityID,
+			ReligionID:       nr.ReligionID,
+			Hometown:         trimPtr(nr.Hometown),
+			Phone:            trimPtr(nr.Phone),
+			Occupation:       occ,
+			Status:           domain.ResidentStatusActive,
+			FatherResidentID: nr.FatherResidentID,
+			MotherResidentID: nr.MotherResidentID,
+			Note:             trimPtr(nr.Note),
+			CreatedAt:        now,
+			UpdatedAt:        now,
+		}
+	} else if residentID == uuid.Nil {
 		return domain.PopulationChange{}, domain.ErrInvalidInput
 	}
 
@@ -172,14 +223,17 @@ func (s *residenceService) CreatePopulationChange(ctx context.Context, input dom
 		return domain.PopulationChange{}, fmt.Errorf("generate change id: %w", err)
 	}
 	ch := domain.PopulationChange{
-		ID:            id,
-		ResidentID:    input.ResidentID,
-		HouseholdID:   input.HouseholdID,
-		ChangeType:    input.ChangeType,
-		EffectiveDate: input.EffectiveDate,
-		ReferenceNo:   trimPtr(input.ReferenceNo),
-		Note:          trimPtr(input.Note),
-		CreatedAt:     time.Now().UTC(),
+		ID:                id,
+		ResidentID:        residentID,
+		HouseholdID:       input.HouseholdID,
+		ChangeType:        input.ChangeType,
+		EffectiveDate:     input.EffectiveDate,
+		ReferenceNo:       trimPtr(input.ReferenceNo),
+		Note:              trimPtr(input.Note),
+		NewResident:       newRes,
+		RegisterPermanent: input.RegisterPermanent,
+		NewHeadResidentID: input.NewHeadResidentID,
+		CreatedAt:         now,
 	}
 
 	if err := s.repo.CreatePopulationChange(ctx, ch, actorID); err != nil {

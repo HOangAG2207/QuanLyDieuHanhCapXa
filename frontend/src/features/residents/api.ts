@@ -277,6 +277,8 @@ function residentPayload(values: ResidentFormValues) {
     phone: values.phone || null,
     occupation: values.occupation || null,
     status: 'active',
+    father_resident_id: values.father_resident_id || null,
+    mother_resident_id: values.mother_resident_id || null,
     note: values.note || null,
   }
 }
@@ -546,24 +548,41 @@ export function usePopulationChanges(params: {
   })
 }
 
+export type CreatePopulationChangePayload = {
+  resident_id?: string
+  household_id?: string
+  change_type: PopulationChangeFormValues['change_type']
+  effective_date: string
+  reference_no?: string
+  note?: string
+  new_resident?: ResidentFormValues
+  register_permanent?: boolean
+  new_head_resident_id?: string
+}
+
 export function useCreatePopulationChange() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (values: PopulationChangeFormValues) =>
+    mutationFn: (values: CreatePopulationChangePayload) =>
       apiRequest<{ data: PopulationChange }>('/population-changes', {
         method: 'POST',
         body: JSON.stringify({
-          resident_id: values.resident_id,
+          resident_id: values.resident_id || null,
           household_id: values.household_id || null,
           change_type: values.change_type,
           effective_date: values.effective_date,
           reference_no: values.reference_no || null,
           note: values.note || null,
+          new_resident: values.new_resident ? residentPayload(values.new_resident) : null,
+          register_permanent: Boolean(values.register_permanent),
+          new_head_resident_id: values.new_head_resident_id || null,
         }),
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['population-changes'] })
       void qc.invalidateQueries({ queryKey: ['residents'] })
+      void qc.invalidateQueries({ queryKey: ['households'] })
+      void qc.invalidateQueries({ queryKey: ['residences'] })
       void qc.invalidateQueries({ queryKey: ['system', 'dashboard-stats'] })
     },
   })

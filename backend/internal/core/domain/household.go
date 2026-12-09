@@ -155,9 +155,12 @@ type PopulationChange struct {
 	HouseholdCode *string
 	ChangeType    string
 	EffectiveDate time.Time
-	ReferenceNo   *string
-	Note          *string
-	CreatedAt     time.Time
+	ReferenceNo       *string
+	Note              *string
+	NewResident       *Resident
+	RegisterPermanent bool
+	NewHeadResidentID *uuid.UUID
+	CreatedAt         time.Time
 }
 
 type PopulationChangeFilter struct {
@@ -169,12 +172,15 @@ type PopulationChangeFilter struct {
 }
 
 type CreatePopulationChangeInput struct {
-	ResidentID    uuid.UUID
-	HouseholdID   *uuid.UUID
-	ChangeType    string
-	EffectiveDate time.Time
-	ReferenceNo   *string
-	Note          *string
+	ResidentID        uuid.UUID
+	HouseholdID       *uuid.UUID
+	ChangeType        string
+	EffectiveDate     time.Time
+	ReferenceNo       *string
+	Note              *string
+	NewResident       *CreateResidentInput
+	RegisterPermanent bool
+	NewHeadResidentID *uuid.UUID
 }
 
 type UpdatePopulationChangeInput struct {

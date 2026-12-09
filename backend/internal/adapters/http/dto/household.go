@@ -162,12 +162,15 @@ func ToResidenceResponse(r domain.Residence) ResidenceResponse {
 }
 
 type CreatePopulationChangeRequest struct {
-	ResidentID    uuid.UUID  `json:"resident_id" binding:"required"`
-	HouseholdID   *uuid.UUID `json:"household_id"`
-	ChangeType    string     `json:"change_type" binding:"required,oneof=birth death move_in move_out split_household merge_household"`
-	EffectiveDate string     `json:"effective_date" binding:"required"`
-	ReferenceNo   *string    `json:"reference_no" binding:"omitempty,max=100"`
-	Note          *string    `json:"note"`
+	ResidentID        *uuid.UUID       `json:"resident_id"`
+	HouseholdID       *uuid.UUID       `json:"household_id"`
+	ChangeType        string           `json:"change_type" binding:"required,oneof=birth death move_in move_out split_household merge_household"`
+	EffectiveDate     string           `json:"effective_date" binding:"required"`
+	ReferenceNo       *string          `json:"reference_no" binding:"omitempty,max=100"`
+	Note              *string          `json:"note"`
+	NewResident       *ResidentRequest `json:"new_resident"`
+	RegisterPermanent bool             `json:"register_permanent"`
+	NewHeadResidentID *uuid.UUID       `json:"new_head_resident_id"`
 }
 
 type PopulationChangeResponse struct {

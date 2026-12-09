@@ -68,9 +68,11 @@ func (s *residentService) Create(ctx context.Context, input domain.CreateResiden
 		ReligionID:  input.ReligionID,
 		Hometown:    trimPtr(input.Hometown),
 		Phone:       trimPtr(input.Phone),
-		Occupation:  trimPtr(input.Occupation),
-		Status:      status,
-		Note:        trimPtr(input.Note),
+		Occupation:       trimPtr(input.Occupation),
+		Status:           status,
+		FatherResidentID: input.FatherResidentID,
+		MotherResidentID: input.MotherResidentID,
+		Note:             trimPtr(input.Note),
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}
@@ -126,8 +128,14 @@ func (s *residentService) Update(ctx context.Context, id uuid.UUID, input domain
 	updated.ReligionID = input.ReligionID
 	updated.Hometown = trimPtr(input.Hometown)
 	updated.Phone = trimPtr(input.Phone)
+	if (input.FatherResidentID != nil && *input.FatherResidentID == id) ||
+		(input.MotherResidentID != nil && *input.MotherResidentID == id) {
+		return domain.Resident{}, domain.ErrInvalidInput
+	}
 	updated.Occupation = trimPtr(input.Occupation)
 	updated.Status = status
+	updated.FatherResidentID = input.FatherResidentID
+	updated.MotherResidentID = input.MotherResidentID
 	updated.Note = trimPtr(input.Note)
 	updated.UpdatedAt = time.Now().UTC()
 
