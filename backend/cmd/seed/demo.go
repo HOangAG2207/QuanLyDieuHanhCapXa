@@ -27,6 +27,9 @@ func resetDemoResidentTables(ctx context.Context, logger *slog.Logger, db *gorm.
 		"household_members",
 		"households",
 		"residents",
+		"schools",
+		"user_hamlets",
+		"hamlets",
 	}
 	return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, t := range tables {
@@ -34,7 +37,7 @@ func resetDemoResidentTables(ctx context.Context, logger *slog.Logger, db *gorm.
 				return fmt.Errorf("clear table %s: %w", t, err)
 			}
 		}
-		logger.Info("cleared resident demo tables", "tables", tables)
+		logger.Info("cleared demo tables", "tables", tables)
 		return nil
 	})
 }
@@ -44,12 +47,12 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	hasher := password.NewHasher()
 
-	// 1. Departments
+	// 1. Departments (kept for legacy FK compatibility)
 	deptDefs := []struct {
 		code, name, desc string
 	}{
-		{"VP-UBND", "Văn phòng HĐND và UBND", "Tham mưu tổng hợp, hành chính, quản trị văn phòng xã"},
-		{"PKT", "Phòng Kinh tế", "Quản lý nông nghiệp, xây dựng, hạ tầng nông thôn"},
+		{"VP-UBND", "Văn phòng HĐND và UBND", "Tham mưu tổng hợp, hành chính, quản trị văn phòng"},
+		{"PKT", "Phòng Kinh tế", "Quản lý nông nghiệp, xây dựng, hạ tầng địa phương"},
 		{"PVH-XH", "Phòng Văn hoá - Xã hội", "Quản lý dân cư, giáo dục, y tế, lao động thương binh xã hội"},
 	}
 	deptIDs := make(map[string]uuid.UUID, len(deptDefs))
@@ -79,9 +82,10 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 	userDefs := []struct {
 		username, fullName, email, phone, position, deptCode, roleCode string
 	}{
-		{"lanhdao", "Trần Văn Minh (Demo)", "lanhdao@demo.xa.local", "0900000101", "Phó Chủ tịch UBND xã", "VP-UBND", "leader"},
-		{"congchuc", "Lê Thị Hạnh (Demo)", "congchuc@demo.xa.local", "0900000102", "Công chức Văn hoá - Xã hội", "PVH-XH", "officer"},
+		{"lanhdao", "Trần Văn Minh", "lanhdao@angiang.gov.vn", "02963841101", "Phó Chủ tịch UBND phường", "VP-UBND", "leader"},
+		{"congchuc", "Lê Thị Hạnh", "congchuc@angiang.gov.vn", "02963841102", "Công chức Tư pháp - Hộ tịch", "PVH-XH", "officer"},
 	}
+	demoUserIDs := make(map[string]uuid.UUID, len(userDefs))
 	for _, u := range userDefs {
 		var existing models.UserModel
 		err := db.WithContext(ctx).Where("username = ? AND deleted_at IS NULL", u.username).First(&existing).Error
@@ -106,67 +110,117 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 			}).Error; err != nil {
 				return fmt.Errorf("assign role for %s: %w", u.username, err)
 			}
+			demoUserIDs[u.username] = uid
 		} else if err != nil {
 			return err
+		} else {
+			demoUserIDs[u.username] = existing.ID
 		}
 	}
 
-	// 3. Administrative Units (3 levels: Province -> Commune/Ward -> Hamlets)
-	var provModel models.HamletModel
-	if err := db.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", "TINH-AG").First(&provModel).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-		id, _ := uuid.NewV7()
-		provModel = models.HamletModel{
-			ID: id, Level: 1, UnitType: "province", Code: "TINH-AG", Name: "Tỉnh An Giang",
-			SortOrder: 1, IsActive: true, CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
-		}
-		if err := db.WithContext(ctx).Create(&provModel).Error; err != nil {
-			return fmt.Errorf("seed province: %w", err)
-		}
-	} else if err != nil {
-		return err
+	// 3. Administrative Units — Realistic An Giang Province (2-tier local government + Khóm/Ấp)
+	type areaDef struct {
+		code, name, unitType, parentCode string
+		level, order                     int
+	}
+	areaDefs := []areaDef{
+		// Level 1: Province
+		{"TINH-AG", "Tỉnh An Giang", "province", "", 1, 1},
+
+		// Level 2: Wards, Communes & Special Zone in An Giang
+		{"PHUONG-LX", "Phường Long Xuyên", "ward", "TINH-AG", 2, 1},
+		{"PHUONG-RG", "Phường Rạch Giá", "ward", "TINH-AG", 2, 2},
+		{"PHUONG-CD", "Phường Châu Đốc", "ward", "TINH-AG", 2, 3},
+		{"DK-PQ", "Đặc khu Phú Quốc", "special_zone", "TINH-AG", 2, 4},
+		{"XA-CM", "Xã Chợ Mới", "commune", "TINH-AG", 2, 5},
+
+		// Level 3: Khóm (Wards) & Ấp (Communes)
+		{"LX-DA1", "Khóm Đông An 1", "quarter", "PHUONG-LX", 3, 1},
+		{"LX-DT5", "Khóm Đông Thịnh 5", "quarter", "PHUONG-LX", 3, 2},
+		{"LX-BK1", "Khóm Bình Khánh 1", "quarter", "PHUONG-LX", 3, 3},
+		{"LX-MT", "Khóm Mỹ Thạnh", "quarter", "PHUONG-LX", 3, 4},
+
+		{"RG-NTT", "Khóm Nguyễn Trung Trực", "quarter", "PHUONG-RG", 3, 5},
+		{"RG-VTV", "Khóm Vĩnh Thanh Vân", "quarter", "PHUONG-RG", 3, 6},
+
+		{"CM-MH", "Ấp Mỹ Hoà", "hamlet", "XA-CM", 3, 7},
+		{"CM-LH", "Ấp Long Hoà", "hamlet", "XA-CM", 3, 8},
 	}
 
-	var communeModel models.HamletModel
-	if err := db.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", "PHUONG-LX").First(&communeModel).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-		id, _ := uuid.NewV7()
-		communeModel = models.HamletModel{
-			ID: id, ParentID: &provModel.ID, Level: 2, UnitType: "ward", Code: "PHUONG-LX", Name: "Phường Long Xuyên",
-			SortOrder: 1, IsActive: true, CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
-		}
-		if err := db.WithContext(ctx).Create(&communeModel).Error; err != nil {
-			return fmt.Errorf("seed commune: %w", err)
-		}
-	} else if err != nil {
-		return err
-	}
-
-	hamletDefs := []struct {
-		code, name string
-		order      int
-	}{
-		{"THON-1", "Thôn 1 (Đông Hoà)", 1},
-		{"THON-2", "Thôn 2 (Tây An)", 2},
-		{"THON-3", "Thôn 3 (Nam Sơn)", 3},
-		{"TDP-TT", "Tổ dân phố Trung tâm", 4},
-	}
-	hamletIDs := make(map[string]uuid.UUID, len(hamletDefs))
-	for _, h := range hamletDefs {
+	hamletIDs := make(map[string]uuid.UUID, len(areaDefs))
+	for _, a := range areaDefs {
 		var m models.HamletModel
-		err := db.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", h.code).First(&m).Error
+		err := db.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", a.code).First(&m).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			id, _ := uuid.NewV7()
+			var parentID *uuid.UUID
+			if a.parentCode != "" {
+				pid := hamletIDs[a.parentCode]
+				parentID = &pid
+			}
 			m = models.HamletModel{
-				ID: id, ParentID: &communeModel.ID, Level: 3, UnitType: "hamlet",
-				Code: h.code, Name: h.name,
-				SortOrder: h.order, IsActive: true, CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
+				ID: id, ParentID: parentID, Level: a.level, UnitType: a.unitType,
+				Code: a.code, Name: a.name, SortOrder: a.order, IsActive: true,
+				CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
 			}
 			if err := db.WithContext(ctx).Create(&m).Error; err != nil {
-				return fmt.Errorf("seed hamlet %s: %w", h.code, err)
+				return fmt.Errorf("seed area %s: %w", a.code, err)
 			}
 		} else if err != nil {
 			return err
 		}
-		hamletIDs[h.code] = m.ID
+		hamletIDs[a.code] = m.ID
+	}
+
+	// Assign demo staff users to Phường Long Xuyên if they have no area scope yet
+	if lxID, ok := hamletIDs["PHUONG-LX"]; ok {
+		for _, uid := range demoUserIDs {
+			var cnt int64
+			db.WithContext(ctx).Model(&models.UserHamletModel{}).Where("user_id = ?", uid).Count(&cnt)
+			if cnt == 0 {
+				_ = db.WithContext(ctx).Create(&models.UserHamletModel{
+					UserID: uid, HamletID: lxID, AssignedAt: now, AssignedBy: &actorID,
+				}).Error
+			}
+		}
+	}
+
+	// 4. Schools across An Giang Province (12 realistic schools across all 5 levels & 2 types)
+	type schoolDef struct {
+		code, name, level, sType, hamletCode, addr, note string
+	}
+	schoolDefs := []schoolDef{
+		{"THPT-TNH", "Trường THPT Chuyên Thoại Ngọc Hầu", "high_school", "public", "PHUONG-LX", "Số 19, Đường Tôn Đức Thắng, Phường Long Xuyên", "Trường THPT chuyên trọng điểm của tỉnh An Giang"},
+		{"THPT-LX", "Trường THPT Long Xuyên", "high_school", "public", "PHUONG-LX", "Số 240, Đường Trần Hưng Đạo, Phường Long Xuyên", "Trường chuẩn quốc gia"},
+		{"THPT-HMD", "Trường THPT Chuyên Huỳnh Mẫn Đạt", "high_school", "public", "PHUONG-RG", "Số 01, Đường Nguyễn Trung Trực, Phường Rạch Giá", "Trường THPT chuyên khu vực Rạch Giá"},
+		{"THPT-TKN", "Trường THPT Thủ Khoa Nghĩa", "high_school", "public", "PHUONG-CD", "Đường Lê Lợi, Phường Châu Đốc", "Trường THPT trọng điểm khu vực Châu Đốc"},
+		{"THCS-NT", "Trường THCS Nguyễn Trãi", "secondary", "public", "LX-DA1", "Đường Hùng Vương, Khóm Đông An 1, Phường Long Xuyên", "Trường THCS đạt chuẩn quốc gia"},
+		{"THCS-LTK", "Trường THCS Lý Thường Kiệt", "secondary", "public", "LX-BK1", "Đường Hàm Nghi, Khóm Bình Khánh 1, Phường Long Xuyên", "Cơ sở giáo dục THCS công lập"},
+		{"TH-LL", "Trường Tiểu học Lê Lợi", "primary", "public", "LX-DT5", "Đường Hà Hoàng Hổ, Khóm Đông Thịnh 5, Phường Long Xuyên", "Trường Tiểu học tổ chức bán trú"},
+		{"TH-ND", "Trường Tiểu học Nguyễn Du", "primary", "public", "RG-VTV", "Đường Mạc Cửu, Khóm Vĩnh Thanh Vân, Phường Rạch Giá", "Trường Tiểu học công lập"},
+		{"MN-HS", "Trường Mầm non Hoa Sen", "preschool", "public", "LX-DA1", "Đường Nguyễn Trãi, Khóm Đông An 1, Phường Long Xuyên", "Trường Mầm non công lập đạt chuẩn"},
+		{"MN-NSN", "Trường Mầm non Tư thục Ngôi Sao Nhỏ", "preschool", "private", "LX-MT", "Quốc lộ 91, Khóm Mỹ Thạnh, Phường Long Xuyên", "Cơ sở giáo dục mầm non tư thục"},
+		{"GDTX-AG", "Trung tâm Giáo dục thường xuyên tỉnh An Giang", "continuing", "public", "PHUONG-LX", "Số 25, Đường Ung Văn Khiêm, Phường Long Xuyên", "Đào tạo GDTX và bồi dưỡng tin học - ngoại ngữ"},
+		{"PTTH-SP", "Trường Phổ thông Thực hành Sư phạm", "continuing", "public", "PHUONG-LX", "Số 18, Đường Ung Văn Khiêm, Phường Long Xuyên", "Trường liên cấp trực thuộc Đại học An Giang"},
+	}
+	for _, sd := range schoolDefs {
+		var m models.SchoolModel
+		err := db.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", sd.code).First(&m).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			id, _ := uuid.NewV7()
+			hid := hamletIDs[sd.hamletCode]
+			m = models.SchoolModel{
+				ID: id, HamletID: &hid, Code: sd.code, Name: sd.name,
+				SchoolLevel: sd.level, SchoolType: sd.sType,
+				AddressDetail: strPtr(sd.addr), IsActive: true, Note: strPtr(sd.note),
+				CreatedAt: now, UpdatedAt: now, CreatedBy: &actorID, UpdatedBy: &actorID,
+			}
+			if err := db.WithContext(ctx).Create(&m).Error; err != nil {
+				return fmt.Errorf("seed school %s: %w", sd.code, err)
+			}
+		} else if err != nil {
+			return err
+		}
 	}
 
 	// Load reference catalogs
@@ -211,7 +265,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		relTypes[rt.Code] = rt.ID
 	}
 
-	// 4. Synthetic Residents (32 fake citizens across all 4 hamlets, age brackets 0-85, male/female/other, births & deaths)
+	// 5. Synthetic Residents (32 realistic citizens in An Giang, 089... CCCD prefix, age 0–85)
 	type resDef struct {
 		key        string
 		hamletCode string
@@ -229,44 +283,44 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 	}
 	resDefs := []resDef{
 		// --- Age 0–5 (5 children, all have birth records / Khai sinh) ---
-		{"r01", "THON-1", nil, "Nguyễn Gia Huy", today.AddDate(-1, -2, 0), "male", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Trẻ nhỏ", "active", strPtr("Đăng ký khai sinh tại UBND")},
-		{"r02", "THON-2", nil, "Lê Bảo Ngọc", today.AddDate(0, -10, 0), "female", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Trẻ nhỏ", "active", strPtr("Trẻ sơ sinh mới khai sinh")},
-		{"r03", "THON-3", strPtr("099223000103"), "Châu Minh Khang", today.AddDate(-3, -4, 0), "male", "khmer", "buddhism", "Phường Long Xuyên, An Giang", nil, "Trẻ mầm non", "active", nil},
-		{"r04", "TDP-TT", strPtr("099222000104"), "Vũ Thiên An", today.AddDate(-4, -6, 0), "female", "kinh", "catholicism", "Phường Long Xuyên, An Giang", nil, "Trẻ mầm non", "active", nil},
-		{"r05", "THON-1", nil, "Trần Nhật Minh", today.AddDate(-2, -1, 0), "male", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Trẻ nhỏ", "active", nil},
+		{"r01", "LX-DA1", nil, "Nguyễn Gia Huy", today.AddDate(-1, -2, 0), "male", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Trẻ nhỏ", "active", strPtr("Đăng ký khai sinh tại UBND Phường Long Xuyên")},
+		{"r02", "LX-DT5", nil, "Lê Bảo Ngọc", today.AddDate(0, -10, 0), "female", "kinh", "hoahao", "Phường Long Xuyên, An Giang", nil, "Trẻ nhỏ", "active", strPtr("Trẻ sơ sinh mới khai sinh")},
+		{"r03", "LX-BK1", strPtr("089223000103"), "Châu Minh Khang", today.AddDate(-3, -4, 0), "male", "khmer", "buddhism", "Xã Tri Tôn, An Giang", nil, "Trẻ mầm non", "active", nil},
+		{"r04", "LX-MT", strPtr("089222000104"), "Võ Thiên An", today.AddDate(-4, -6, 0), "female", "kinh", "catholicism", "Phường Long Xuyên, An Giang", nil, "Trẻ mầm non", "active", nil},
+		{"r05", "CM-MH", nil, "Trần Nhật Minh", today.AddDate(-2, -1, 0), "male", "kinh", "hoahao", "Xã Chợ Mới, An Giang", nil, "Trẻ nhỏ", "active", nil},
 
 		// --- Age 6–17 (5 students) ---
-		{"r06", "THON-1", strPtr("099217000201"), "Nguyễn Thảo Vy", today.AddDate(-9, -3, 0), "female", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Học sinh tiểu học", "active", nil},
-		{"r07", "THON-2", strPtr("099214000202"), "Lê Quốc Bảo", today.AddDate(-12, -7, 0), "male", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Học sinh THCS", "active", nil},
-		{"r08", "THON-3", strPtr("099211000203"), "Hoàng Gia Linh", today.AddDate(-15, -2, 0), "female", "tay", "none", "Phường Long Xuyên, An Giang", nil, "Học sinh THPT", "active", nil},
-		{"r09", "TDP-TT", strPtr("099210000204"), "Phạm Đức Anh", today.AddDate(-16, -8, 0), "male", "kinh", "buddhism", "Phường Long Xuyên, An Giang", strPtr("0900002104"), "Học sinh THPT", "active", nil},
-		{"r10", "THON-2", strPtr("099218000205"), "Đặng Phương Nhi", today.AddDate(-8, -5, 0), "female", "hoa", "buddhism", "Phường Long Xuyên, An Giang", nil, "Học sinh tiểu học", "active", nil},
+		{"r06", "LX-DA1", strPtr("089217000201"), "Nguyễn Thảo Vy", today.AddDate(-9, -3, 0), "female", "kinh", "none", "Phường Long Xuyên, An Giang", nil, "Học sinh tiểu học", "active", nil},
+		{"r07", "LX-DT5", strPtr("089214000202"), "Lê Quốc Bảo", today.AddDate(-12, -7, 0), "male", "kinh", "buddhism", "Phường Long Xuyên, An Giang", nil, "Học sinh THCS", "active", nil},
+		{"r08", "LX-BK1", strPtr("089211000203"), "Sô Phia (Haji) A Mina", today.AddDate(-15, -2, 0), "female", "cham", "islam", "Phường Châu Đốc, An Giang", nil, "Học sinh THPT", "active", nil},
+		{"r09", "LX-MT", strPtr("089210000204"), "Phạm Đức Anh", today.AddDate(-16, -8, 0), "male", "kinh", "buddhism", "Phường Long Xuyên, An Giang", strPtr("0918002104"), "Học sinh THPT", "active", nil},
+		{"r10", "RG-NTT", strPtr("089218000205"), "Đặng Phương Nhi", today.AddDate(-8, -5, 0), "female", "hoa", "buddhism", "Phường Rạch Giá, An Giang", nil, "Học sinh tiểu học", "active", nil},
 
-		// --- Age 18–59 (14 working-age adults across hamlets, genders & occupations) ---
-		{"r11", "THON-1", strPtr("099075000301"), "Nguyễn Văn An", dateUTC(1975, 3, 14), "male", "kinh", "none", "An Giang", strPtr("0900002001"), "Nông dân", "active", nil},
-		{"r12", "THON-1", strPtr("099178000302"), "Trần Thị Bình", dateUTC(1978, 8, 22), "female", "kinh", "buddhism", "An Giang", strPtr("0900002002"), "Buôn bán nhỏ", "active", nil},
-		{"r13", "THON-1", strPtr("099203000303"), "Nguyễn Minh Khôi", dateUTC(2003, 11, 5), "male", "kinh", "none", "An Giang", strPtr("0900002003"), "Sinh viên đại học", "active", nil},
-		{"r14", "THON-2", strPtr("099082000304"), "Lê Hoàng Nam", dateUTC(1982, 1, 19), "male", "kinh", "none", "An Giang", strPtr("0900002004"), "Kỹ sư cơ khí", "active", nil},
-		{"r15", "THON-2", strPtr("099185000305"), "Phạm Thu Hà", dateUTC(1985, 6, 30), "female", "kinh", "none", "Đồng Tháp", strPtr("0900002005"), "Giáo viên tiểu học", "active", nil},
-		{"r16", "THON-3", strPtr("099068000306"), "Hoàng Văn Long", dateUTC(1968, 9, 12), "male", "tay", "none", "An Giang", strPtr("0900002006"), "Thợ mộc", "active", nil},
-		{"r17", "THON-3", strPtr("099170000307"), "Đỗ Thị Kim Oanh", dateUTC(1970, 4, 3), "female", "kinh", "buddhism", "An Giang", strPtr("0900002007"), "Nội trợ", "active", nil},
-		{"r18", "TDP-TT", strPtr("099094000308"), "Vũ Đức Thành", dateUTC(1994, 7, 17), "male", "kinh", "catholicism", "Cần Thơ", strPtr("0900002008"), "Kỹ thuật viên CNTT", "active", nil},
-		{"r19", "TDP-TT", strPtr("099196000309"), "Bùi Thị Ngọc Ánh", dateUTC(1996, 12, 28), "female", "kinh", "catholicism", "An Giang", strPtr("0900002009"), "Kế toán", "active", nil},
-		{"r20", "TDP-TT", strPtr("099099000310"), "Ngô Quang Huy", dateUTC(1999, 5, 9), "male", "kinh", "none", "Kiên Giang", strPtr("0900002010"), "Công nhân khu công nghiệp", "active", nil},
-		{"r21", "THON-2", strPtr("099091000311"), "Đinh Thị Tuyết", dateUTC(1991, 10, 15), "female", "kinh", "none", "An Giang", strPtr("0900002011"), "Nhân viên văn phòng", "moved_out", strPtr("Đã chuyển cư trú sang địa phương khác")},
-		{"r22", "THON-3", strPtr("099088000312"), "Châu Văn Sóc", dateUTC(1988, 2, 18), "male", "khmer", "buddhism", "An Giang", strPtr("0900002012"), "Lái xe tải", "active", nil},
-		{"r23", "TDP-TT", strPtr("099097000313"), "Huỳnh Minh Tú", dateUTC(1997, 9, 25), "male", "hoa", "none", "TP.HCM", strPtr("0900002013"), "Thiết kế đồ hoạ", "active", nil},
-		{"r24", "THON-1", strPtr("099090000314"), "Trần Quốc Tuấn", dateUTC(1990, 4, 11), "male", "kinh", "none", "An Giang", strPtr("0900002014"), "Bác sĩ trạm y tế", "active", nil},
+		// --- Age 18–59 (14 working-age adults across Khóm/Ấp) ---
+		{"r11", "LX-DA1", strPtr("089075000301"), "Nguyễn Văn An", dateUTC(1975, 3, 14), "male", "kinh", "hoahao", "Phường Long Xuyên, An Giang", strPtr("0918002001"), "Kinh doanh vật tư nông nghiệp", "active", nil},
+		{"r12", "LX-DA1", strPtr("089178000302"), "Trần Thị Bình", dateUTC(1978, 8, 22), "female", "kinh", "buddhism", "Phường Long Xuyên, An Giang", strPtr("0918002002"), "Tiểu thương chợ Long Xuyên", "active", nil},
+		{"r13", "LX-DA1", strPtr("089203000303"), "Nguyễn Minh Khôi", dateUTC(2003, 11, 5), "male", "kinh", "none", "Phường Long Xuyên, An Giang", strPtr("0918002003"), "Sinh viên Đại học An Giang", "active", nil},
+		{"r14", "LX-DT5", strPtr("089082000304"), "Lê Hoàng Nam", dateUTC(1982, 1, 19), "male", "kinh", "hoahao", "Xã Chợ Mới, An Giang", strPtr("0918002004"), "Kỹ sư cơ khí nông nghiệp", "active", nil},
+		{"r15", "LX-DT5", strPtr("089185000305"), "Phạm Thu Hà", dateUTC(1985, 6, 30), "female", "kinh", "none", "Phường Long Xuyên, An Giang", strPtr("0918002005"), "Giáo viên Trường TH Lê Lợi", "active", nil},
+		{"r16", "LX-BK1", strPtr("089068000306"), "Mohamad Y Sa", dateUTC(1968, 9, 12), "male", "cham", "islam", "Phường Châu Đốc, An Giang", strPtr("0918002006"), "Thợ dệt thổ cẩm & buôn bán", "active", nil},
+		{"r17", "LX-BK1", strPtr("089170000307"), "Đỗ Thị Kim Oanh", dateUTC(1970, 4, 3), "female", "kinh", "buddhism", "Phường Long Xuyên, An Giang", strPtr("0918002007"), "Nội trợ", "active", nil},
+		{"r18", "LX-MT", strPtr("089094000308"), "Võ Đức Thành", dateUTC(1994, 7, 17), "male", "kinh", "catholicism", "Phường Long Xuyên, An Giang", strPtr("0918002008"), "Kỹ sư CNTT", "active", nil},
+		{"r19", "LX-MT", strPtr("089196000309"), "Bùi Thị Ngọc Ánh", dateUTC(1996, 12, 28), "female", "kinh", "catholicism", "Phường Rạch Giá, An Giang", strPtr("0918002009"), "Kế toán doanh nghiệp", "active", nil},
+		{"r20", "LX-MT", strPtr("089099000310"), "Ngô Quang Huy", dateUTC(1999, 5, 9), "male", "kinh", "none", "Đặc khu Phú Quốc, An Giang", strPtr("0918002010"), "Công nhân KCN Bình Hoà", "active", nil},
+		{"r21", "CM-LH", strPtr("089191000311"), "Đinh Thị Tuyết", dateUTC(1991, 10, 15), "female", "kinh", "caodaism", "Xã Chợ Mới, An Giang", strPtr("0918002011"), "Nhân viên văn phòng", "moved_out", strPtr("Đã chuyển cư trú sang TP. Cần Thơ")},
+		{"r22", "LX-BK1", strPtr("089088000312"), "Châu Văn Sóc", dateUTC(1988, 2, 18), "male", "khmer", "buddhism", "Xã Tri Tôn, An Giang", strPtr("0918002012"), "Lái xe tải vận chuyển lúa gạo", "active", nil},
+		{"r23", "RG-VTV", strPtr("089097000313"), "Huỳnh Minh Tú", dateUTC(1997, 9, 25), "male", "hoa", "buddhism", "Phường Rạch Giá, An Giang", strPtr("0918002013"), "Thiết kế đồ hoạ", "active", nil},
+		{"r24", "CM-MH", strPtr("089090000314"), "Trần Quốc Tuấn", dateUTC(1990, 4, 11), "male", "kinh", "none", "Xã Chợ Mới, An Giang", strPtr("0918002014"), "Bác sĩ Trạm Y tế xã", "active", nil},
 
 		// --- Age 60–85 (8 seniors: 4 active + 4 deceased / Khai tử) ---
-		{"r25", "THON-1", strPtr("099058000401"), "Nguyễn Văn Hùng", dateUTC(1958, 5, 10), "male", "kinh", "buddhism", "An Giang", strPtr("0900002201"), "Hưu trí", "active", nil},
-		{"r26", "THON-2", strPtr("099161000402"), "Lê Thị Lan", dateUTC(1961, 11, 20), "female", "kinh", "buddhism", "An Giang", strPtr("0900002202"), "Hưu trí", "active", nil},
-		{"r27", "THON-3", strPtr("099055000403"), "Phan Văn Bảy", dateUTC(1955, 7, 8), "male", "kinh", "hoa_hao", "An Giang", strPtr("0900002203"), "Cựu chiến binh", "active", nil},
-		{"r28", "TDP-TT", strPtr("099163000404"), "Võ Thị Sáu", dateUTC(1963, 2, 14), "female", "kinh", "none", "An Giang", strPtr("0900002204"), "Nội trợ", "active", nil},
-		{"r29", "THON-1", strPtr("099044000405"), "Nguyễn Văn Cư", dateUTC(1944, 6, 12), "male", "kinh", "buddhism", "An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2026")},
-		{"r30", "THON-2", strPtr("099148000406"), "Trần Thị Mười", dateUTC(1948, 3, 25), "female", "kinh", "none", "An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2026")},
-		{"r31", "THON-3", strPtr("099042000407"), "Châu Văn Tư", dateUTC(1942, 12, 1), "male", "khmer", "buddhism", "An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2025")},
-		{"r32", "TDP-TT", strPtr("099150000408"), "Phạm Thị Hoa", dateUTC(1950, 8, 19), "female", "kinh", "catholicism", "An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2026")},
+		{"r25", "LX-DA1", strPtr("089058000401"), "Nguyễn Văn Hùng", dateUTC(1958, 5, 10), "male", "kinh", "hoahao", "Phường Long Xuyên, An Giang", strPtr("0918002201"), "Hưu trí", "active", nil},
+		{"r26", "RG-NTT", strPtr("089161000402"), "Lê Thị Lan", dateUTC(1961, 11, 20), "female", "kinh", "buddhism", "Phường Rạch Giá, An Giang", strPtr("0918002202"), "Hưu trí", "active", nil},
+		{"r27", "LX-BK1", strPtr("089055000403"), "Phan Văn Bảy", dateUTC(1955, 7, 8), "male", "kinh", "hoahao", "Phường Châu Đốc, An Giang", strPtr("0918002203"), "Cựu chiến binh", "active", nil},
+		{"r28", "LX-MT", strPtr("089163000404"), "Võ Thị Sáu", dateUTC(1963, 2, 14), "female", "kinh", "none", "Phường Long Xuyên, An Giang", strPtr("0918002204"), "Nội trợ", "active", nil},
+		{"r29", "LX-DA1", strPtr("089044000405"), "Nguyễn Văn Cư", dateUTC(1944, 6, 12), "male", "kinh", "hoahao", "Phường Long Xuyên, An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2026")},
+		{"r30", "RG-NTT", strPtr("089148000406"), "Trần Thị Mười", dateUTC(1948, 3, 25), "female", "kinh", "buddhism", "Phường Rạch Giá, An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2026")},
+		{"r31", "LX-BK1", strPtr("089042000407"), "Châu Văn Tư", dateUTC(1942, 12, 1), "male", "khmer", "buddhism", "Xã Tri Tôn, An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2025")},
+		{"r32", "LX-MT", strPtr("089150000408"), "Phạm Thị Hoa", dateUTC(1950, 8, 19), "female", "kinh", "catholicism", "Phường Long Xuyên, An Giang", nil, "Hưu trí", "deceased", strPtr("Đã khai tử năm 2026")},
 	}
 
 	resIDs := make(map[string]uuid.UUID, len(resDefs))
@@ -297,20 +351,20 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		resIDs[rd.key] = m.ID
 	}
 
-	// 5. Households (10 households: 9 active, 1 dissolved)
+	// 6. Households (10 households: 9 active, 1 dissolved)
 	hhDefs := []struct {
 		code, hamletCode, addr, headKey, status string
 	}{
-		{"HO-001", "THON-1", "Số 12, Đội 1, Thôn 1 (Đông Hoà)", "r11", "active"},
-		{"HO-002", "THON-1", "Số 28, Đường Kênh Đào, Thôn 1 (Đông Hoà)", "r24", "active"},
-		{"HO-003", "THON-1", "Số 05, Ấp Đông, Thôn 1 (Đông Hoà)", "r25", "active"},
-		{"HO-004", "THON-2", "Số 45, Đường Liên Thôn, Thôn 2 (Tây An)", "r14", "active"},
-		{"HO-005", "THON-2", "Số 19, Xóm Cầu, Thôn 2 (Tây An)", "r26", "active"},
-		{"HO-006", "THON-3", "Số 33, Xóm Đồi, Thôn 3 (Nam Sơn)", "r16", "active"},
-		{"HO-007", "THON-3", "Số 72, Đường Nam Sơn, Thôn 3 (Nam Sơn)", "r22", "active"},
-		{"HO-008", "TDP-TT", "Số 08, Phố Chợ, Tổ dân phố Trung tâm", "r18", "active"},
-		{"HO-009", "TDP-TT", "Số 114, Đường Trần Hưng Đạo, TDP Trung tâm", "r28", "active"},
-		{"HO-010", "THON-2", "Số 90, Đường Cũ, Thôn 2 (Tây An)", "r21", "dissolved"},
+		{"HO-AG001", "LX-DA1", "Số 12, Đường Hùng Vương, Khóm Đông An 1, Phường Long Xuyên", "r11", "active"},
+		{"HO-AG002", "CM-MH", "Số 28, Tỉnh lộ 942, Ấp Mỹ Hoà, Xã Chợ Mới", "r24", "active"},
+		{"HO-AG003", "LX-DA1", "Số 05, Đường Nguyễn Trãi, Khóm Đông An 1, Phường Long Xuyên", "r25", "active"},
+		{"HO-AG004", "LX-DT5", "Số 45, Đường Hà Hoàng Hổ, Khóm Đông Thịnh 5, Phường Long Xuyên", "r14", "active"},
+		{"HO-AG005", "RG-NTT", "Số 19, Đường Nguyễn Trung Trực, Khóm Nguyễn Trung Trực, Phường Rạch Giá", "r26", "active"},
+		{"HO-AG006", "LX-BK1", "Số 33, Đường Hàm Nghi, Khóm Bình Khánh 1, Phường Long Xuyên", "r16", "active"},
+		{"HO-AG007", "LX-BK1", "Số 72, Đường Lê Minh Ngươn, Khóm Bình Khánh 1, Phường Long Xuyên", "r22", "active"},
+		{"HO-AG008", "LX-MT", "Số 08, Quốc lộ 91, Khóm Mỹ Thạnh, Phường Long Xuyên", "r18", "active"},
+		{"HO-AG009", "LX-MT", "Số 114, Đường Trần Hưng Đạo, Khóm Mỹ Thạnh, Phường Long Xuyên", "r28", "active"},
+		{"HO-AG010", "CM-LH", "Số 90, Đường Ven Sông Tiền, Ấp Long Hoà, Xã Chợ Mới", "r21", "dissolved"},
 	}
 	hhIDs := make(map[string]uuid.UUID, len(hhDefs))
 	for _, hd := range hhDefs {
@@ -333,46 +387,46 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		hhIDs[hd.code] = m.ID
 	}
 
-	// 6. Household Members (25 current members across active households)
+	// 7. Household Members (26 current members across households)
 	memberDefs := []struct {
 		hhCode, resKey, relCode string
 		joined                  time.Time
 	}{
-		{"HO-001", "r11", "head", dateUTC(2000, 1, 1)},
-		{"HO-001", "r12", "spouse", dateUTC(2000, 1, 1)},
-		{"HO-001", "r13", "child", dateUTC(2003, 11, 5)},
-		{"HO-001", "r06", "child", dateUTC(2017, 6, 1)},
-		{"HO-001", "r01", "grandchild", today.AddDate(-1, -2, 0)},
+		{"HO-AG001", "r11", "head", dateUTC(2000, 1, 1)},
+		{"HO-AG001", "r12", "spouse", dateUTC(2000, 1, 1)},
+		{"HO-AG001", "r13", "child", dateUTC(2003, 11, 5)},
+		{"HO-AG001", "r06", "child", dateUTC(2017, 6, 1)},
+		{"HO-AG001", "r01", "grandchild", today.AddDate(-1, -2, 0)},
 
-		{"HO-002", "r24", "head", dateUTC(2018, 4, 1)},
-		{"HO-002", "r05", "child", today.AddDate(-2, -1, 0)},
+		{"HO-AG002", "r24", "head", dateUTC(2018, 4, 1)},
+		{"HO-AG002", "r05", "child", today.AddDate(-2, -1, 0)},
 
-		{"HO-003", "r25", "head", dateUTC(1985, 5, 10)},
+		{"HO-AG003", "r25", "head", dateUTC(1985, 5, 10)},
 
-		{"HO-004", "r14", "head", dateUTC(2012, 5, 10)},
-		{"HO-004", "r15", "spouse", dateUTC(2012, 5, 10)},
-		{"HO-004", "r07", "child", dateUTC(2014, 5, 1)},
-		{"HO-004", "r02", "child", today.AddDate(0, -10, 0)},
+		{"HO-AG004", "r14", "head", dateUTC(2012, 5, 10)},
+		{"HO-AG004", "r15", "spouse", dateUTC(2012, 5, 10)},
+		{"HO-AG004", "r07", "child", dateUTC(2014, 5, 1)},
+		{"HO-AG004", "r02", "child", today.AddDate(0, -10, 0)},
 
-		{"HO-005", "r26", "head", dateUTC(1990, 2, 1)},
-		{"HO-005", "r10", "grandchild", dateUTC(2018, 7, 1)},
+		{"HO-AG005", "r26", "head", dateUTC(1990, 2, 1)},
+		{"HO-AG005", "r10", "grandchild", dateUTC(2018, 7, 1)},
 
-		{"HO-006", "r16", "head", dateUTC(1998, 3, 15)},
-		{"HO-006", "r17", "spouse", dateUTC(1998, 3, 15)},
-		{"HO-006", "r08", "child", dateUTC(2011, 10, 1)},
+		{"HO-AG006", "r16", "head", dateUTC(1998, 3, 15)},
+		{"HO-AG006", "r17", "spouse", dateUTC(1998, 3, 15)},
+		{"HO-AG006", "r08", "child", dateUTC(2011, 10, 1)},
 
-		{"HO-007", "r22", "head", dateUTC(2015, 6, 1)},
-		{"HO-007", "r03", "child", today.AddDate(-3, -4, 0)},
-		{"HO-007", "r27", "parent", dateUTC(2015, 6, 1)},
+		{"HO-AG007", "r22", "head", dateUTC(2015, 6, 1)},
+		{"HO-AG007", "r03", "child", today.AddDate(-3, -4, 0)},
+		{"HO-AG007", "r27", "parent", dateUTC(2015, 6, 1)},
 
-		{"HO-008", "r18", "head", dateUTC(2020, 8, 1)},
-		{"HO-008", "r19", "spouse", dateUTC(2020, 8, 1)},
-		{"HO-008", "r04", "child", today.AddDate(-4, -6, 0)},
+		{"HO-AG008", "r18", "head", dateUTC(2020, 8, 1)},
+		{"HO-AG008", "r19", "spouse", dateUTC(2020, 8, 1)},
+		{"HO-AG008", "r04", "child", today.AddDate(-4, -6, 0)},
 
-		{"HO-009", "r28", "head", dateUTC(1995, 9, 1)},
-		{"HO-009", "r09", "grandchild", dateUTC(2010, 4, 1)},
+		{"HO-AG009", "r28", "head", dateUTC(1995, 9, 1)},
+		{"HO-AG009", "r09", "grandchild", dateUTC(2010, 4, 1)},
 
-		{"HO-010", "r21", "head", dateUTC(2016, 3, 1)},
+		{"HO-AG010", "r21", "head", dateUTC(2016, 3, 1)},
 	}
 	for _, md := range memberDefs {
 		var cnt int64
@@ -396,7 +450,7 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		}
 	}
 
-	// 7. Residences (26 records compliant with Vietnamese Residence Law)
+	// 8. Residences (26 records compliant with Vietnamese Residence Law)
 	// - 12 permanent (no end_date): 10 active, 2 cancelled
 	// - 9 temporary (30d–2y duration): 3 active, 3 expiring soon (3d/8d/14d), 2 expired, 1 cancelled
 	// - 5 temporary_absence: 2 active (1 with end_date, 1 open), 1 expiring soon (5d), 1 expired, 1 cancelled
@@ -408,40 +462,40 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 
 		residences := []models.ResidenceModel{
 			// Permanent (12)
-			{ResidentID: resIDs["r11"], HouseholdID: hhPtr("HO-001"), HamletID: hamletIDs["THON-1"], ResidenceType: "permanent", AddressDetail: "Số 12, Đội 1, Thôn 1 (Đông Hoà)", StartDate: dateUTC(2000, 1, 1), Status: "active"},
-			{ResidentID: resIDs["r12"], HouseholdID: hhPtr("HO-001"), HamletID: hamletIDs["THON-1"], ResidenceType: "permanent", AddressDetail: "Số 12, Đội 1, Thôn 1 (Đông Hoà)", StartDate: dateUTC(2000, 1, 1), Status: "active"},
-			{ResidentID: resIDs["r24"], HouseholdID: hhPtr("HO-002"), HamletID: hamletIDs["THON-1"], ResidenceType: "permanent", AddressDetail: "Số 28, Đường Kênh Đào, Thôn 1", StartDate: dateUTC(2018, 4, 1), Status: "active"},
-			{ResidentID: resIDs["r25"], HouseholdID: hhPtr("HO-003"), HamletID: hamletIDs["THON-1"], ResidenceType: "permanent", AddressDetail: "Số 05, Ấp Đông, Thôn 1", StartDate: dateUTC(1985, 5, 10), Status: "active"},
-			{ResidentID: resIDs["r14"], HouseholdID: hhPtr("HO-004"), HamletID: hamletIDs["THON-2"], ResidenceType: "permanent", AddressDetail: "Số 45, Đường Liên Thôn, Thôn 2", StartDate: dateUTC(2012, 5, 10), Status: "active"},
-			{ResidentID: resIDs["r15"], HouseholdID: hhPtr("HO-004"), HamletID: hamletIDs["THON-2"], ResidenceType: "permanent", AddressDetail: "Số 45, Đường Liên Thôn, Thôn 2", StartDate: dateUTC(2012, 5, 10), Status: "active"},
-			{ResidentID: resIDs["r26"], HouseholdID: hhPtr("HO-005"), HamletID: hamletIDs["THON-2"], ResidenceType: "permanent", AddressDetail: "Số 19, Xóm Cầu, Thôn 2", StartDate: dateUTC(1990, 2, 1), Status: "active"},
-			{ResidentID: resIDs["r16"], HouseholdID: hhPtr("HO-006"), HamletID: hamletIDs["THON-3"], ResidenceType: "permanent", AddressDetail: "Số 33, Xóm Đồi, Thôn 3", StartDate: dateUTC(1998, 3, 15), Status: "active"},
-			{ResidentID: resIDs["r22"], HouseholdID: hhPtr("HO-007"), HamletID: hamletIDs["THON-3"], ResidenceType: "permanent", AddressDetail: "Số 72, Đường Nam Sơn, Thôn 3", StartDate: dateUTC(2015, 6, 1), Status: "active"},
-			{ResidentID: resIDs["r18"], HouseholdID: hhPtr("HO-008"), HamletID: hamletIDs["TDP-TT"], ResidenceType: "permanent", AddressDetail: "Số 08, Phố Chợ, TDP Trung tâm", StartDate: dateUTC(2020, 8, 1), Status: "active"},
-			{ResidentID: resIDs["r21"], HouseholdID: hhPtr("HO-010"), HamletID: hamletIDs["THON-2"], ResidenceType: "permanent", AddressDetail: "Số 90, Đường Cũ, Thôn 2", StartDate: dateUTC(2016, 3, 1), Status: "cancelled", Reason: strPtr("Chuyển thường trú sang địa phương khác")},
-			{ResidentID: resIDs["r29"], HouseholdID: hhPtr("HO-003"), HamletID: hamletIDs["THON-1"], ResidenceType: "permanent", AddressDetail: "Số 05, Ấp Đông, Thôn 1", StartDate: dateUTC(1985, 5, 10), Status: "cancelled", Reason: strPtr("Xoá đăng ký thường trú do khai tử")},
+			{ResidentID: resIDs["r11"], HouseholdID: hhPtr("HO-AG001"), HamletID: hamletIDs["LX-DA1"], ResidenceType: "permanent", AddressDetail: "Số 12, Đường Hùng Vương, Khóm Đông An 1", StartDate: dateUTC(2000, 1, 1), Status: "active"},
+			{ResidentID: resIDs["r12"], HouseholdID: hhPtr("HO-AG001"), HamletID: hamletIDs["LX-DA1"], ResidenceType: "permanent", AddressDetail: "Số 12, Đường Hùng Vương, Khóm Đông An 1", StartDate: dateUTC(2000, 1, 1), Status: "active"},
+			{ResidentID: resIDs["r24"], HouseholdID: hhPtr("HO-AG002"), HamletID: hamletIDs["CM-MH"], ResidenceType: "permanent", AddressDetail: "Số 28, Tỉnh lộ 942, Ấp Mỹ Hoà", StartDate: dateUTC(2018, 4, 1), Status: "active"},
+			{ResidentID: resIDs["r25"], HouseholdID: hhPtr("HO-AG003"), HamletID: hamletIDs["LX-DA1"], ResidenceType: "permanent", AddressDetail: "Số 05, Đường Nguyễn Trãi, Khóm Đông An 1", StartDate: dateUTC(1985, 5, 10), Status: "active"},
+			{ResidentID: resIDs["r14"], HouseholdID: hhPtr("HO-AG004"), HamletID: hamletIDs["LX-DT5"], ResidenceType: "permanent", AddressDetail: "Số 45, Đường Hà Hoàng Hổ, Khóm Đông Thịnh 5", StartDate: dateUTC(2012, 5, 10), Status: "active"},
+			{ResidentID: resIDs["r15"], HouseholdID: hhPtr("HO-AG004"), HamletID: hamletIDs["LX-DT5"], ResidenceType: "permanent", AddressDetail: "Số 45, Đường Hà Hoàng Hổ, Khóm Đông Thịnh 5", StartDate: dateUTC(2012, 5, 10), Status: "active"},
+			{ResidentID: resIDs["r26"], HouseholdID: hhPtr("HO-AG005"), HamletID: hamletIDs["RG-NTT"], ResidenceType: "permanent", AddressDetail: "Số 19, Đường Nguyễn Trung Trực, Khóm Nguyễn Trung Trực", StartDate: dateUTC(1990, 2, 1), Status: "active"},
+			{ResidentID: resIDs["r16"], HouseholdID: hhPtr("HO-AG006"), HamletID: hamletIDs["LX-BK1"], ResidenceType: "permanent", AddressDetail: "Số 33, Đường Hàm Nghi, Khóm Bình Khánh 1", StartDate: dateUTC(1998, 3, 15), Status: "active"},
+			{ResidentID: resIDs["r22"], HouseholdID: hhPtr("HO-AG007"), HamletID: hamletIDs["LX-BK1"], ResidenceType: "permanent", AddressDetail: "Số 72, Đường Lê Minh Ngươn, Khóm Bình Khánh 1", StartDate: dateUTC(2015, 6, 1), Status: "active"},
+			{ResidentID: resIDs["r18"], HouseholdID: hhPtr("HO-AG008"), HamletID: hamletIDs["LX-MT"], ResidenceType: "permanent", AddressDetail: "Số 08, Quốc lộ 91, Khóm Mỹ Thạnh", StartDate: dateUTC(2020, 8, 1), Status: "active"},
+			{ResidentID: resIDs["r21"], HouseholdID: hhPtr("HO-AG010"), HamletID: hamletIDs["CM-LH"], ResidenceType: "permanent", AddressDetail: "Số 90, Đường Ven Sông Tiền, Ấp Long Hoà", StartDate: dateUTC(2016, 3, 1), Status: "cancelled", Reason: strPtr("Chuyển thường trú sang TP. Cần Thơ")},
+			{ResidentID: resIDs["r29"], HouseholdID: hhPtr("HO-AG003"), HamletID: hamletIDs["LX-DA1"], ResidenceType: "permanent", AddressDetail: "Số 05, Đường Nguyễn Trãi, Khóm Đông An 1", StartDate: dateUTC(1985, 5, 10), Status: "cancelled", Reason: strPtr("Xoá đăng ký thường trú do khai tử")},
 
 			// Temporary (9)
 			// 3 active (valid > 15 days)
-			{ResidentID: resIDs["r23"], HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary", AddressDetail: "Căn hộ 2B, Đường Nguyễn Trãi, TDP Trung tâm", StartDate: today.AddDate(0, -2, 0), EndDate: ptrDate(today.AddDate(1, 0, 0)), Status: "active", Reason: strPtr("Thuê nhà làm việc tự do")},
-			{ResidentID: resIDs["r19"], HouseholdID: hhPtr("HO-008"), HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary", AddressDetail: "Số 08, Phố Chợ, TDP Trung tâm", StartDate: today.AddDate(0, -1, 0), EndDate: ptrDate(today.AddDate(0, 11, 0)), Status: "active", Reason: strPtr("Tạm trú làm việc tại doanh nghiệp")},
-			{ResidentID: resIDs["r17"], HamletID: hamletIDs["THON-3"], ResidenceType: "temporary", AddressDetail: "Nhà trọ Minh Phát, Thôn 3", StartDate: today.AddDate(0, -3, 0), EndDate: ptrDate(today.AddDate(0, 6, 0)), Status: "active", Reason: strPtr("Ở tạm chăm sóc người thân")},
+			{ResidentID: resIDs["r23"], HamletID: hamletIDs["RG-VTV"], ResidenceType: "temporary", AddressDetail: "Căn hộ 2B, Đường Mạc Cửu, Khóm Vĩnh Thanh Vân", StartDate: today.AddDate(0, -2, 0), EndDate: ptrDate(today.AddDate(1, 0, 0)), Status: "active", Reason: strPtr("Thuê nhà làm việc tự do tại Rạch Giá")},
+			{ResidentID: resIDs["r19"], HouseholdID: hhPtr("HO-AG008"), HamletID: hamletIDs["LX-MT"], ResidenceType: "temporary", AddressDetail: "Số 08, Quốc lộ 91, Khóm Mỹ Thạnh", StartDate: today.AddDate(0, -1, 0), EndDate: ptrDate(today.AddDate(0, 11, 0)), Status: "active", Reason: strPtr("Tạm trú làm việc tại doanh nghiệp")},
+			{ResidentID: resIDs["r17"], HamletID: hamletIDs["LX-BK1"], ResidenceType: "temporary", AddressDetail: "Nhà trọ Minh Phát, Khóm Bình Khánh 1", StartDate: today.AddDate(0, -3, 0), EndDate: ptrDate(today.AddDate(0, 6, 0)), Status: "active", Reason: strPtr("Ở tạm chăm sóc người thân")},
 			// 3 expiring soon (3, 8, 14 days left)
-			{ResidentID: resIDs["r20"], HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary", AddressDetail: "Nhà trọ số 5, TDP Trung tâm", StartDate: today.AddDate(0, -6, 0), EndDate: ptrDate(today.AddDate(0, 0, 3)), Status: "active", Reason: strPtr("Làm việc tại khu công nghiệp")},
-			{ResidentID: resIDs["r13"], HamletID: hamletIDs["THON-1"], ResidenceType: "temporary", AddressDetail: "Nhà trọ Sinh Viên, Thôn 1", StartDate: today.AddDate(-1, 0, 0), EndDate: ptrDate(today.AddDate(0, 0, 8)), Status: "active", Reason: strPtr("Thực tập tốt nghiệp tại địa phương")},
-			{ResidentID: resIDs["r09"], HouseholdID: hhPtr("HO-009"), HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary", AddressDetail: "Số 114, Đường Trần Hưng Đạo, TDP Trung tâm", StartDate: today.AddDate(0, -5, 0), EndDate: ptrDate(today.AddDate(0, 0, 14)), Status: "active", Reason: strPtr("Tạm trú đi học THPT")},
+			{ResidentID: resIDs["r20"], HamletID: hamletIDs["LX-MT"], ResidenceType: "temporary", AddressDetail: "Nhà trọ số 5, Gần KCN Bình Hoà, Khóm Mỹ Thạnh", StartDate: today.AddDate(0, -6, 0), EndDate: ptrDate(today.AddDate(0, 0, 3)), Status: "active", Reason: strPtr("Làm việc tại KCN Bình Hoà")},
+			{ResidentID: resIDs["r13"], HamletID: hamletIDs["LX-DA1"], ResidenceType: "temporary", AddressDetail: "Nhà trọ Sinh Viên, Đường Ung Văn Khiêm, Khóm Đông An 1", StartDate: today.AddDate(-1, 0, 0), EndDate: ptrDate(today.AddDate(0, 0, 8)), Status: "active", Reason: strPtr("Thực tập tốt nghiệp Đại học An Giang")},
+			{ResidentID: resIDs["r09"], HouseholdID: hhPtr("HO-AG009"), HamletID: hamletIDs["LX-MT"], ResidenceType: "temporary", AddressDetail: "Số 114, Đường Trần Hưng Đạo, Khóm Mỹ Thạnh", StartDate: today.AddDate(0, -5, 0), EndDate: ptrDate(today.AddDate(0, 0, 14)), Status: "active", Reason: strPtr("Tạm trú đi học Trường THPT Long Xuyên")},
 			// 2 expired
-			{ResidentID: resIDs["r20"], HamletID: hamletIDs["THON-2"], ResidenceType: "temporary", AddressDetail: "Nhà trọ Bình An, Thôn 2", StartDate: today.AddDate(-1, -4, 0), EndDate: ptrDate(today.AddDate(0, -2, 0)), Status: "expired", Reason: strPtr("Hết thời hạn hợp đồng thuê trọ")},
-			{ResidentID: resIDs["r23"], HamletID: hamletIDs["THON-3"], ResidenceType: "temporary", AddressDetail: "Số 18, Đường Nam Sơn, Thôn 3", StartDate: today.AddDate(-1, 0, 0), EndDate: ptrDate(today.AddDate(0, 0, -5)), Status: "expired", Reason: strPtr("Quá hạn chưa gia hạn")},
+			{ResidentID: resIDs["r20"], HamletID: hamletIDs["LX-DT5"], ResidenceType: "temporary", AddressDetail: "Nhà trọ Bình An, Khóm Đông Thịnh 5", StartDate: today.AddDate(-1, -4, 0), EndDate: ptrDate(today.AddDate(0, -2, 0)), Status: "expired", Reason: strPtr("Hết thời hạn hợp đồng thuê trọ")},
+			{ResidentID: resIDs["r23"], HamletID: hamletIDs["LX-BK1"], ResidenceType: "temporary", AddressDetail: "Số 18, Đường Hàm Nghi, Khóm Bình Khánh 1", StartDate: today.AddDate(-1, 0, 0), EndDate: ptrDate(today.AddDate(0, 0, -5)), Status: "expired", Reason: strPtr("Quá hạn chưa gia hạn tạm trú")},
 			// 1 cancelled
-			{ResidentID: resIDs["r21"], HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary", AddressDetail: "Số 40, Phố Chợ, TDP Trung tâm", StartDate: today.AddDate(-1, -2, 0), EndDate: ptrDate(today.AddDate(0, 2, 0)), Status: "cancelled", Reason: strPtr("Đã chuyển khỏi địa bàn trước hạn")},
+			{ResidentID: resIDs["r21"], HamletID: hamletIDs["LX-MT"], ResidenceType: "temporary", AddressDetail: "Số 40, Quốc lộ 91, Khóm Mỹ Thạnh", StartDate: today.AddDate(-1, -2, 0), EndDate: ptrDate(today.AddDate(0, 2, 0)), Status: "cancelled", Reason: strPtr("Đã chuyển khỏi địa bàn trước hạn")},
 
 			// Temporary Absence (5)
-			{ResidentID: resIDs["r13"], HouseholdID: hhPtr("HO-001"), HamletID: hamletIDs["THON-1"], ResidenceType: "temporary_absence", AddressDetail: "Ký túc xá Đại học Quốc gia (TP.HCM)", StartDate: today.AddDate(0, -2, 0), EndDate: ptrDate(today.AddDate(0, 0, 45)), Status: "active", Reason: strPtr("Đi học đại học học kỳ 2")},
-			{ResidentID: resIDs["r22"], HouseholdID: hhPtr("HO-007"), HamletID: hamletIDs["THON-3"], ResidenceType: "temporary_absence", AddressDetail: "Công trình cầu Mỹ Thuận (Vĩnh Long)", StartDate: today.AddDate(0, -1, 0), EndDate: nil, Status: "active", Reason: strPtr("Đi làm công trình dài ngày, chưa xác định ngày về")},
-			{ResidentID: resIDs["r14"], HouseholdID: hhPtr("HO-004"), HamletID: hamletIDs["THON-2"], ResidenceType: "temporary_absence", AddressDetail: "Chi nhánh công ty tại Bình Dương", StartDate: today.AddDate(0, -1, -10), EndDate: ptrDate(today.AddDate(0, 0, 5)), Status: "active", Reason: strPtr("Công tác kỹ thuật ngắn hạn")},
-			{ResidentID: resIDs["r24"], HouseholdID: hhPtr("HO-002"), HamletID: hamletIDs["THON-1"], ResidenceType: "temporary_absence", AddressDetail: "Bệnh viện Đa khoa Trung ương Cần Thơ", StartDate: today.AddDate(0, -4, 0), EndDate: ptrDate(today.AddDate(0, -1, 0)), Status: "expired", Reason: strPtr("Đi tập huấn chuyên môn y tế")},
-			{ResidentID: resIDs["r18"], HouseholdID: hhPtr("HO-008"), HamletID: hamletIDs["TDP-TT"], ResidenceType: "temporary_absence", AddressDetail: "TP. Cần Thơ", StartDate: today.AddDate(0, -2, 0), EndDate: ptrDate(today.AddDate(0, 1, 0)), Status: "cancelled", Reason: strPtr("Huỷ kế hoạch công tác, đã trở về địa phương")},
+			{ResidentID: resIDs["r13"], HouseholdID: hhPtr("HO-AG001"), HamletID: hamletIDs["LX-DA1"], ResidenceType: "temporary_absence", AddressDetail: "Ký túc xá Đại học Quốc gia (TP.HCM)", StartDate: today.AddDate(0, -2, 0), EndDate: ptrDate(today.AddDate(0, 0, 45)), Status: "active", Reason: strPtr("Trao đổi sinh viên học kỳ 2")},
+			{ResidentID: resIDs["r22"], HouseholdID: hhPtr("HO-AG007"), HamletID: hamletIDs["LX-BK1"], ResidenceType: "temporary_absence", AddressDetail: "Công trình tuyến cao tốc Châu Đốc - Cần Thơ - Sóc Trăng", StartDate: today.AddDate(0, -1, 0), EndDate: nil, Status: "active", Reason: strPtr("Lái xe công trình dài ngày, chưa xác định ngày về")},
+			{ResidentID: resIDs["r14"], HouseholdID: hhPtr("HO-AG004"), HamletID: hamletIDs["LX-DT5"], ResidenceType: "temporary_absence", AddressDetail: "Chi nhánh công ty tại TP. Cần Thơ", StartDate: today.AddDate(0, -1, -10), EndDate: ptrDate(today.AddDate(0, 0, 5)), Status: "active", Reason: strPtr("Công tác kỹ thuật ngắn hạn")},
+			{ResidentID: resIDs["r24"], HouseholdID: hhPtr("HO-AG002"), HamletID: hamletIDs["CM-MH"], ResidenceType: "temporary_absence", AddressDetail: "Bệnh viện Đa khoa Trung tâm An Giang", StartDate: today.AddDate(0, -4, 0), EndDate: ptrDate(today.AddDate(0, -1, 0)), Status: "expired", Reason: strPtr("Đi tập huấn chuyên môn y tế")},
+			{ResidentID: resIDs["r18"], HouseholdID: hhPtr("HO-AG008"), HamletID: hamletIDs["LX-MT"], ResidenceType: "temporary_absence", AddressDetail: "TP. Cần Thơ", StartDate: today.AddDate(0, -2, 0), EndDate: ptrDate(today.AddDate(0, 1, 0)), Status: "cancelled", Reason: strPtr("Huỷ kế hoạch công tác, đã trở về địa phương")},
 		}
 		for i := range residences {
 			id, _ := uuid.NewV7()
@@ -456,24 +510,24 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		}
 	}
 
-	// 8. Vital Events (9 records: 5 birth, 4 death)
+	// 9. Vital Events (9 records: 5 birth, 4 death)
 	var existingChanges int64
 	db.WithContext(ctx).Model(&models.PopulationChangeModel{}).Count(&existingChanges)
 	if existingChanges == 0 {
 		hhPtr := func(code string) *uuid.UUID { id := hhIDs[code]; return &id }
 		changes := []models.PopulationChangeModel{
 			// 5 births (Khai sinh)
-			{ResidentID: resIDs["r01"], HouseholdID: hhPtr("HO-001"), ChangeType: "birth", EffectiveDate: today.AddDate(-1, -2, 0), ReferenceNo: strPtr("KS-2025-012"), Note: strPtr("Đăng ký khai sinh tại UBND xã")},
-			{ResidentID: resIDs["r02"], HouseholdID: hhPtr("HO-004"), ChangeType: "birth", EffectiveDate: today.AddDate(0, -10, 0), ReferenceNo: strPtr("KS-2026-001"), Note: strPtr("Đăng ký khai sinh mới")},
-			{ResidentID: resIDs["r03"], HouseholdID: hhPtr("HO-007"), ChangeType: "birth", EffectiveDate: today.AddDate(-3, -4, 0), ReferenceNo: strPtr("KS-2023-045"), Note: strPtr("Đăng ký khai sinh đúng hạn")},
-			{ResidentID: resIDs["r04"], HouseholdID: hhPtr("HO-008"), ChangeType: "birth", EffectiveDate: today.AddDate(-4, -6, 0), ReferenceNo: strPtr("KS-2022-031"), Note: strPtr("Đăng ký khai sinh tại TDP Trung tâm")},
-			{ResidentID: resIDs["r05"], HouseholdID: hhPtr("HO-002"), ChangeType: "birth", EffectiveDate: today.AddDate(-2, -1, 0), ReferenceNo: strPtr("KS-2024-019"), Note: strPtr("Đăng ký khai sinh mới")},
+			{ResidentID: resIDs["r01"], HouseholdID: hhPtr("HO-AG001"), ChangeType: "birth", EffectiveDate: today.AddDate(-1, -2, 0), ReferenceNo: strPtr("KS-LX-2025-012"), Note: strPtr("Đăng ký khai sinh tại UBND Phường Long Xuyên")},
+			{ResidentID: resIDs["r02"], HouseholdID: hhPtr("HO-AG004"), ChangeType: "birth", EffectiveDate: today.AddDate(0, -10, 0), ReferenceNo: strPtr("KS-LX-2026-001"), Note: strPtr("Đăng ký khai sinh mới tại Khóm Đông Thịnh 5")},
+			{ResidentID: resIDs["r03"], HouseholdID: hhPtr("HO-AG007"), ChangeType: "birth", EffectiveDate: today.AddDate(-3, -4, 0), ReferenceNo: strPtr("KS-LX-2023-045"), Note: strPtr("Đăng ký khai sinh đúng hạn")},
+			{ResidentID: resIDs["r04"], HouseholdID: hhPtr("HO-AG008"), ChangeType: "birth", EffectiveDate: today.AddDate(-4, -6, 0), ReferenceNo: strPtr("KS-LX-2022-031"), Note: strPtr("Đăng ký khai sinh tại Khóm Mỹ Thạnh")},
+			{ResidentID: resIDs["r05"], HouseholdID: hhPtr("HO-AG002"), ChangeType: "birth", EffectiveDate: today.AddDate(-2, -1, 0), ReferenceNo: strPtr("KS-CM-2024-019"), Note: strPtr("Đăng ký khai sinh tại UBND Xã Chợ Mới")},
 
 			// 4 deaths (Khai tử)
-			{ResidentID: resIDs["r29"], HouseholdID: hhPtr("HO-003"), ChangeType: "death", EffectiveDate: today.AddDate(0, -3, 0), ReferenceNo: strPtr("KT-2026-004"), Note: strPtr("Khai tử do tuổi cao")},
-			{ResidentID: resIDs["r30"], HouseholdID: hhPtr("HO-005"), ChangeType: "death", EffectiveDate: today.AddDate(0, -2, 0), ReferenceNo: strPtr("KT-2026-007"), Note: strPtr("Khai tử đúng hạn")},
-			{ResidentID: resIDs["r31"], HouseholdID: hhPtr("HO-007"), ChangeType: "death", EffectiveDate: today.AddDate(-1, -1, 0), ReferenceNo: strPtr("KT-2025-018"), Note: strPtr("Khai tử tại Thôn 3")},
-			{ResidentID: resIDs["r32"], HouseholdID: hhPtr("HO-009"), ChangeType: "death", EffectiveDate: today.AddDate(0, -1, 0), ReferenceNo: strPtr("KT-2026-011"), Note: strPtr("Khai tử tại TDP Trung tâm")},
+			{ResidentID: resIDs["r29"], HouseholdID: hhPtr("HO-AG003"), ChangeType: "death", EffectiveDate: today.AddDate(0, -3, 0), ReferenceNo: strPtr("KT-LX-2026-004"), Note: strPtr("Khai tử do tuổi cao tại Khóm Đông An 1")},
+			{ResidentID: resIDs["r30"], HouseholdID: hhPtr("HO-AG005"), ChangeType: "death", EffectiveDate: today.AddDate(0, -2, 0), ReferenceNo: strPtr("KT-RG-2026-007"), Note: strPtr("Khai tử đúng hạn tại Phường Rạch Giá")},
+			{ResidentID: resIDs["r31"], HouseholdID: hhPtr("HO-AG007"), ChangeType: "death", EffectiveDate: today.AddDate(-1, -1, 0), ReferenceNo: strPtr("KT-LX-2025-018"), Note: strPtr("Khai tử tại Khóm Bình Khánh 1")},
+			{ResidentID: resIDs["r32"], HouseholdID: hhPtr("HO-AG009"), ChangeType: "death", EffectiveDate: today.AddDate(0, -1, 0), ReferenceNo: strPtr("KT-LX-2026-011"), Note: strPtr("Khai tử tại Khóm Mỹ Thạnh")},
 		}
 		for i := range changes {
 			id, _ := uuid.NewV7()
@@ -486,6 +540,11 @@ func seedDemoData(ctx context.Context, logger *slog.Logger, db *gorm.DB, actorID
 		}
 	}
 
-	logger.Info("demo seed completed", "departments", len(deptIDs), "hamlets", len(hamletIDs), "residents", len(resIDs), "households", len(hhIDs))
+	logger.Info("An Giang demo seed completed",
+		"areas", len(hamletIDs),
+		"schools", len(schoolDefs),
+		"residents", len(resIDs),
+		"households", len(hhIDs),
+	)
 	return nil
 }
