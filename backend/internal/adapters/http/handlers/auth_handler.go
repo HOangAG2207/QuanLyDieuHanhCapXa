@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -14,15 +16,21 @@ import (
 	"github.com/HOangAG2207/QuanLyDieuHanhCapXa/pkg/response"
 )
 
+const (
+	refreshCookieName = "qldh_refresh_token"
+	refreshCookiePath = "/api/v1/auth"
+)
+
 // AuthHandler serves authentication endpoints.
 type AuthHandler struct {
-	svc     ports.AuthService
-	captcha *captcha.Store
+	svc        ports.AuthService
+	captcha    *captcha.Store
+	refreshTTL time.Duration
 }
 
 // NewAuthHandler creates an AuthHandler.
-func NewAuthHandler(svc ports.AuthService, captchaStore *captcha.Store) *AuthHandler {
-	return &AuthHandler{svc: svc, captcha: captchaStore}
+func NewAuthHandler(svc ports.AuthService, captchaStore *captcha.Store, refreshTTL time.Duration) *AuthHandler {
+	return &AuthHandler{svc: svc, captcha: captchaStore, refreshTTL: refreshTTL}
 }
 
 // Captcha handles GET /api/v1/auth/captcha.
@@ -57,37 +65,87 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		response.Error(c, status, code, msg)
 		return
 	}
-	response.OK(c, dto.ToAuthTokensResponse(tokens))
+	h.setRefreshCookie(c, tokens.RefreshToken)
+	resp := dto.ToAuthTokensResponse(tokens)
+	resp.RefreshToken = ""
+	response.OK(c, resp)
 }
 
 // Refresh handles POST /api/v1/auth/refresh.
 func (h *AuthHandler) Refresh(c *gin.Context) {
-	var req dto.RefreshRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Thiếu refresh_token")
+	rawToken, _ := c.Cookie(refreshCookieName)
+	if strings.TrimSpace(rawToken) == "" {
+		var req dto.RefreshRequest
+		_ = c.ShouldBindJSON(&req)
+		rawToken = req.RefreshToken
+	}
+	if strings.TrimSpace(rawToken) == "" {
+		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Phiên đăng nhập không tồn tại")
 		return
 	}
 
-	tokens, err := h.svc.Refresh(c.Request.Context(), req.RefreshToken, clientMeta(c))
+	tokens, err := h.svc.Refresh(c.Request.Context(), rawToken, clientMeta(c))
+	if err != nil {
+		h.clearRefreshCookie(c)
+		status, code, msg := apperror.Map(err)
+		response.Error(c, status, code, msg)
+		return
+	}
+	h.setRefreshCookie(c, tokens.RefreshToken)
+	resp := dto.ToAuthTokensResponse(tokens)
+	resp.RefreshToken = ""
+	response.OK(c, resp)
+}
+
+// Logout handles POST /api/v1/auth/logout.
+func (h *AuthHandler) Logout(c *gin.Context) {
+	rawToken, _ := c.Cookie(refreshCookieName)
+	if strings.TrimSpace(rawToken) == "" {
+		var req dto.LogoutRequest
+		_ = c.ShouldBindJSON(&req)
+		rawToken = req.RefreshToken
+	}
+
+	err := h.svc.Logout(c.Request.Context(), rawToken, clientMeta(c))
+	h.clearRefreshCookie(c)
 	if err != nil {
 		status, code, msg := apperror.Map(err)
 		response.Error(c, status, code, msg)
 		return
 	}
-	response.OK(c, dto.ToAuthTokensResponse(tokens))
+	response.OK(c, gin.H{"message": "Đăng xuất thành công"})
 }
 
-// Logout handles POST /api/v1/auth/logout.
-func (h *AuthHandler) Logout(c *gin.Context) {
-	var req dto.LogoutRequest
-	_ = c.ShouldBindJSON(&req)
-
-	if err := h.svc.Logout(c.Request.Context(), req.RefreshToken, clientMeta(c)); err != nil {
-		status, code, msg := apperror.Map(err)
-		response.Error(c, status, code, msg)
-		return
+func (h *AuthHandler) setRefreshCookie(c *gin.Context, token string) {
+	maxAge := int(h.refreshTTL.Seconds())
+	if maxAge <= 0 {
+		maxAge = 7 * 24 * 3600
 	}
-	response.OK(c, gin.H{"message": "Đăng xuất thành công"})
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     refreshCookieName,
+		Value:    token,
+		Path:     refreshCookiePath,
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Secure:   isSecureRequest(c),
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func (h *AuthHandler) clearRefreshCookie(c *gin.Context) {
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     refreshCookieName,
+		Value:    "",
+		Path:     refreshCookiePath,
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   isSecureRequest(c),
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func isSecureRequest(c *gin.Context) bool {
+	return c.Request.TLS != nil || strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https")
 }
 
 // Me handles GET /api/v1/auth/me.

@@ -30,20 +30,13 @@ export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise
 
   refreshPromise = (async () => {
-    const refreshToken = useAuthStore.getState().refreshToken
-    if (!refreshToken) {
-      useAuthStore.getState().clearSession()
-      return null
-    }
-
     try {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           Accept: 'application/json',
-          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ refresh_token: refreshToken }),
       })
       if (!res.ok) {
         useAuthStore.getState().clearSession()
@@ -81,12 +74,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers.set('Content-Type', 'application/json')
     }
     if (token) headers.set('Authorization', `Bearer ${token}`)
-    return fetch(`${API_BASE}${path}`, { ...init, headers })
+    return fetch(`${API_BASE}${path}`, { ...init, credentials: 'same-origin', headers })
   }
 
   let res = await send(useAuthStore.getState().accessToken)
 
-  if (res.status === 401 && !skipAuthRefresh && useAuthStore.getState().refreshToken) {
+  if (res.status === 401 && !skipAuthRefresh) {
     const newToken = await refreshAccessToken()
     if (newToken) {
       res = await send(newToken)

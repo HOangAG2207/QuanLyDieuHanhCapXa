@@ -86,7 +86,7 @@ func run(logger *slog.Logger) error {
 		Tokens:        tokenMgr,
 		ScopeResolver: scopeResolver,
 		Health:        handlers.NewHealthHandler(healthSvc),
-		Auth:          handlers.NewAuthHandler(authSvc, captchaStore),
+		Auth:          handlers.NewAuthHandler(authSvc, captchaStore, cfg.JWTRefreshTTL),
 		Departments:   handlers.NewDepartmentHandler(deptSvc),
 		Users:         handlers.NewUserHandler(userSvc, eventHub),
 		Roles:         handlers.NewRoleHandler(roleSvc, eventHub),

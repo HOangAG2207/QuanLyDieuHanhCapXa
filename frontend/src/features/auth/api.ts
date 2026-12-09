@@ -45,11 +45,8 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: async () => {
-      const refreshToken = useAuthStore.getState().refreshToken
-      if (!refreshToken) return
       await apiRequest('/auth/logout', {
         method: 'POST',
-        body: JSON.stringify({ refresh_token: refreshToken }),
         skipAuthRefresh: true,
       }).catch(() => undefined)
     },

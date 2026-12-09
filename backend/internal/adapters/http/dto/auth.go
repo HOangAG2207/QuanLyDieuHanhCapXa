@@ -23,12 +23,12 @@ type CaptchaResponse struct {
 	Image     string `json:"image"`
 }
 
-// RefreshRequest is the payload for POST /api/v1/auth/refresh.
+// RefreshRequest is the optional JSON payload for POST /api/v1/auth/refresh (fallback when cookie is absent).
 type RefreshRequest struct {
-	RefreshToken string `json:"refresh_token" binding:"required"`
+	RefreshToken string `json:"refresh_token"`
 }
 
-// LogoutRequest is the payload for POST /api/v1/auth/logout.
+// LogoutRequest is the optional JSON payload for POST /api/v1/auth/logout.
 type LogoutRequest struct {
 	RefreshToken string `json:"refresh_token"`
 }
@@ -76,9 +76,10 @@ type UserProfileResponse struct {
 }
 
 // AuthTokensResponse is the JSON payload for login and refresh.
+// RefreshToken is delivered via HttpOnly cookie and omitted from the JSON body.
 type AuthTokensResponse struct {
 	AccessToken  string              `json:"access_token"`
-	RefreshToken string              `json:"refresh_token"`
+	RefreshToken string              `json:"refresh_token,omitempty"`
 	TokenType    string              `json:"token_type"`
 	ExpiresIn    int64               `json:"expires_in"`
 	User         UserProfileResponse `json:"user"`
