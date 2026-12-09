@@ -153,3 +153,11 @@ Mẫu:
   - Người đi đăng ký (`declarant`) được trùng với bên khác, nhưng không được là chính người được khai sinh hay người chết. Các vai trò khác vẫn phải là những người khác nhau.
   - Khai sinh cho trẻ chưa có hồ sơ mà không chọn đơn vị: lấy đơn vị theo mẹ, nếu không có thì theo cha.
 - **Hệ quả:** form khoá liên kết của người con khi hồ sơ được tạo từ chính đăng ký khai sinh (`created_resident`). Muốn đổi thì xoá đăng ký rồi đăng ký lại.
+
+## D-026: Chỉ vai trò superAdmin không xoá được  (2026-12-09)
+- **Bối cảnh:** trước đây mọi vai trò hệ thống (`is_system`: superAdmin, leader, officer) đều bị chặn xoá. Người dùng yêu cầu chỉ giữ cố định vai trò quản trị tổng.
+- **Quyết định:**
+  - `roleService.Delete` chỉ chặn `code = superAdmin`. Các vai trò khác, kể cả leader và officer, xoá được như vai trò tuỳ biến.
+  - superAdmin vẫn không sửa được (như cũ).
+  - Frontend (RoleTab) cho chọn và xoá mọi vai trò trừ superAdmin. Hộp xác nhận xoá cảnh báo rằng các tài khoản đang được gán vai trò sẽ mất quyền.
+- **Hệ quả:** xoá vai trò là xoá cứng, kéo theo xoá `user_roles` và `role_permissions` (ON DELETE CASCADE). Nếu chạy lại `init.sql`, leader và officer sẽ được tạo lại cùng quyền mặc định.

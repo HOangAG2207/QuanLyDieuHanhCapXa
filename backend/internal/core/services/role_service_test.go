@@ -149,7 +149,7 @@ func TestRoleServiceCRUDAndProtections(t *testing.T) {
 		t.Fatalf("expected ErrForbidden deleting admin role, got %v", err)
 	}
 
-	// 4. Allow updating non-admin system role (officer), but forbid deleting it
+	// 4. Allow updating and deleting a non-admin system role (officer)
 	updatedOfficer, err := svc.Update(ctx, officerID, domain.UpdateRoleInput{
 		Name:          "Công chức chuyên môn",
 		PermissionIDs: []uuid.UUID{permReadID, permWriteID},
@@ -160,8 +160,8 @@ func TestRoleServiceCRUDAndProtections(t *testing.T) {
 	if len(updatedOfficer.Permissions) != 2 {
 		t.Fatalf("expected 2 permissions on officer, got %d", len(updatedOfficer.Permissions))
 	}
-	if err := svc.Delete(ctx, officerID, actorID, "127.0.0.1"); !errors.Is(err, domain.ErrForbidden) {
-		t.Fatalf("expected ErrForbidden deleting system officer role, got %v", err)
+	if err := svc.Delete(ctx, officerID, actorID, "127.0.0.1"); err != nil {
+		t.Fatalf("expected deleting system officer role to succeed, got %v", err)
 	}
 
 	// 5. Allow deleting custom role

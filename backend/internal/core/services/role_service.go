@@ -127,7 +127,9 @@ func (s *roleService) Delete(ctx context.Context, id uuid.UUID, actorID uuid.UUI
 		return err
 	}
 
-	if existing.IsSystem {
+	// Only the root admin role is protected; other built-in roles (leader, officer) may be
+	// removed like custom ones.
+	if existing.Code == "superAdmin" {
 		return domain.ErrForbidden
 	}
 

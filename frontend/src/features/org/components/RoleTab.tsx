@@ -171,7 +171,7 @@ export function RoleTab() {
   const deleteMutation = useDeleteRole()
 
   const selectableIds = useMemo(
-    () => roles.filter((r) => !r.is_system).map((r) => r.id),
+    () => roles.filter((r) => r.code !== 'superAdmin').map((r) => r.id),
     [roles],
   )
   const selection = useBulkSelection(selectableIds)
@@ -359,7 +359,11 @@ export function RoleTab() {
   }
 
   const handleDeleteRole = (role: Role) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xoá vai trò "${role.name}" (${role.code})?`)) {
+    if (
+      !window.confirm(
+        `Bạn có chắc chắn muốn xoá vai trò "${role.name}" (${role.code})? Các tài khoản đang được gán vai trò này sẽ mất các quyền của vai trò.`,
+      )
+    ) {
       return
     }
     deleteMutation.mutate(role.id, {
@@ -442,7 +446,7 @@ export function RoleTab() {
               roles.map((role) => {
                 const isAdminRole = role.code === 'superAdmin'
                 const canEditThisRole = canUpdate && !isAdminRole
-                const canDeleteThisRole = canDelete && !role.is_system
+                const canDeleteThisRole = canDelete && !isAdminRole
 
                 return (
                   <tr
@@ -457,7 +461,7 @@ export function RoleTab() {
                       <td className="px-4 py-3 text-center">
                         <RowCheckbox
                           checked={selection.selectedSet.has(role.id)}
-                          disabled={role.is_system}
+                          disabled={isAdminRole}
                           label={`Chọn vai trò ${role.name}`}
                           onChange={() => selection.toggleOne(role.id)}
                         />
