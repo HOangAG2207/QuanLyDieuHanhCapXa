@@ -1,0 +1,9 @@
+docker compose --env-file .env -f docker/docker-compose.yml up -d
+# 1. Gỡ rule Firewall port 80 đã thêm trước đó
+Remove-NetFirewallRule -DisplayName "Allow QLDH LAN 5173" -ErrorAction SilentlyContinue
+
+# 2. Thêm rule Firewall mở port 5173 cho mạng nội bộ
+New-NetFirewallRule -DisplayName "Allow QLDH LAN 5173" -Direction Inbound -Protocol TCP -LocalPort 5173 -Profile Private,Domain -Action Allow
+
+# 3. Kiểm tra lại rule vừa tạo
+Get-NetFirewallRule -DisplayName "Allow QLDH LAN 5173" | Select-Object DisplayName, Enabled, Action, Profile
