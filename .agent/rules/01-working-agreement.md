@@ -12,13 +12,14 @@ description: Quy trình làm việc bắt buộc với người dùng - xác nh�
 - Nếu yêu cầu mơ hồ hoặc có nhiều phương án, đưa ra lựa chọn (kèm phương án khuyến nghị).
 - Chỉ được bỏ qua bước hỏi với thao tác chỉ-đọc (đọc file, liệt kê thư mục, tra cứu).
 
-## 2. Sau mỗi công việc: cập nhật `.agent`
+## 2. Sau mỗi công việc: cập nhật `.agent`, `README.md` và `SETUP.md`
 Thực hiện theo workflow `.agent/workflows/update-agent-context.md`:
 - `learnings/progress.md`: việc đã xong, việc tiếp theo.
 - `learnings/decisions.md`: quyết định kỹ thuật/nghiệp vụ mới (nếu có).
 - `learnings/lessons.md`: lỗi gặp phải, cách khắc phục, kinh nghiệm (nếu có).
 - `rules/*.md`: khi quy ước code/kiến trúc thay đổi.
 - `skills/`: khi một quy trình lặp lại đã ổn định (ví dụ: thêm module mới).
+- `README.md` & `SETUP.md`: cập nhật nếu có thay đổi về tính năng, cấu trúc thư mục, biến môi trường, lệnh seed hoặc cách cài đặt/chạy dự án.
 
 ## 3. Nguyên tắc chung
 - Làm từng bước nhỏ, có thể kiểm chứng (build/test chạy được).
